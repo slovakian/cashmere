@@ -3,7 +3,7 @@
 	"useTabs": true,
 	"singleQuote": false,
 	"sortImports": {
-		"internalPattern": ["~/", "@/", "@wageslav3/"]
+		"internalPattern": ["~/", "@wageslav3/"]
 	},
 	"sortTailwindcss": {
 		"functions": ["clsx", "cva", "cn"]

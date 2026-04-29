@@ -19,8 +19,9 @@
 		"noUnusedParameters": true,
 		"noFallthroughCasesInSwitch": true,
 		"noUncheckedSideEffectImports": true,
+		"baseUrl": ".",
 		"paths": {
-			"@/*": ["./src/*"],
+			"~/*": ["./src/*"],
 			"@wageslav3/ui/*": ["../../packages/ui/src/*"]
 		}
 	}

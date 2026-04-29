@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "~/lib/auth-client";
 import { Button } from "@wageslav3/ui/components/button";
 import {
 	DropdownMenu,

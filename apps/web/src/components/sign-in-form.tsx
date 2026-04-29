@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import z from "zod";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "~/lib/auth-client";
 import { Button } from "@wageslav3/ui/components/button";
 import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
