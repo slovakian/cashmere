@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import z from "zod";
+import * as zod from "zod";
 
 import { authClient } from "~/lib/auth-client";
 import { Button } from "@wageslav3/ui/components/button";
@@ -9,6 +9,9 @@ import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
 
 import Loader from "./loader";
+
+const MIN_NAME_LENGTH = 2;
+const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) {
 	const navigate = useNavigate({
@@ -43,10 +46,12 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 			);
 		},
 		validators: {
-			onSubmit: z.object({
-				name: z.string().min(2, "Name must be at least 2 characters"),
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
+			onSubmit: zod.object({
+				name: zod.string().min(MIN_NAME_LENGTH, "Name must be at least 2 characters"),
+				email: zod.email("Invalid email address"),
+				password: zod
+					.string()
+					.min(MIN_PASSWORD_LENGTH, "Password must be at least 8 characters"),
 			}),
 		},
 	});
@@ -60,9 +65,9 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 			<h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
 
 			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
+				onSubmit={(event) => {
+					event.preventDefault();
+					event.stopPropagation();
 					form.handleSubmit();
 				}}
 				className="space-y-4"
@@ -77,7 +82,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 									name={field.name}
 									value={field.state.value}
 									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
+									onChange={(event) => field.handleChange(event.target.value)}
 								/>
 								{field.state.meta.errors.map((error) => (
 									<p key={error?.message} className="text-red-500">
@@ -100,7 +105,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 									type="email"
 									value={field.state.value}
 									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
+									onChange={(event) => field.handleChange(event.target.value)}
 								/>
 								{field.state.meta.errors.map((error) => (
 									<p key={error?.message} className="text-red-500">
@@ -123,7 +128,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 									type="password"
 									value={field.state.value}
 									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
+									onChange={(event) => field.handleChange(event.target.value)}
 								/>
 								{field.state.meta.errors.map((error) => (
 									<p key={error?.message} className="text-red-500">
@@ -140,7 +145,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 				>
 					{({ canSubmit, isSubmitting }) => (
 						<Button type="submit" className="w-full" disabled={!canSubmit || isSubmitting}>
-							{isSubmitting ? "Submitting..." : "Sign Up"}
+							{(isSubmitting && "Submitting...") || "Sign Up"}
 						</Button>
 					)}
 				</form.Subscribe>
