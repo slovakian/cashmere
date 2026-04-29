@@ -154,7 +154,7 @@ function processFragmentedElementForPrices(
 		return firstIndex >= 0 && lastIndex >= 0 && firstIndex !== lastIndex;
 	});
 
-	for (const match of matches.reverse()) {
+	for (const match of matches.toReversed()) {
 		const firstIndex = textSegmentIndexAtOffset(segments, match.start);
 		const lastIndex = textSegmentIndexEndingAtOffset(segments, match.end);
 		if (firstIndex < 0 || lastIndex < 0 || firstIndex === lastIndex) {
@@ -212,7 +212,7 @@ function collectFragmentedPriceCandidates(root: Node, currencyCode: string): Ele
 		}
 	}
 
-	return [...candidates].sort((a, b) => nodeDepth(b) - nodeDepth(a));
+	return [...candidates].toSorted((a, b) => nodeDepth(b) - nodeDepth(a));
 }
 
 function processFragmentedPrices(root: Node, hourlyRate: number, currencyCode: string): void {
@@ -239,7 +239,7 @@ function isAlreadyAnnotated(textNode: Text, matchEndOffset: number): boolean {
  */
 export function cleanupLifeCostAnnotations(root: ParentNode): void {
 	const spans = root.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
-	for (const el of [...spans].reverse()) {
+	for (const el of [...spans].toReversed()) {
 		if (!(el instanceof HTMLElement)) {
 			continue;
 		}

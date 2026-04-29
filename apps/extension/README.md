@@ -14,14 +14,14 @@ bun run --filter extension zip          # Zip for Chrome Web Store
 
 Or from `apps/extension`:
 
-| Script | What it does |
-|--------|----------------|
-| `bun run dev` | Dev mode (Chrome by default) |
-| `bun run dev:firefox` | Dev mode for Firefox |
-| `bun run build` | Production build for Chrome (MV3) |
-| `bun run build:firefox` | Production build for Firefox |
-| `bun run build:safari` | Production build for Safari Web Extension output → `.output/safari-mv3` |
-| `bun run zip` / `bun run zip:firefox` / `bun run zip:safari` | Create store ZIPs under `.output/` |
+| Script                                                       | What it does                                                            |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `bun run dev`                                                | Dev mode (Chrome by default)                                            |
+| `bun run dev:firefox`                                        | Dev mode for Firefox                                                    |
+| `bun run build`                                              | Production build for Chrome (MV3)                                       |
+| `bun run build:firefox`                                      | Production build for Firefox                                            |
+| `bun run build:safari`                                       | Production build for Safari Web Extension output → `.output/safari-mv3` |
+| `bun run zip` / `bun run zip:firefox` / `bun run zip:safari` | Create store ZIPs under `.output/`                                      |
 
 ## Safari builds
 

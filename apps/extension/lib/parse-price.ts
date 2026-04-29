@@ -9,7 +9,7 @@ export interface PriceMatch {
 const NUMBER_SOURCE = String.raw`(\d{1,3}(?:\s*,\s*\d{3})*|\d+)(?:\s*\.\s*(\d{2}))?`;
 
 function escapeRegExp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function currencyMarkers(currencyCode: string): string[] {
@@ -46,7 +46,7 @@ function collectPriceMatches(text: string, re: RegExp, amountGroupOffset: number
 }
 
 // Matches selected-currency amounts like $12, USD 12, 12 €, and fragmented DOM
-// variants such as "$ 12 . 99".
+// Variants such as "$ 12 . 99".
 export function findPrices(
 	text: string,
 	currencyCode: string = DEFAULT_CURRENCY_CODE,
