@@ -92,12 +92,19 @@ For more details, see the guide on [Deploying to Cloudflare with Alchemy](https:
 ```
 wageslav3/
 ├── apps/
-│   └── web/         # Fullstack application (React + TanStack Start)
+│   ├── web/         # Fullstack application (React + TanStack Start)
+│   └── extension/   # Browser extension (WXT): price → “life time” overlays
 ├── packages/
 │   ├── ui/          # Shared shadcn/ui components and styles
 │   ├── auth/        # Authentication configuration & logic
 │   └── db/          # Database schema & queries
 ```
+
+## Browser extension (Safari)
+
+The extension lives in `apps/extension` (WXT). Chrome and Firefox builds only need **Bun** and repo dependencies.
+
+**Safari** additionally requires **macOS** with **Xcode** or **Xcode Command Line Tools** (`xcrun`), because Apple’s `safari-web-extension-converter` wraps the built web extension for Xcode. That step does not run on Linux or Windows. See `apps/extension/README.md` for scripts (`build:safari`, `safari:convert`, `safari:package`) and the full workflow.
 
 ## Available Scripts
 

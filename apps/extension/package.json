@@ -9,8 +9,12 @@
 		"dev:firefox": "wxt -b firefox",
 		"build": "wxt build",
 		"build:firefox": "wxt build -b firefox",
+		"build:safari": "wxt build -b safari --mv3",
 		"zip": "wxt zip",
 		"zip:firefox": "wxt zip -b firefox",
+		"zip:safari": "wxt zip -b safari --mv3",
+		"safari:convert": "xcrun safari-web-extension-converter .output/safari-mv3",
+		"safari:package": "wxt build -b safari --mv3 && xcrun safari-web-extension-converter .output/safari-mv3",
 		"compile": "tsc --noEmit",
 		"postinstall": "wxt prepare",
 		"test": "vitest run --root ../.. --project extension --passWithNoTests"
