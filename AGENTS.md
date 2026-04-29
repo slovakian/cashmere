@@ -1,0 +1,31 @@
+# WageSlav3 Agent Guide
+
+WageSlav3 is a lightweight monorepo for a "time is money" product:
+- A web app where users track earnings in real time during a shift.
+- A browser extension that translates product prices into "life time cost" (how much work time is needed to afford something).
+- PPP-based comparisons so users can see what their earnings are worth across different countries.
+
+## Monorepo shape
+- `apps/web`: Main WageSlav3 site and product experience.
+- `apps/extension`: Browser extension experience.
+- `packages/ui`: Shared UI components and styles.
+- `packages/auth`: Shared authentication logic.
+- `packages/db`: Shared database schema and access code.
+
+## Product principles
+- Keep the core loop simple: track earnings -> contextualize value -> motivate better money decisions.
+- Favor practical, understandable features over feature bloat.
+- Treat values shown to users (earnings, PPP conversions, time-cost estimates) as product-critical data.
+
+## Working agreement for agents
+- Prefer small, focused changes that preserve the current architecture.
+- Keep copy and UX straightforward; this project should feel lightweight and useful.
+- Validate changes before finishing (types/lint/tests relevant to touched code).
+- Do not modify unrelated files in this dirty working tree.
+
+## Common commands
+- Install deps: `bun install`
+- Run all apps: `bun run dev`
+- Run web app only: `bun run dev:web`
+- Typecheck: `bun run check-types`
+- Lint/format: `bun run check`

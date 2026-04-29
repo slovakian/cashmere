@@ -9,7 +9,9 @@
       "default": "./src/*.ts"
     }
   },
-  "scripts": {},
+  "scripts": {
+    "test": "vitest run --root ../.. --project @wageslav3/auth --passWithNoTests"
+  },
   "dependencies": {
     "@wageslav3/db": "workspace:*",
     "@wageslav3/env": "workspace:*",

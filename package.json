@@ -29,7 +29,8 @@
     "db:migrate": "turbo -F @wageslav3/db db:migrate",
     "deploy": "turbo -F @wageslav3/infra deploy",
     "destroy": "turbo -F @wageslav3/infra destroy",
-    "check": "biome check --write ."
+    "check": "biome check --write .",
+    "test": "turbo run test"
   },
   "dependencies": {
     "@wageslav3/env": "workspace:*",
@@ -42,7 +43,8 @@
     "@types/node": "catalog:",
     "@wageslav3/config": "workspace:*",
     "turbo": "^2.8.12",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "^4.1.5"
   },
   "packageManager": "bun@1.3.5"
 }

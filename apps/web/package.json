@@ -5,7 +5,8 @@
   "scripts": {
     "build": "vite build",
     "serve": "vite preview",
-    "dev:bare": "vite dev"
+    "dev:bare": "vite dev",
+    "test": "vitest run --root ../.. --project web --passWithNoTests"
   },
   "dependencies": {
     "@prisma/adapter-d1": "^7.7.0",
