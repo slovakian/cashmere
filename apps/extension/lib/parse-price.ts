@@ -4,8 +4,8 @@ export interface PriceMatch {
 	amount: number;
 }
 
-// Matches $12, $12.99, $1,234.56, $ 5 — requires word boundary after digits
-const PRICE_RE = /\$\s?(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d{2}))?\b/g;
+// Matches $12, $12.99, $1,234.56, $ 5 — ends before another digit/dot extends the number
+const PRICE_RE = /\$\s?(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d{2}))?(?=\D|$)/g;
 
 export function findPrices(text: string): PriceMatch[] {
 	const results: PriceMatch[] = [];

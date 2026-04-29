@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { findPrices } from "./parse-price";
 
 const EXPECTED_SINGLE_HIT = 1;
@@ -14,11 +15,49 @@ describe("findPrices", () => {
 		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(EXPECTED_CENTS_AMOUNT);
 	});
 
+	it("parses plain dollar amounts", () => {
+		expect.hasAssertions();
+		const hits = findPrices("Costs $12");
+		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(12);
+	});
+
 	it("parses comma-separated dollars", () => {
 		expect.hasAssertions();
 		const hits = findPrices("Listed at $1,234.56");
 		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
 		expect(hits[FIRST_HIT_INDEX]?.amount).toBeCloseTo(EXPECTED_COMMA_AMOUNT);
+	});
+
+	it("allows space after dollar sign", () => {
+		expect.hasAssertions();
+		const hits = findPrices("Pay $ 5 only");
+		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(5);
+	});
+
+	it("does not extend match into trailing letters", () => {
+		expect.hasAssertions();
+		const hits = findPrices("Bad $12abc");
+		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(12);
+		const compact = findPrices("$12abc");
+		expect(compact).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(compact[FIRST_HIT_INDEX]?.end).toBe(3);
+	});
+
+	it("returns multiple matches in order", () => {
+		expect.hasAssertions();
+		const hits = findPrices("$1 and $2.50");
+		expect(hits).toHaveLength(2);
+		expect(hits[0]?.amount).toBe(1);
+		expect(hits[1]?.amount).toBe(2.5);
+	});
+
+	it("rejects zero and negative-looking matches", () => {
+		expect.hasAssertions();
+		expect(findPrices("$0")).toStrictEqual([]);
+		expect(findPrices("$0.00")).toStrictEqual([]);
 	});
 
 	it("returns empty when no prices", () => {

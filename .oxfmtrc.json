@@ -30,6 +30,7 @@
 		"**/coverage/**",
 		"**/.agents/**",
 		"**/.cursor/**",
-		"**/.claude/**"
+		"**/.claude/**",
+		"apps/extension/lib/**/*.test.ts"
 	]
 }

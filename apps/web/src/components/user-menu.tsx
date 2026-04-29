@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { authClient } from "~/lib/auth-client";
 import { Button } from "@wageslav3/ui/components/button";
 import {
 	DropdownMenu,
@@ -12,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
 import { Skeleton } from "@wageslav3/ui/components/skeleton";
+import { authClient } from "~/lib/auth-client";
 
 export default function UserMenu() {
 	const navigate = useNavigate();

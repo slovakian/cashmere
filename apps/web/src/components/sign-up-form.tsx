@@ -3,10 +3,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import * as zod from "zod";
 
-import { authClient } from "~/lib/auth-client";
 import { Button } from "@wageslav3/ui/components/button";
 import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
+import { authClient } from "~/lib/auth-client";
 
 import Loader from "./loader";
 
@@ -49,9 +49,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 			onSubmit: zod.object({
 				name: zod.string().min(MIN_NAME_LENGTH, "Name must be at least 2 characters"),
 				email: zod.email("Invalid email address"),
-				password: zod
-					.string()
-					.min(MIN_PASSWORD_LENGTH, "Password must be at least 8 characters"),
+				password: zod.string().min(MIN_PASSWORD_LENGTH, "Password must be at least 8 characters"),
 			}),
 		},
 	});

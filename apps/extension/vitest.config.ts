@@ -1,11 +1,13 @@
 import { defineProject } from "vitest/config";
+import { WxtVitest } from "wxt/testing/vitest-plugin";
 
 import { sharedTest } from "../../vitest.shared";
 
-export default defineProject({
+export default defineProject(async () => ({
+	plugins: await WxtVitest(),
 	test: {
 		...sharedTest,
-		environment: "node",
-		include: ["**/*.{test,spec}.ts"],
+		environment: "jsdom",
+		include: ["**/*.{test,spec}.{ts,tsx}"],
 	},
-});
+}));
