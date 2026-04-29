@@ -4,12 +4,25 @@ import {
 	Card,
 	CardContent,
 	CardDescription,
+	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "@wageslav3/ui/components/card";
 import { Checkbox } from "@wageslav3/ui/components/checkbox";
-import { Input } from "@wageslav3/ui/components/input";
-import { Label } from "@wageslav3/ui/components/label";
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldGroup,
+	FieldLabel,
+	FieldTitle,
+} from "@wageslav3/ui/components/field";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+	InputGroupText,
+} from "@wageslav3/ui/components/input-group";
 import {
 	NativeSelect,
 	NativeSelectOptGroup,
@@ -57,7 +70,7 @@ export default function App() {
 		if (themeMode !== "system") {
 			return;
 		}
-		const media = window.matchMedia("(prefers-color-scheme: dark)");
+		const media = globalThis.matchMedia("(prefers-color-scheme: dark)");
 		const onChange = () => {
 			applyThemeToDocument("system");
 		};
@@ -118,6 +131,7 @@ export default function App() {
 	};
 
 	const currency = getCurrencyOption(currencyCode);
+	const currencyInputToken = getCurrencyInputToken(currency);
 
 	const themeOptions: { value: ThemeMode; label: string }[] = [
 		{ value: "light", label: "Light" },
@@ -126,109 +140,137 @@ export default function App() {
 	];
 
 	return (
-		<Card className="w-80 border-0 shadow-none">
-			<CardHeader>
-				<CardTitle>WageSlav3</CardTitle>
+		<Card size="sm" className="w-[22rem] rounded-none border-0 shadow-none ring-0">
+			<CardHeader className="gap-1.5">
+				<CardTitle className="text-xl font-mono">WageSlav3</CardTitle>
 				<CardDescription>
-					Show how long items take to afford at your hourly wage in{" "}
+					Convert prices into work time using your hourly wage in{" "}
 					<code className="bg-muted rounded-sm px-1 py-px text-[0.6875rem]">{currency.code}</code>.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				<label className="flex cursor-pointer items-start gap-2">
-					<Checkbox
-						checked={enabled}
-						disabled={!ready}
-						onCheckedChange={(v: boolean | "mixed") => onEnabledChange(v === true)}
-					/>
-					<span className="flex flex-col gap-0.5">
-						<span className="text-xs leading-none font-medium">Enable Life Cost</span>
-						<span className="text-muted-foreground text-xs">
-							Turn off to show normal prices until you enable again.
-						</span>
-					</span>
-				</label>
-
-				<div className="grid grid-cols-[1fr_1.35fr] gap-2">
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="hourly-rate">Hourly wage</Label>
-						<Input
-							id="hourly-rate"
-							type="number"
-							min="0.01"
-							step="0.01"
-							inputMode="decimal"
-							value={wageInput}
-							disabled={!ready}
-							onBlur={onWageBlur}
-							onChange={(event) => onWageChange(event.currentTarget.value)}
-						/>
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="currency-code">Currency</Label>
-						<NativeSelect
-							id="currency-code"
-							value={currencyCode}
-							disabled={!ready}
-							size="sm"
-							className="w-full"
-							onChange={(event) => onCurrencyChange(event.currentTarget.value)}
+			<CardContent>
+				<FieldGroup className="gap-4">
+					<FieldLabel className="block cursor-pointer">
+						<Field
+							orientation="horizontal"
+							data-disabled={!ready ? true : undefined}
+							className={`rounded-lg border p-3 transition-colors ${enabled ? "border-primary" : ""}`}
 						>
-							<NativeSelectOptGroup label="Popular">
-								{POPULAR_CURRENCY_OPTIONS.map((option) => (
-									<NativeSelectOption key={option.code} value={option.code}>
-										{option.code} - {option.name}
-									</NativeSelectOption>
-								))}
-							</NativeSelectOptGroup>
-							<NativeSelectOptGroup label="All currencies">
-								{ALPHABETICAL_CURRENCY_OPTIONS.map((option) => (
-									<NativeSelectOption key={option.code} value={option.code}>
-										{option.code} - {option.name}
-									</NativeSelectOption>
-								))}
-							</NativeSelectOptGroup>
-						</NativeSelect>
-					</div>
-				</div>
+							<Checkbox
+								id="life-cost-enabled"
+								name="life-cost-enabled"
+								checked={enabled}
+								disabled={!ready}
+								onCheckedChange={(checkedValue: boolean | "mixed") =>
+									onEnabledChange(checkedValue === true)
+								}
+							/>
+							<FieldContent>
+								<FieldTitle>Enable Life Cost</FieldTitle>
+								<FieldDescription className="text-xs">
+									Swap matched prices for the time they cost you.
+								</FieldDescription>
+							</FieldContent>
+						</Field>
+					</FieldLabel>
 
-				<div className="flex flex-col gap-1.5">
-					<Label id="theme-mode-label">Appearance</Label>
-					<ToggleGroup
-						value={[themeMode]}
-						onValueChange={(values) => {
-							const next = values[0];
-							if (next === "light" || next === "dark" || next === "system") {
-								onThemeModeChange(next);
-							}
-						}}
-						disabled={!ready}
-						variant="outline"
-						spacing={0}
-						className="w-full"
-						aria-labelledby="theme-mode-label"
-					>
-						{themeOptions.map((option) => (
-							<ToggleGroupItem
-								key={option.value}
-								value={option.value}
-								size="sm"
-								className="min-w-0 flex-1 text-xs"
+					<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-3">
+						<Field data-disabled={!ready ? true : undefined}>
+							<FieldLabel htmlFor="hourly-rate">Hourly wage</FieldLabel>
+							<InputGroup>
+								<InputGroupInput
+									id="hourly-rate"
+									type="number"
+									min="0.01"
+									step="0.01"
+									inputMode="decimal"
+									value={wageInput}
+									disabled={!ready}
+									onBlur={onWageBlur}
+									onChange={(event) => onWageChange(event.currentTarget.value)}
+								/>
+								<InputGroupAddon align="inline-start" aria-hidden="true">
+									<InputGroupText className="min-w-4 justify-center">
+										{currencyInputToken}
+									</InputGroupText>
+								</InputGroupAddon>
+								<InputGroupAddon align="inline-end" aria-hidden="true">
+									<InputGroupText className="text-xs">/hr</InputGroupText>
+								</InputGroupAddon>
+							</InputGroup>
+						</Field>
+
+						<Field data-disabled={!ready ? true : undefined}>
+							<FieldLabel htmlFor="currency-code">Currency</FieldLabel>
+							<NativeSelect
+								id="currency-code"
+								value={currencyCode}
+								disabled={!ready}
+								className="w-full"
+								onChange={(event) => onCurrencyChange(event.currentTarget.value)}
 							>
-								{option.label}
-							</ToggleGroupItem>
-						))}
-					</ToggleGroup>
-					<p className="text-muted-foreground text-xs">
-						System matches your OS or browser light/dark setting.
-					</p>
-				</div>
+								<NativeSelectOptGroup label="Popular">
+									{POPULAR_CURRENCY_OPTIONS.map((option) => (
+										<NativeSelectOption key={option.code} value={option.code}>
+											{option.code} - {option.name}
+										</NativeSelectOption>
+									))}
+								</NativeSelectOptGroup>
+								<NativeSelectOptGroup label="All currencies">
+									{ALPHABETICAL_CURRENCY_OPTIONS.map((option) => (
+										<NativeSelectOption key={option.code} value={option.code}>
+											{option.code} - {option.name}
+										</NativeSelectOption>
+									))}
+								</NativeSelectOptGroup>
+							</NativeSelect>
+						</Field>
+					</div>
 
-				<p className="text-muted-foreground font-normal">{v1Disclaimer}</p>
+					<Field data-disabled={!ready ? true : undefined}>
+						<FieldTitle id="theme-mode-label">Appearance</FieldTitle>
+						<ToggleGroup
+							value={[themeMode]}
+							onValueChange={(values) => {
+								const next = values[0];
+								if (next === "light" || next === "dark" || next === "system") {
+									onThemeModeChange(next);
+								}
+							}}
+							disabled={!ready}
+							variant="outline"
+							spacing={0}
+							className="w-full"
+							aria-labelledby="theme-mode-label"
+						>
+							{themeOptions.map((option) => (
+								<ToggleGroupItem
+									key={option.value}
+									value={option.value}
+									size="sm"
+									className="min-w-0 flex-1 text-xs"
+								>
+									{option.label}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+						<FieldDescription className="text-xs">
+							System matches your OS or browser light/dark setting.
+						</FieldDescription>
+					</Field>
+				</FieldGroup>
 			</CardContent>
+			<CardFooter className="text-muted-foreground rounded-none text-xs">{v1Disclaimer}</CardFooter>
 		</Card>
 	);
+}
+
+function getCurrencyInputToken(currency: { code: string; symbols: string[] }) {
+	const compactSymbol = currency.symbols.find(
+		(symbol) => symbol.toUpperCase() !== currency.code && [...symbol].length <= 3,
+	);
+
+	return compactSymbol ?? "¤";
 }
 
 const v1Disclaimer = "Floored minutes. Prices are matched in your selected currency only.";

@@ -49,6 +49,7 @@
 		"**/.agents/**",
 		"**/.cursor/**",
 		"**/.claude/**",
+		"packages/ui/**",
 		"apps/extension/lib/**/*.test.ts"
 	],
 	"settings": {

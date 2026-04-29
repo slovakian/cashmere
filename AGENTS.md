@@ -26,6 +26,7 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - Keep copy and UX straightforward; this project should feel lightweight and useful.
 - Validate changes before finishing (types/lint/tests relevant to touched code).
 - Do not modify unrelated files in this dirty working tree.
+- Never manually edit files in `packages/ui/src/components` unless the user explicitly instructs you to do so. These shadcn components should be managed through the shadcn CLI using the project config.
 
 ## Common commands
 
