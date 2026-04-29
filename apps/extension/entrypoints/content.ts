@@ -1,6 +1,5 @@
 import { annotatePage, cleanupLifeCostAnnotations } from "~/lib/annotate";
-import { extensionSettings } from "~/lib/settings";
-import { WAGE_PER_HOUR } from "~/lib/wage";
+import { extensionSettings, normalizeExtensionSettings } from "~/lib/settings";
 
 export default defineContentScript({
 	matches: ["http://*/*", "https://*/*"],
@@ -11,12 +10,13 @@ export default defineContentScript({
 				return;
 			}
 
-			void extensionSettings.getValue().then((settings) => {
+			void extensionSettings.getValue().then((storedSettings) => {
+				const settings = normalizeExtensionSettings(storedSettings);
 				if (!settings.enabled) {
 					return;
 				}
 
-				annotatePage(document.body!, WAGE_PER_HOUR);
+				annotatePage(document.body!, settings.hourlyRate, settings.currencyCode);
 			});
 		};
 
@@ -25,14 +25,15 @@ export default defineContentScript({
 				return;
 			}
 
-			void extensionSettings.getValue().then((settings) => {
+			void extensionSettings.getValue().then((storedSettings) => {
+				const settings = normalizeExtensionSettings(storedSettings);
 				cleanupLifeCostAnnotations(document.body!);
 
 				if (!settings.enabled) {
 					return;
 				}
 
-				annotatePage(document.body!, WAGE_PER_HOUR);
+				annotatePage(document.body!, settings.hourlyRate, settings.currencyCode);
 			});
 		};
 

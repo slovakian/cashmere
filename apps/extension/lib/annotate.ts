@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY_CODE, getCurrencyOption } from "./currencies";
 import { formatLifeCostAnnotation, formatWorkTimeInner } from "./format-time";
 import { findPrices } from "./parse-price";
 import { minutesToAfford } from "./wage";
@@ -19,10 +20,7 @@ const DISALLOWED_PARENT_TAGS = new Set([
 function isInsideLifeCostAnnotation(node: Node | null): boolean {
 	let current: Node | null = node;
 	while (current != null) {
-		if (
-			current instanceof HTMLElement &&
-			current.classList.contains(LIFE_COST_ANNOTATION_CLASS)
-		) {
+		if (current instanceof HTMLElement && current.classList.contains(LIFE_COST_ANNOTATION_CLASS)) {
 			return true;
 		}
 		current = current.parentNode;
@@ -50,8 +48,16 @@ function isDisallowedContext(textNode: Text): boolean {
 	return false;
 }
 
-function nextTextNeedsScan(textNode: Text): boolean {
-	return textNode.data.includes("$");
+function textContainsCurrencyMarker(text: string, currencyCode: string): boolean {
+	const currency = getCurrencyOption(currencyCode);
+	const lowerText = text.toLowerCase();
+	return [currency.code, ...currency.symbols].some((marker) =>
+		lowerText.includes(marker.toLowerCase()),
+	);
+}
+
+function nextTextNeedsScan(textNode: Text, currencyCode: string): boolean {
+	return textContainsCurrencyMarker(textNode.data, currencyCode);
 }
 
 function elementContainsLifeCostAnnotation(element: Element): boolean {
@@ -128,7 +134,11 @@ function textSegmentIndexEndingAtOffset(segments: TextSegment[], offset: number)
 	return -1;
 }
 
-function processFragmentedElementForPrices(element: Element, hourlyRate: number): void {
+function processFragmentedElementForPrices(
+	element: Element,
+	hourlyRate: number,
+	currencyCode: string,
+): void {
 	if (elementContainsLifeCostAnnotation(element)) {
 		return;
 	}
@@ -138,7 +148,7 @@ function processFragmentedElementForPrices(element: Element, hourlyRate: number)
 		return;
 	}
 
-	const matches = findPrices(text).filter((match) => {
+	const matches = findPrices(text, currencyCode).filter((match) => {
 		const firstIndex = textSegmentIndexAtOffset(segments, match.start);
 		const lastIndex = textSegmentIndexEndingAtOffset(segments, match.end);
 		return firstIndex >= 0 && lastIndex >= 0 && firstIndex !== lastIndex;
@@ -167,11 +177,11 @@ function nodeDepth(node: Node): number {
 	return depth;
 }
 
-function collectFragmentedPriceCandidates(root: Node): Element[] {
+function collectFragmentedPriceCandidates(root: Node, currencyCode: string): Element[] {
 	const candidates = new Set<Element>();
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode(node) {
-			if (!(node instanceof Text) || !node.data.includes("$")) {
+			if (!(node instanceof Text) || !textContainsCurrencyMarker(node.data, currencyCode)) {
 				return NodeFilter.FILTER_REJECT;
 			}
 			if (isDisallowedContext(node)) {
@@ -192,7 +202,7 @@ function collectFragmentedPriceCandidates(root: Node): Element[] {
 			if (text.length > MAX_FRAGMENTED_PRICE_TEXT_LENGTH) {
 				break;
 			}
-			if (text.includes("$")) {
+			if (textContainsCurrencyMarker(text, currencyCode)) {
 				candidates.add(element);
 			}
 			if (element === root) {
@@ -205,12 +215,12 @@ function collectFragmentedPriceCandidates(root: Node): Element[] {
 	return [...candidates].sort((a, b) => nodeDepth(b) - nodeDepth(a));
 }
 
-function processFragmentedPrices(root: Node, hourlyRate: number): void {
-	for (const element of collectFragmentedPriceCandidates(root)) {
+function processFragmentedPrices(root: Node, hourlyRate: number, currencyCode: string): void {
+	for (const element of collectFragmentedPriceCandidates(root, currencyCode)) {
 		if (!element.isConnected || elementContainsLifeCostAnnotation(element)) {
 			continue;
 		}
-		processFragmentedElementForPrices(element, hourlyRate);
+		processFragmentedElementForPrices(element, hourlyRate, currencyCode);
 	}
 }
 
@@ -244,13 +254,13 @@ export function cleanupLifeCostAnnotations(root: ParentNode): void {
 /**
  * Split `textNode` at the first price in `data`, insert Life Cost span, then recurse on before/after segments.
  */
-function processTextNodeForPrices(textNode: Text, hourlyRate: number): void {
+function processTextNodeForPrices(textNode: Text, hourlyRate: number, currencyCode: string): void {
 	const { data } = textNode;
-	if (!data.includes("$")) {
+	if (!textContainsCurrencyMarker(data, currencyCode)) {
 		return;
 	}
 
-	const matches = findPrices(data);
+	const matches = findPrices(data, currencyCode);
 	if (matches.length === 0) {
 		return;
 	}
@@ -260,11 +270,11 @@ function processTextNodeForPrices(textNode: Text, hourlyRate: number): void {
 
 	if (isAlreadyAnnotated(textNode, end)) {
 		const before = data.slice(0, start);
-		if (before.includes("$")) {
+		if (textContainsCurrencyMarker(before, currencyCode)) {
 			const beforeNode = document.createTextNode(before);
 			textNode.parentNode!.insertBefore(beforeNode, textNode);
 			textNode.data = data.slice(start);
-			processTextNodeForPrices(textNode, hourlyRate);
+			processTextNodeForPrices(textNode, hourlyRate, currencyCode);
 		}
 		return;
 	}
@@ -294,21 +304,25 @@ function processTextNodeForPrices(textNode: Text, hourlyRate: number): void {
 	const afterNode = span.nextSibling instanceof Text ? span.nextSibling : null;
 	const beforeNode = span.previousSibling instanceof Text ? span.previousSibling : null;
 
-	if (afterNode != null && nextTextNeedsScan(afterNode)) {
-		processTextNodeForPrices(afterNode, hourlyRate);
+	if (afterNode != null && nextTextNeedsScan(afterNode, currencyCode)) {
+		processTextNodeForPrices(afterNode, hourlyRate, currencyCode);
 	}
-	if (beforeNode != null && nextTextNeedsScan(beforeNode)) {
-		processTextNodeForPrices(beforeNode, hourlyRate);
+	if (beforeNode != null && nextTextNeedsScan(beforeNode, currencyCode)) {
+		processTextNodeForPrices(beforeNode, hourlyRate, currencyCode);
 	}
 }
 
-export function annotatePage(root: Node, hourlyRate: number): void {
+export function annotatePage(
+	root: Node,
+	hourlyRate: number,
+	currencyCode = DEFAULT_CURRENCY_CODE,
+): void {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode(node) {
 			if (!(node instanceof Text) || node.data.length === 0) {
 				return NodeFilter.FILTER_SKIP;
 			}
-			if (!node.data.includes("$")) {
+			if (!textContainsCurrencyMarker(node.data, currencyCode)) {
 				return NodeFilter.FILTER_REJECT;
 			}
 			if (isDisallowedContext(node)) {
@@ -331,8 +345,8 @@ export function annotatePage(root: Node, hourlyRate: number): void {
 		if (isDisallowedContext(textNode)) {
 			continue;
 		}
-		processTextNodeForPrices(textNode, hourlyRate);
+		processTextNodeForPrices(textNode, hourlyRate, currencyCode);
 	}
 
-	processFragmentedPrices(root, hourlyRate);
+	processFragmentedPrices(root, hourlyRate, currencyCode);
 }

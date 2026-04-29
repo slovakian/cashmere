@@ -68,6 +68,26 @@ describe("findPrices", () => {
 		expect(hits[1]?.amount).toBe(2.5);
 	});
 
+	it("parses selected currency symbols and codes", () => {
+		expect.hasAssertions();
+
+		expect(findPrices("Only €12.99 today", "EUR")[FIRST_HIT_INDEX]?.amount).toBe(
+			EXPECTED_CENTS_AMOUNT,
+		);
+		expect(findPrices("Only EUR 12.99 today", "EUR")[FIRST_HIT_INDEX]?.amount).toBe(
+			EXPECTED_CENTS_AMOUNT,
+		);
+		expect(findPrices("Only 12.99 € today", "EUR")[FIRST_HIT_INDEX]?.amount).toBe(
+			EXPECTED_CENTS_AMOUNT,
+		);
+	});
+
+	it("ignores other currency symbols", () => {
+		expect.hasAssertions();
+
+		expect(findPrices("Only €12.99 today", "USD")).toStrictEqual([]);
+	});
+
 	it("rejects zero and negative-looking matches", () => {
 		expect.hasAssertions();
 		expect(findPrices("$0")).toStrictEqual([]);

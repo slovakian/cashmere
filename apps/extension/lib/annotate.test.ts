@@ -53,6 +53,18 @@ describe("annotatePage", () => {
 		expect(el.textContent).toContain("$9.99");
 	});
 
+	it("annotates prices in the selected currency", () => {
+		expect.hasAssertions();
+		document.body.innerHTML = `<p id="eur">Only €10 today. Not $10.</p>`;
+
+		annotatePage(document.body, WAGE_PER_HOUR, "EUR");
+
+		const el = document.getElementById("eur")!;
+		expect(el.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`)).toHaveLength(ONE);
+		expect(el.textContent).toContain("€10 (30m)");
+		expect(el.textContent).toContain("Not $10.");
+	});
+
 	it("handles Amazon-style prices split across child spans", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = `
