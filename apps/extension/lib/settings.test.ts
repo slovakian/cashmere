@@ -20,12 +20,18 @@ describe("extensionSettings", () => {
 	it("persists updates", async () => {
 		expect.hasAssertions();
 
-		await extensionSettings.setValue({ enabled: false, hourlyRate: 35, currencyCode: "EUR" });
+		await extensionSettings.setValue({
+			enabled: false,
+			hourlyRate: 35,
+			currencyCode: "EUR",
+			themeMode: "dark",
+		});
 
 		await expect(extensionSettings.getValue()).resolves.toEqual({
 			enabled: false,
 			hourlyRate: 35,
 			currencyCode: "EUR",
+			themeMode: "dark",
 		});
 	});
 
@@ -37,6 +43,13 @@ describe("extensionSettings", () => {
 			enabled: false,
 		});
 		expect(normalizeExtensionSettings({ hourlyRate: -1, currencyCode: "wat" })).toEqual(
+			DEFAULT_EXTENSION_SETTINGS,
+		);
+		expect(normalizeExtensionSettings({ themeMode: "light" })).toEqual({
+			...DEFAULT_EXTENSION_SETTINGS,
+			themeMode: "light",
+		});
+		expect(normalizeExtensionSettings({ themeMode: "bogus" as never })).toEqual(
 			DEFAULT_EXTENSION_SETTINGS,
 		);
 	});

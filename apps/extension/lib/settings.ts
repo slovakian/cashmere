@@ -4,6 +4,9 @@ import { DEFAULT_CURRENCY_CODE, getCurrencyOption } from "./currencies";
 
 export const DEFAULT_HOURLY_RATE = 20;
 
+/** Popup UI theme. `system` follows the OS/browser light/dark preference. */
+export type ThemeMode = "light" | "dark" | "system";
+
 export interface ExtensionSettings {
 	/** When false, do not annotate pages. Default true. */
 	enabled: boolean;
@@ -11,12 +14,15 @@ export interface ExtensionSettings {
 	hourlyRate: number;
 	/** ISO 4217 currency code used for wage and matching prices. Default USD. */
 	currencyCode: string;
+	/** Popup appearance. Default dark. */
+	themeMode: ThemeMode;
 }
 
 export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
 	enabled: true,
 	hourlyRate: DEFAULT_HOURLY_RATE,
 	currencyCode: DEFAULT_CURRENCY_CODE,
+	themeMode: "dark",
 };
 
 /** Stored in chrome.storage.local. */
@@ -41,9 +47,16 @@ export function normalizeExtensionSettings(
 			? getCurrencyOption(settings.currencyCode).code
 			: DEFAULT_CURRENCY_CODE;
 
+	const themeModeRaw = settings.themeMode;
+	const themeMode: ThemeMode =
+		themeModeRaw === "light" || themeModeRaw === "dark" || themeModeRaw === "system"
+			? themeModeRaw
+			: DEFAULT_EXTENSION_SETTINGS.themeMode;
+
 	return {
 		enabled: settings.enabled ?? DEFAULT_EXTENSION_SETTINGS.enabled,
 		hourlyRate,
 		currencyCode,
+		themeMode,
 	};
 }

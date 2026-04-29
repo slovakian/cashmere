@@ -10,12 +10,19 @@ import {
 import { Checkbox } from "@wageslav3/ui/components/checkbox";
 import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
+import { cn } from "@wageslav3/ui/lib/utils";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,
 	POPULAR_CURRENCY_OPTIONS,
 	getCurrencyOption,
 } from "~/lib/currencies";
-import { DEFAULT_HOURLY_RATE, extensionSettings, normalizeExtensionSettings } from "~/lib/settings";
+import {
+	DEFAULT_HOURLY_RATE,
+	type ThemeMode,
+	extensionSettings,
+	normalizeExtensionSettings,
+} from "~/lib/settings";
+import { applyThemeToDocument } from "~/lib/theme";
 
 export default function App() {
 	const [ready, setReady] = useState(false);
@@ -23,6 +30,7 @@ export default function App() {
 	const [hourlyRate, setHourlyRate] = useState(DEFAULT_HOURLY_RATE);
 	const [wageInput, setWageInput] = useState(String(DEFAULT_HOURLY_RATE));
 	const [currencyCode, setCurrencyCode] = useState("USD");
+	const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
 
 	useEffect(() => {
 		void extensionSettings.getValue().then((storedSettings) => {
@@ -31,18 +39,41 @@ export default function App() {
 			setHourlyRate(settings.hourlyRate);
 			setWageInput(String(settings.hourlyRate));
 			setCurrencyCode(settings.currencyCode);
+			setThemeMode(settings.themeMode);
 			setReady(true);
 		});
 	}, []);
 
+	useEffect(() => {
+		if (!ready) {
+			return;
+		}
+		applyThemeToDocument(themeMode);
+		if (themeMode !== "system") {
+			return;
+		}
+		const media = window.matchMedia("(prefers-color-scheme: dark)");
+		const onChange = () => {
+			applyThemeToDocument("system");
+		};
+		media.addEventListener("change", onChange);
+		return () => media.removeEventListener("change", onChange);
+	}, [ready, themeMode]);
+
 	const persist = useCallback(
-		async (next: { enabled?: boolean; hourlyRate?: number; currencyCode?: string }) => {
+		async (next: {
+			enabled?: boolean;
+			hourlyRate?: number;
+			currencyCode?: string;
+			themeMode?: ThemeMode;
+		}) => {
 			const current = normalizeExtensionSettings(await extensionSettings.getValue());
 			await extensionSettings.setValue(
 				normalizeExtensionSettings({
 					enabled: next.enabled ?? current.enabled,
 					hourlyRate: next.hourlyRate ?? current.hourlyRate,
 					currencyCode: next.currencyCode ?? current.currencyCode,
+					themeMode: next.themeMode ?? current.themeMode,
 				}),
 			);
 		},
@@ -76,7 +107,18 @@ export default function App() {
 		void persist({ currencyCode: normalizedCurrencyCode });
 	};
 
+	const onThemeModeChange = (next: ThemeMode) => {
+		setThemeMode(next);
+		void persist({ themeMode: next });
+	};
+
 	const currency = getCurrencyOption(currencyCode);
+
+	const themeOptions: { value: ThemeMode; label: string }[] = [
+		{ value: "light", label: "Light" },
+		{ value: "dark", label: "Dark" },
+		{ value: "system", label: "System" },
+	];
 
 	return (
 		<Card className="w-80 border-0 shadow-none">
@@ -143,6 +185,35 @@ export default function App() {
 							</optgroup>
 						</select>
 					</div>
+				</div>
+
+				<div className="flex flex-col gap-1.5">
+					<Label id="theme-mode-label">Appearance</Label>
+					<div
+						className="border-input flex overflow-hidden rounded-none border"
+						role="group"
+						aria-labelledby="theme-mode-label"
+					>
+						{themeOptions.map((option) => (
+							<button
+								key={option.value}
+								type="button"
+								disabled={!ready}
+								onClick={() => onThemeModeChange(option.value)}
+								className={cn(
+									"focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 dark:bg-input/30 flex-1 px-2 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:z-10 focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50",
+									themeMode === option.value
+										? "bg-primary text-primary-foreground"
+										: "bg-background hover:bg-muted",
+								)}
+							>
+								{option.label}
+							</button>
+						))}
+					</div>
+					<p className="text-muted-foreground text-xs">
+						System matches your OS or browser light/dark setting.
+					</p>
 				</div>
 
 				<p className="text-muted-foreground font-normal">{v1Disclaimer}</p>
