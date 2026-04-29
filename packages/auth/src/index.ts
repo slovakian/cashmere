@@ -1,23 +1,24 @@
-import { createPrismaClient } from "@wageslav3/db";
-import { env } from "@wageslav3/env/server";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
+import { createPrismaClient } from "@wageslav3/db";
+import { env } from "@wageslav3/env/server";
+
 export function createAuth() {
-  const prisma = createPrismaClient();
+	const prisma = createPrismaClient();
 
-  return betterAuth({
-    database: prismaAdapter(prisma, {
-      provider: "sqlite",
-    }),
+	return betterAuth({
+		database: prismaAdapter(prisma, {
+			provider: "sqlite",
+		}),
 
-    trustedOrigins: [env.CORS_ORIGIN],
-    emailAndPassword: {
-      enabled: true,
-    },
-    secret: env.BETTER_AUTH_SECRET,
-    baseURL: env.BETTER_AUTH_URL,
-    plugins: [tanstackStartCookies()],
-  });
+		trustedOrigins: [env.CORS_ORIGIN],
+		emailAndPassword: {
+			enabled: true,
+		},
+		secret: env.BETTER_AUTH_SECRET,
+		baseURL: env.BETTER_AUTH_URL,
+		plugins: [tanstackStartCookies()],
+	});
 }

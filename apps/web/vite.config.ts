@@ -5,11 +5,11 @@ import alchemy from "alchemy/cloudflare/tanstack-start";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  server: {
-    port: 3001,
-  },
-  resolve: {
-    tsconfigPaths: true,
-  },
-  plugins: [tailwindcss(), tanstackStart(), viteReact(), alchemy()],
+	server: {
+		port: 3001,
+	},
+	resolve: {
+		tsconfigPaths: true,
+	},
+	plugins: [tailwindcss(), tanstackStart(), viteReact(), alchemy()],
 });

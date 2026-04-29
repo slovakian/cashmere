@@ -1,31 +1,31 @@
 {
-  "name": "@wageslav3/db",
-  "type": "module",
-  "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
-  },
-  "scripts": {
-    "db:push": "prisma db push",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "postinstall": "prisma generate",
-    "test": "vitest run --root ../.. --project @wageslav3/db --passWithNoTests"
-  },
-  "dependencies": {
-    "@prisma/adapter-d1": "^7.7.0",
-    "@prisma/client": "catalog:",
-    "@wageslav3/env": "workspace:*",
-    "dotenv": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@wageslav3/config": "workspace:*",
-    "prisma": "^7.7.0",
-    "typescript": "catalog:"
-  }
+	"name": "@wageslav3/db",
+	"type": "module",
+	"exports": {
+		".": {
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"db:push": "prisma db push",
+		"db:generate": "prisma generate",
+		"db:migrate": "prisma migrate dev",
+		"postinstall": "prisma generate",
+		"test": "vitest run --root ../.. --project @wageslav3/db --passWithNoTests"
+	},
+	"dependencies": {
+		"@prisma/adapter-d1": "^7.7.0",
+		"@prisma/client": "catalog:",
+		"@wageslav3/env": "workspace:*",
+		"dotenv": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@wageslav3/config": "workspace:*",
+		"prisma": "^7.7.0",
+		"typescript": "catalog:"
+	}
 }

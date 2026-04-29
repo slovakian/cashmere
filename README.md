@@ -11,7 +11,7 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 - **Prisma** - TypeScript-first ORM
 - **SQLite/Turso** - Database engine
 - **Authentication** - Better-Auth
-- **Biome** - Linting and formatting
+- **Oxlint** and **Oxfmt** - Linting and formatting
 - **Turborepo** - Optimized monorepo build system
 
 ## Getting Started
@@ -81,7 +81,11 @@ For more details, see the guide on [Deploying to Cloudflare with Alchemy](https:
 
 ## Git Hooks and Formatting
 
-- Format and lint fix: `bun run check`
+- Format (write): `bun run fmt`
+- Format (check only): `bun run fmt:check`
+- Lint: `bun run lint`
+- Lint with fixes: `bun run lint:fix`
+- Format + lint fixes: `bun run check`
 
 ## Project Structure
 
@@ -104,4 +108,8 @@ wageslav3/
 - `bun run db:push`: Push schema changes to database
 - `bun run db:generate`: Generate database client/types
 - `bun run db:migrate`: Run database migrations
-- `bun run check`: Run Biome formatting and linting
+- `bun run fmt`: Format the repo with Oxfmt
+- `bun run fmt:check`: Check formatting without writing
+- `bun run lint`: Run Oxlint
+- `bun run lint:fix`: Run Oxlint with safe fixes
+- `bun run check`: Run Oxfmt then Oxlint with fixes

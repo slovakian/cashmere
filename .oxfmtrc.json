@@ -1,0 +1,35 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"singleQuote": false,
+	"sortImports": {
+		"internalPattern": ["~/", "@/", "@wageslav3/"]
+	},
+	"sortTailwindcss": {
+		"functions": ["clsx", "cva", "cn"]
+	},
+	"ignorePatterns": [
+		"**/.next/**",
+		"**/dist/**",
+		"**/.turbo/**",
+		"**/.nx/**",
+		"**/dev-dist/**",
+		"**/.zed/**",
+		"**/.vscode/**",
+		"**/routeTree.gen.ts",
+		"**/src-tauri/**",
+		"**/.nuxt/**",
+		"bts.jsonc",
+		"**/.expo/**",
+		"**/.wrangler/**",
+		"**/.alchemy/**",
+		"**/.svelte-kit/**",
+		"**/wrangler.jsonc",
+		"**/.source/**",
+		"**/convex/_generated/**",
+		"**/coverage/**",
+		"**/.agents/**",
+		"**/.cursor/**",
+		"**/.claude/**"
+	]
+}

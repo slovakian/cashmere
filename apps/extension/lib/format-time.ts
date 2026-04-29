@@ -6,7 +6,9 @@ const MINS_PER_WORKYEAR = 60 * 2080; // 124800 — 260 workdays × 8h
 export function formatWorkTime(totalMinutes: number): string {
 	const m = Math.floor(totalMinutes);
 
-	if (m <= 0) return "(<1m)";
+	if (m <= 0) {
+		return "(<1m)";
+	}
 
 	if (m < MINS_PER_HOUR) {
 		return `(${m}m)`;

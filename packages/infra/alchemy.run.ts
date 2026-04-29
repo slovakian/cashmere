@@ -9,17 +9,17 @@ config({ path: "../../apps/web/.env" });
 const app = await alchemy("wageslav3");
 
 const db = await D1Database("database", {
-  migrationsDir: "../../packages/db/prisma/migrations",
+	migrationsDir: "../../packages/db/prisma/migrations",
 });
 
 export const web = await TanStackStart("web", {
-  cwd: "../../apps/web",
-  bindings: {
-    DB: db,
-    CORS_ORIGIN: alchemy.env.CORS_ORIGIN!,
-    BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
-    BETTER_AUTH_URL: alchemy.env.BETTER_AUTH_URL!,
-  },
+	cwd: "../../apps/web",
+	bindings: {
+		DB: db,
+		CORS_ORIGIN: alchemy.env.CORS_ORIGIN!,
+		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
+		BETTER_AUTH_URL: alchemy.env.BETTER_AUTH_URL!,
+	},
 });
 
 console.log(`Web    -> ${web.url}`);

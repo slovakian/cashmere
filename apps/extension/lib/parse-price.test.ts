@@ -1,7 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { findPrices } from "./parse-price";
 
-describe("findPrices", () => {
+describe(findPrices, () => {
 	it("parses dollar amounts with cents", () => {
 		const hits = findPrices("Only $12.99 today");
 		expect(hits).toHaveLength(1);
@@ -15,6 +14,6 @@ describe("findPrices", () => {
 	});
 
 	it("returns empty when no prices", () => {
-		expect(findPrices("no dollars here")).toEqual([]);
+		expect(findPrices("no dollars here")).toStrictEqual([]);
 	});
 });

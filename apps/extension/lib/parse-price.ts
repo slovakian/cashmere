@@ -16,7 +16,9 @@ export function findPrices(text: string): PriceMatch[] {
 		const dollars = Number.parseInt(match[1]!.replace(/,/g, ""), 10);
 		const cents = match[2] != null ? Number.parseInt(match[2], 10) / 100 : 0;
 		const amount = dollars + cents;
-		if (amount <= 0) continue;
+		if (amount <= 0) {
+			continue;
+		}
 		results.push({
 			start: match.index,
 			end: match.index + match[0].length,
