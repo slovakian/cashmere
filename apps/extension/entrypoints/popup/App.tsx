@@ -10,7 +10,12 @@ import {
 import { Checkbox } from "@wageslav3/ui/components/checkbox";
 import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
-import { cn } from "@wageslav3/ui/lib/utils";
+import {
+	NativeSelect,
+	NativeSelectOptGroup,
+	NativeSelectOption,
+} from "@wageslav3/ui/components/native-select";
+import { ToggleGroup, ToggleGroupItem } from "@wageslav3/ui/components/toggle-group";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,
 	POPULAR_CURRENCY_OPTIONS,
@@ -162,55 +167,59 @@ export default function App() {
 
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="currency-code">Currency</Label>
-						<select
+						<NativeSelect
 							id="currency-code"
 							value={currencyCode}
 							disabled={!ready}
+							size="sm"
+							className="w-full"
 							onChange={(event) => onCurrencyChange(event.currentTarget.value)}
-							className="border-input focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 dark:bg-input/30 h-8 w-full rounded-none border bg-transparent px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-1 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
 						>
-							<optgroup label="Popular">
+							<NativeSelectOptGroup label="Popular">
 								{POPULAR_CURRENCY_OPTIONS.map((option) => (
-									<option key={option.code} value={option.code}>
+									<NativeSelectOption key={option.code} value={option.code}>
 										{option.code} - {option.name}
-									</option>
+									</NativeSelectOption>
 								))}
-							</optgroup>
-							<optgroup label="All currencies">
+							</NativeSelectOptGroup>
+							<NativeSelectOptGroup label="All currencies">
 								{ALPHABETICAL_CURRENCY_OPTIONS.map((option) => (
-									<option key={option.code} value={option.code}>
+									<NativeSelectOption key={option.code} value={option.code}>
 										{option.code} - {option.name}
-									</option>
+									</NativeSelectOption>
 								))}
-							</optgroup>
-						</select>
+							</NativeSelectOptGroup>
+						</NativeSelect>
 					</div>
 				</div>
 
 				<div className="flex flex-col gap-1.5">
 					<Label id="theme-mode-label">Appearance</Label>
-					<div
-						className="border-input flex overflow-hidden rounded-none border"
-						role="group"
+					<ToggleGroup
+						value={[themeMode]}
+						onValueChange={(values) => {
+							const next = values[0];
+							if (next === "light" || next === "dark" || next === "system") {
+								onThemeModeChange(next);
+							}
+						}}
+						disabled={!ready}
+						variant="outline"
+						spacing={0}
+						className="w-full"
 						aria-labelledby="theme-mode-label"
 					>
 						{themeOptions.map((option) => (
-							<button
+							<ToggleGroupItem
 								key={option.value}
-								type="button"
-								disabled={!ready}
-								onClick={() => onThemeModeChange(option.value)}
-								className={cn(
-									"focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 dark:bg-input/30 flex-1 px-2 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:z-10 focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50",
-									themeMode === option.value
-										? "bg-primary text-primary-foreground"
-										: "bg-background hover:bg-muted",
-								)}
+								value={option.value}
+								size="sm"
+								className="min-w-0 flex-1 text-xs"
 							>
 								{option.label}
-							</button>
+							</ToggleGroupItem>
 						))}
-					</div>
+					</ToggleGroup>
 					<p className="text-muted-foreground text-xs">
 						System matches your OS or browser light/dark setting.
 					</p>
