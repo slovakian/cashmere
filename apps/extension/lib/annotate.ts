@@ -1,13 +1,10 @@
 import { formatLifeCostAnnotation, formatWorkTimeInner } from "./format-time";
-import type { AnnotationMode } from "./settings";
 import { findPrices } from "./parse-price";
 import { minutesToAfford } from "./wage";
 
 export const LIFE_COST_ANNOTATION_CLASS = "wageslav3-life-cost";
 
-const DATA_ORIGINAL = "data-wageslav3-original";
-const DATA_MODE = "data-wageslav3-mode";
-const DATA_REPLACE_CURRENCY = "data-wageslav3-replace-currency";
+const MAX_FRAGMENTED_PRICE_TEXT_LENGTH = 120;
 
 const DISALLOWED_PARENT_TAGS = new Set([
 	"script",
@@ -57,28 +54,173 @@ function nextTextNeedsScan(textNode: Text): boolean {
 	return textNode.data.includes("$");
 }
 
-/** Same mode (and replace currency style) as our span sibling. */
-function isAlreadyAnnotated(
-	textNode: Text,
-	matchEndOffset: number,
-	mode: AnnotationMode,
-	replaceCurrencyPrefix: boolean,
-): boolean {
+function elementContainsLifeCostAnnotation(element: Element): boolean {
+	return element.querySelector(`.${LIFE_COST_ANNOTATION_CLASS}`) != null;
+}
+
+function createAnnotationSpan(amount: number, hourlyRate: number): HTMLSpanElement {
+	const minutes = minutesToAfford(amount, hourlyRate);
+	const span = document.createElement("span");
+	span.className = LIFE_COST_ANNOTATION_CLASS;
+	span.setAttribute("aria-label", `Life Cost: ${formatWorkTimeInner(minutes)}`);
+	span.textContent = formatLifeCostAnnotation(minutes);
+	return span;
+}
+
+interface TextSegment {
+	node: Text;
+	start: number;
+	end: number;
+}
+
+function collectTextSegments(element: Element): { segments: TextSegment[]; text: string } {
+	const segments: TextSegment[] = [];
+	let text = "";
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+		acceptNode(node) {
+			if (!(node instanceof Text) || node.data.length === 0) {
+				return NodeFilter.FILTER_REJECT;
+			}
+			if (isDisallowedContext(node)) {
+				return NodeFilter.FILTER_REJECT;
+			}
+			return NodeFilter.FILTER_ACCEPT;
+		},
+	});
+
+	let n: Node | null;
+	while ((n = walker.nextNode()) !== null) {
+		const node = n as Text;
+		const start = text.length;
+		text += node.data;
+		segments.push({ node, start, end: text.length });
+	}
+
+	return { segments, text };
+}
+
+function insertAfterTextOffset(textNode: Text, offset: number, span: HTMLSpanElement): void {
+	const parent = textNode.parentNode;
+	if (parent == null) {
+		return;
+	}
+
+	if (offset < textNode.data.length) {
+		const after = textNode.splitText(offset);
+		parent.insertBefore(span, after);
+		return;
+	}
+
+	parent.insertBefore(span, textNode.nextSibling);
+}
+
+function textSegmentIndexAtOffset(segments: TextSegment[], offset: number): number {
+	return segments.findIndex((segment) => offset >= segment.start && offset < segment.end);
+}
+
+function textSegmentIndexEndingAtOffset(segments: TextSegment[], offset: number): number {
+	for (let index = segments.length - 1; index >= 0; index -= 1) {
+		const segment = segments[index]!;
+		if (offset > segment.start && offset <= segment.end) {
+			return index;
+		}
+	}
+	return -1;
+}
+
+function processFragmentedElementForPrices(element: Element, hourlyRate: number): void {
+	if (elementContainsLifeCostAnnotation(element)) {
+		return;
+	}
+
+	const { segments, text } = collectTextSegments(element);
+	if (segments.length < 2 || text.length > MAX_FRAGMENTED_PRICE_TEXT_LENGTH) {
+		return;
+	}
+
+	const matches = findPrices(text).filter((match) => {
+		const firstIndex = textSegmentIndexAtOffset(segments, match.start);
+		const lastIndex = textSegmentIndexEndingAtOffset(segments, match.end);
+		return firstIndex >= 0 && lastIndex >= 0 && firstIndex !== lastIndex;
+	});
+
+	for (const match of matches.reverse()) {
+		const firstIndex = textSegmentIndexAtOffset(segments, match.start);
+		const lastIndex = textSegmentIndexEndingAtOffset(segments, match.end);
+		if (firstIndex < 0 || lastIndex < 0 || firstIndex === lastIndex) {
+			continue;
+		}
+
+		const span = createAnnotationSpan(match.amount, hourlyRate);
+		const last = segments[lastIndex]!;
+		insertAfterTextOffset(last.node, match.end - last.start, span);
+	}
+}
+
+function nodeDepth(node: Node): number {
+	let depth = 0;
+	let current: Node | null = node;
+	while (current.parentNode != null) {
+		depth += 1;
+		current = current.parentNode;
+	}
+	return depth;
+}
+
+function collectFragmentedPriceCandidates(root: Node): Element[] {
+	const candidates = new Set<Element>();
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+		acceptNode(node) {
+			if (!(node instanceof Text) || !node.data.includes("$")) {
+				return NodeFilter.FILTER_REJECT;
+			}
+			if (isDisallowedContext(node)) {
+				return NodeFilter.FILTER_REJECT;
+			}
+			return NodeFilter.FILTER_ACCEPT;
+		},
+	});
+
+	let n: Node | null;
+	while ((n = walker.nextNode()) !== null) {
+		let element = n.parentElement;
+		while (element != null) {
+			if (isInsideLifeCostAnnotation(element)) {
+				break;
+			}
+			const text = element.textContent ?? "";
+			if (text.length > MAX_FRAGMENTED_PRICE_TEXT_LENGTH) {
+				break;
+			}
+			if (text.includes("$")) {
+				candidates.add(element);
+			}
+			if (element === root) {
+				break;
+			}
+			element = element.parentElement;
+		}
+	}
+
+	return [...candidates].sort((a, b) => nodeDepth(b) - nodeDepth(a));
+}
+
+function processFragmentedPrices(root: Node, hourlyRate: number): void {
+	for (const element of collectFragmentedPriceCandidates(root)) {
+		if (!element.isConnected || elementContainsLifeCostAnnotation(element)) {
+			continue;
+		}
+		processFragmentedElementForPrices(element, hourlyRate);
+	}
+}
+
+function isAlreadyAnnotated(textNode: Text, matchEndOffset: number): boolean {
 	const afterInNode = textNode.data.slice(matchEndOffset);
 	if (afterInNode.length > 0) {
 		return false;
 	}
 	const next = textNode.nextSibling;
-	if (!(next instanceof HTMLElement && next.classList.contains(LIFE_COST_ANNOTATION_CLASS))) {
-		return false;
-	}
-	if (next.getAttribute(DATA_MODE) !== mode) {
-		return false;
-	}
-	if (mode === "replace") {
-		return next.getAttribute(DATA_REPLACE_CURRENCY) === (replaceCurrencyPrefix ? "1" : "0");
-	}
-	return true;
+	return next instanceof HTMLElement && next.classList.contains(LIFE_COST_ANNOTATION_CLASS);
 }
 
 /**
@@ -91,30 +233,18 @@ export function cleanupLifeCostAnnotations(root: ParentNode): void {
 		if (!(el instanceof HTMLElement)) {
 			continue;
 		}
-		const original = el.getAttribute(DATA_ORIGINAL);
-		const mode = el.getAttribute(DATA_MODE);
 		const parent = el.parentNode;
 		if (parent == null) {
 			continue;
 		}
-
-		if (mode === "replace" && original != null) {
-			parent.replaceChild(document.createTextNode(original), el);
-		} else {
-			el.remove();
-		}
+		el.remove();
 	}
 }
 
 /**
  * Split `textNode` at the first price in `data`, insert Life Cost span, then recurse on before/after segments.
  */
-function processTextNodeForPrices(
-	textNode: Text,
-	hourlyRate: number,
-	mode: AnnotationMode,
-	replaceCurrencyPrefix: boolean,
-): void {
+function processTextNodeForPrices(textNode: Text, hourlyRate: number): void {
 	const { data } = textNode;
 	if (!data.includes("$")) {
 		return;
@@ -128,13 +258,13 @@ function processTextNodeForPrices(
 	const first = matches[0]!;
 	const { start, end, amount } = first;
 
-	if (isAlreadyAnnotated(textNode, end, mode, replaceCurrencyPrefix)) {
+	if (isAlreadyAnnotated(textNode, end)) {
 		const before = data.slice(0, start);
 		if (before.includes("$")) {
 			const beforeNode = document.createTextNode(before);
 			textNode.parentNode!.insertBefore(beforeNode, textNode);
 			textNode.data = data.slice(start);
-			processTextNodeForPrices(textNode, hourlyRate, mode, replaceCurrencyPrefix);
+			processTextNodeForPrices(textNode, hourlyRate);
 		}
 		return;
 	}
@@ -147,33 +277,14 @@ function processTextNodeForPrices(
 	const price = data.slice(start, end);
 	const after = data.slice(end);
 
-	const minutes = minutesToAfford(amount, hourlyRate);
-	const span = document.createElement("span");
-	span.className = LIFE_COST_ANNOTATION_CLASS;
-	span.setAttribute(DATA_ORIGINAL, price);
-	span.setAttribute(DATA_MODE, mode);
-	if (mode === "replace") {
-		span.setAttribute(DATA_REPLACE_CURRENCY, replaceCurrencyPrefix ? "1" : "0");
-	}
-	span.setAttribute("aria-label", `Life Cost: ${formatWorkTimeInner(minutes)}`);
-
-	if (mode === "append") {
-		span.textContent = formatLifeCostAnnotation(minutes);
-	} else {
-		const inner = formatWorkTimeInner(minutes);
-		span.textContent = replaceCurrencyPrefix ? `$${inner}` : inner;
-	}
+	const span = createAnnotationSpan(amount, hourlyRate);
 
 	const frag = document.createDocumentFragment();
 	if (before.length > 0) {
 		frag.appendChild(document.createTextNode(before));
 	}
-	if (mode === "append") {
-		frag.appendChild(document.createTextNode(price));
-		frag.appendChild(span);
-	} else {
-		frag.appendChild(span);
-	}
+	frag.appendChild(document.createTextNode(price));
+	frag.appendChild(span);
 	if (after.length > 0) {
 		frag.appendChild(document.createTextNode(after));
 	}
@@ -184,22 +295,14 @@ function processTextNodeForPrices(
 	const beforeNode = span.previousSibling instanceof Text ? span.previousSibling : null;
 
 	if (afterNode != null && nextTextNeedsScan(afterNode)) {
-		processTextNodeForPrices(afterNode, hourlyRate, mode, replaceCurrencyPrefix);
+		processTextNodeForPrices(afterNode, hourlyRate);
 	}
 	if (beforeNode != null && nextTextNeedsScan(beforeNode)) {
-		processTextNodeForPrices(beforeNode, hourlyRate, mode, replaceCurrencyPrefix);
+		processTextNodeForPrices(beforeNode, hourlyRate);
 	}
 }
 
-export interface AnnotateOptions {
-	mode: AnnotationMode;
-	/** In replace mode: show `$1h` vs `1h`. Default true. */
-	replaceCurrencyPrefix?: boolean;
-}
-
-export function annotatePage(root: Node, hourlyRate: number, options: AnnotateOptions): void {
-	const { mode } = options;
-	const replaceCurrencyPrefix = options.replaceCurrencyPrefix ?? true;
+export function annotatePage(root: Node, hourlyRate: number): void {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode(node) {
 			if (!(node instanceof Text) || node.data.length === 0) {
@@ -228,6 +331,8 @@ export function annotatePage(root: Node, hourlyRate: number, options: AnnotateOp
 		if (isDisallowedContext(textNode)) {
 			continue;
 		}
-		processTextNodeForPrices(textNode, hourlyRate, mode, replaceCurrencyPrefix);
+		processTextNodeForPrices(textNode, hourlyRate);
 	}
+
+	processFragmentedPrices(root, hourlyRate);
 }

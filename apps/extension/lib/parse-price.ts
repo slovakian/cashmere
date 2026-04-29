@@ -4,8 +4,9 @@ export interface PriceMatch {
 	amount: number;
 }
 
-// Matches $12, $12.99, $1,234.56, $ 5 — ends before another digit/dot extends the number
-const PRICE_RE = /\$\s?(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d{2}))?(?=\D|$)/g;
+// Matches $12, $12.99, $1,234.56, $ 5, and DOM-joined variants like "$ 12 . 99".
+// Ends before another digit/dot extends the number.
+const PRICE_RE = /\$\s*(\d{1,3}(?:\s*,\s*\d{3})*|\d+)(?:\s*\.\s*(\d{2}))?(?=\D|$)/g;
 
 export function findPrices(text: string): PriceMatch[] {
 	const results: PriceMatch[] = [];
@@ -13,7 +14,7 @@ export function findPrices(text: string): PriceMatch[] {
 
 	let match: RegExpExecArray | null;
 	while ((match = PRICE_RE.exec(text)) !== null) {
-		const dollars = Number.parseInt(match[1]!.replace(/,/g, ""), 10);
+		const dollars = Number.parseInt(match[1]!.replaceAll(/\s|,/g, ""), 10);
 		const cents = match[2] != null ? Number.parseInt(match[2], 10) / 100 : 0;
 		const amount = dollars + cents;
 		if (amount <= 0) {

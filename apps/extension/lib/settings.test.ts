@@ -8,24 +8,20 @@ describe("extensionSettings", () => {
 		fakeBrowser.reset();
 	});
 
-	it("defaults to enabled append mode when storage is empty", async () => {
+	it("defaults to enabled when storage is empty", async () => {
 		expect.hasAssertions();
 		await expect(extensionSettings.getValue()).resolves.toEqual({
 			enabled: true,
-			mode: "append",
-			replaceCurrencyPrefix: true,
 		});
 	});
 
 	it("persists updates", async () => {
 		expect.hasAssertions();
 
-		await extensionSettings.setValue({ enabled: false, mode: "replace", replaceCurrencyPrefix: false });
+		await extensionSettings.setValue({ enabled: false });
 
 		await expect(extensionSettings.getValue()).resolves.toEqual({
 			enabled: false,
-			mode: "replace",
-			replaceCurrencyPrefix: false,
 		});
 	});
 });

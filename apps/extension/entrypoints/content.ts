@@ -16,10 +16,7 @@ export default defineContentScript({
 					return;
 				}
 
-				annotatePage(document.body!, WAGE_PER_HOUR, {
-					mode: settings.mode,
-					replaceCurrencyPrefix: settings.replaceCurrencyPrefix ?? true,
-				});
+				annotatePage(document.body!, WAGE_PER_HOUR);
 			});
 		};
 
@@ -35,10 +32,7 @@ export default defineContentScript({
 					return;
 				}
 
-				annotatePage(document.body!, WAGE_PER_HOUR, {
-					mode: settings.mode,
-					replaceCurrencyPrefix: settings.replaceCurrencyPrefix ?? true,
-				});
+				annotatePage(document.body!, WAGE_PER_HOUR);
 			});
 		};
 

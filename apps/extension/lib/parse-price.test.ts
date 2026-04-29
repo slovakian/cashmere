@@ -36,6 +36,20 @@ describe("findPrices", () => {
 		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(5);
 	});
 
+	it("parses whitespace-separated price parts from fragmented DOM text", () => {
+		expect.hasAssertions();
+		const hits = findPrices("Pay $\n12\n.\n99 today");
+		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(hits[FIRST_HIT_INDEX]?.amount).toBe(EXPECTED_CENTS_AMOUNT);
+	});
+
+	it("parses comma-separated dollars with whitespace around separators", () => {
+		expect.hasAssertions();
+		const hits = findPrices("Listed at $1 , 234 . 56");
+		expect(hits).toHaveLength(EXPECTED_SINGLE_HIT);
+		expect(hits[FIRST_HIT_INDEX]?.amount).toBeCloseTo(EXPECTED_COMMA_AMOUNT);
+	});
+
 	it("does not extend match into trailing letters", () => {
 		expect.hasAssertions();
 		const hits = findPrices("Bad $12abc");

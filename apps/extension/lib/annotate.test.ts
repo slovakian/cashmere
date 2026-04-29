@@ -7,73 +7,28 @@ const ONE = 1;
 const TWO = 2;
 
 describe("annotatePage", () => {
-	it("append inserts parenthesized work time after a USD price and is idempotent", () => {
+	it("inserts parenthesized work time after a USD price and is idempotent", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = `<p id="t">Only <span class="x">$12.99</span> today.</p>`;
 
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "append" });
+		annotatePage(document.body, WAGE_PER_HOUR);
 
 		const p = document.getElementById("t")!;
 		const spans = p.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
 		expect(spans).toHaveLength(ONE);
 		expect(spans[0]?.textContent).toBe(" (38m)");
-		expect(spans[0]?.getAttribute("data-wageslav3-mode")).toBe("append");
 		expect(p.textContent).toContain("$12.99");
 		expect(p.textContent).toContain("(38m)");
 
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "append" });
+		annotatePage(document.body, WAGE_PER_HOUR);
 		expect(p.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`)).toHaveLength(ONE);
 	});
 
-	it("replace swaps the USD token for dollar-prefixed work time ($1h) by default", () => {
-		expect.hasAssertions();
-		document.body.innerHTML = `<p id="r">Costs $20</p>`;
-
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "replace", replaceCurrencyPrefix: true });
-
-		const p = document.getElementById("r")!;
-		const spans = p.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
-		expect(spans).toHaveLength(ONE);
-		expect(spans[0]?.textContent).toBe("$1h");
-		expect(spans[0]?.getAttribute("data-wageslav3-mode")).toBe("replace");
-		expect(spans[0]?.getAttribute("data-wageslav3-replace-currency")).toBe("1");
-		expect(p.textContent).toBe("Costs $1h");
-	});
-
-	it("replace without currency prefix shows time only", () => {
-		expect.hasAssertions();
-		document.body.innerHTML = `<p id="r2">Costs $20</p>`;
-
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "replace", replaceCurrencyPrefix: false });
-
-		const p = document.getElementById("r2")!;
-		const spans = p.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
-		expect(spans).toHaveLength(ONE);
-		expect(spans[0]?.textContent).toBe("1h");
-		expect(spans[0]?.getAttribute("data-wageslav3-replace-currency")).toBe("0");
-		expect(p.textContent).toBe("Costs 1h");
-		expect(p.textContent?.includes("$")).toBe(false);
-	});
-
-	it("cleanup restores replace mode price text when settings change semantics", () => {
-		expect.hasAssertions();
-		document.body.innerHTML = `<p id="c">Costs $20</p>`;
-
-		annotatePage(document.body, WAGE_PER_HOUR, {
-			mode: "replace",
-			replaceCurrencyPrefix: true,
-		});
-		expect(document.getElementById("c")?.textContent).toBe("Costs $1h");
-
-		cleanupLifeCostAnnotations(document.body);
-		expect(document.getElementById("c")?.textContent).toBe("Costs $20");
-	});
-
-	it("append mode cleanup removes annotations only", () => {
+	it("cleanup removes annotations only and restores original price text", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = `<p id="a">Costs $12</p>`;
 
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "append" });
+		annotatePage(document.body, WAGE_PER_HOUR);
 
 		expect(document.getElementById("a")?.textContent).toContain("(36m)");
 
@@ -85,7 +40,7 @@ describe("annotatePage", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = `<p id="multi">Compare $15 and $9.99</p>`;
 
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "append" });
+		annotatePage(document.body, WAGE_PER_HOUR);
 
 		const el = document.getElementById("multi")!;
 		expect((el.innerHTML.match(/wageslav3-life-cost/g) ?? []).length).toBe(TWO);
@@ -98,6 +53,45 @@ describe("annotatePage", () => {
 		expect(el.textContent).toContain("$9.99");
 	});
 
+	it("handles Amazon-style prices split across child spans", () => {
+		expect.hasAssertions();
+		document.body.innerHTML = `
+			<span id="price" class="a-price">
+				<span class="a-price-symbol">$</span><span class="a-price-whole">12</span><span class="a-price-decimal">.</span><span class="a-price-fraction">99</span>
+			</span>
+		`;
+
+		annotatePage(document.body, WAGE_PER_HOUR);
+
+		const price = document.getElementById("price")!;
+		const spans = price.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
+		expect(spans).toHaveLength(ONE);
+		expect(spans[0]?.textContent).toBe(" (38m)");
+		expect(price.textContent).toContain("$12.99");
+
+		annotatePage(document.body, WAGE_PER_HOUR);
+		expect(price.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`)).toHaveLength(ONE);
+	});
+
+	it("handles fragmented prices with formatting whitespace between DOM nodes", () => {
+		expect.hasAssertions();
+		document.body.innerHTML = `
+			<span id="price">
+				<span>$</span>
+				<span>12</span>
+				<span>.</span>
+				<span>99</span>
+			</span>
+		`;
+
+		annotatePage(document.body, WAGE_PER_HOUR);
+
+		const price = document.getElementById("price")!;
+		const spans = price.querySelectorAll(`.${LIFE_COST_ANNOTATION_CLASS}`);
+		expect(spans).toHaveLength(ONE);
+		expect(spans[0]?.textContent).toBe(" (38m)");
+	});
+
 	it("skips script and textarea content", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = `
@@ -106,7 +100,7 @@ describe("annotatePage", () => {
       <p id="ok">See $5</p>
     `;
 
-		annotatePage(document.body, WAGE_PER_HOUR, { mode: "append" });
+		annotatePage(document.body, WAGE_PER_HOUR);
 
 		expect(document.getElementById("s")!.textContent).toBe('var x = "$12.99"');
 		expect(document.getElementById("ta")!.textContent).toBe("$99.00");
