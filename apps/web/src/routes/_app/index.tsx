@@ -26,18 +26,18 @@ import { Input } from "@wageslav3/ui/components/input";
 import { Label } from "@wageslav3/ui/components/label";
 import { Skeleton } from "@wageslav3/ui/components/skeleton";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_app/")({
 	component: HomeComponent,
 });
 
 /** Figlet "standard" — app name for the hero */
 const ASCII_TITLE = `
- __        __               ____  _             _____ 
- \\ \\      / /_ _  __ _  ___/ ___|| | __ ___   _|___ / 
-  \\ \\ /\\ / / _\` |/ _\` |/ _ \\___ \\| |/ _\` \\ \\ / / |_ \\ 
+ __        __               ____  _             _____
+ \\ \\      / /_ _  __ _  ___/ ___|| | __ ___   _|___ /
+  \\ \\ /\\ / / _\` |/ _\` |/ _ \\___ \\| |/ _\` \\ \\ / / |_ \\
    \\ V  V / (_| | (_| |  __/___) | | (_| |\\ V / ___) |
-    \\_/\\_/ \\__,_|\\__, |\\___|____/|_|\\__,_| \\_/ |____/ 
-                 |___/                                
+    \\_/\\_/ \\__,_|\\__, |\\___|____/|_|\\__,_| \\_/ |____/
+                 |___/
 `
 	.replace(/^\n/, "")
 	.trimEnd();

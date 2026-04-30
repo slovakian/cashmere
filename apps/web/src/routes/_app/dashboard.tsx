@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { getUser } from "~/functions/get-user";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/_app/dashboard")({
 	component: RouteComponent,
 	beforeLoad: async () => {
 		const session = await getUser();
