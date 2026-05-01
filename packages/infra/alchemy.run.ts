@@ -8,7 +8,9 @@ config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
 const app = await alchemy("wageslav3", {
-	stateStore: (scope) => new CloudflareStateStore(scope),
+	stateStore: process.env.NODE_ENV === "production"
+    ? (scope) => new CloudflareStateStore(scope)
+    : undefined // Uses default FileSystemStateStore
 });
 
 const db = await D1Database("database", {
