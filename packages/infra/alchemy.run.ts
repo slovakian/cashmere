@@ -8,9 +8,11 @@ config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
 const app = await alchemy("wageslav3", {
-	stateStore: process.env.STAGE === "prod"
-    ? (scope) => new CloudflareStateStore(scope)
-    : undefined,
+	stateStore:
+		process.env.STAGE === "prod"
+			? (scope) => new CloudflareStateStore(scope)
+			: undefined,
+	password: process.env.ALCHEMY_PASSWORD!,
 });
 
 const db = await D1Database("database", {
@@ -25,7 +27,7 @@ export const web = await TanStackStart("web", {
 		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
 		BETTER_AUTH_URL: alchemy.env.BETTER_AUTH_URL!,
 	},
-	domains: ["wageslav3.procka.org"]
+	domains: ["wageslav3.procka.org"],
 });
 
 console.log(`Web    -> ${web.url}`);
