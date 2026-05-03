@@ -1,17 +1,19 @@
 import alchemy from "alchemy";
-import { D1Database, TanStackStart } from "alchemy/cloudflare";
+import { D1Database, TanStackStart, Worker } from "alchemy/cloudflare";
 import { GitHubComment } from "alchemy/github";
-import { CloudflareStateStore } from "alchemy/state";
+import { CloudflareStateStore, FileSystemStateStore } from "alchemy/state";
 import { config } from "dotenv";
 
 config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
+const prodUrl = "https://wageslav3.procka.org";
+
 const app = await alchemy("wageslav3", {
-	stateStore:
-		process.env.STAGE === "prod"
-			? (scope) => new CloudflareStateStore(scope)
-			: undefined,
+	stateStore: (scope) =>
+		scope.stage === "prod"
+			? new CloudflareStateStore(scope)
+			: new FileSystemStateStore(scope),
 	password: process.env.ALCHEMY_PASSWORD!,
 });
 
@@ -23,11 +25,21 @@ export const web = await TanStackStart("web", {
 	cwd: "../../apps/web",
 	bindings: {
 		DB: db,
-		CORS_ORIGIN: alchemy.env.CORS_ORIGIN!,
 		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
-		BETTER_AUTH_URL: alchemy.env.BETTER_AUTH_URL!,
+		CORS_ORIGIN:
+			app.stage === "prod"
+				? prodUrl
+				: app.stage.startsWith("pr-")
+					? Worker.DevUrl
+					: "http://localhost:3000",
+		BETTER_AUTH_URL:
+			app.stage === "prod"
+				? prodUrl
+				: app.stage.startsWith("pr-")
+					? Worker.DevUrl
+					: "http://localhost:3000",
 	},
-	domains: ["wageslav3.procka.org"],
+	domains: app.stage === "prod" ? [prodUrl] : undefined,
 });
 
 console.log(`Web    -> ${web.url}`);
