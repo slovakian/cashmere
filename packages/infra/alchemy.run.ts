@@ -11,9 +11,7 @@ const prodUrl = "https://wageslav3.procka.org";
 
 const app = await alchemy("wageslav3", {
 	stateStore: (scope) =>
-		scope.stage === "prod"
-			? new CloudflareStateStore(scope)
-			: new FileSystemStateStore(scope),
+		scope.stage === "prod" ? new CloudflareStateStore(scope) : new FileSystemStateStore(scope),
 	password: process.env.ALCHEMY_PASSWORD!,
 });
 
