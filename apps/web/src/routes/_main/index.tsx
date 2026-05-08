@@ -16,9 +16,9 @@ import {
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
 import { Separator } from "@wageslav3/ui/components/separator";
+import { Page } from "~/components/page";
 import { TimerButton } from "~/components/timer-button";
 
-import { Page } from "~/components/page";
 import { useTimer } from "./-components/timer-context";
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";

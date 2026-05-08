@@ -1,5 +1,3 @@
-import { Home02Icon, Share02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
 
 import {
@@ -12,23 +10,16 @@ import {
 	SidebarMenuItem,
 	SidebarProvider,
 } from "@wageslav3/ui/components/sidebar";
-import UserMenu from "~/components/user-menu";
-
 import { Page, PageHeaderOutlet, PageHeaderProvider } from "~/components/page";
+import UserMenu from "~/components/user-menu";
+import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
+
 import { RightSidebarContent } from "./-components/right-sidebar-content";
 import { TimerProvider } from "./-components/timer-context";
 
-const ASCII_MARK = String.raw`
- __        __
- \ \      / /
-  \ \ /\ / /
-   \ V  V /
-    \_/\_/
-`.trim();
-
 const links = [
-	{ to: "/", label: "Home", icon: Home02Icon },
-	{ to: "/extension", label: "Extension", icon: Share02Icon },
+	{ to: "/", label: "Home" },
+	{ to: "/extension", label: "Extension" },
 ] as const;
 
 export const Route = createFileRoute("/_main")({
@@ -53,14 +44,9 @@ function MainLayout() {
 							/>
 
 							{/* Top row */}
-							<div className="border-border flex items-center gap-3 border-b px-4">
-								<pre className="text-sidebar-primary overflow-hidden font-mono text-[0.35rem] leading-none">
-									{ASCII_MARK}
-								</pre>
-								<div>
-									<p className="font-mono text-sm font-semibold tracking-tight">WageSlav3</p>
-									<p className="text-muted-foreground text-xs">time == money</p>
-								</div>
+							<div className="border-border flex flex-col justify-center border-b px-4">
+								<WageSlav3Wordmark className="text-base" />
+								<p className="text-muted-foreground font-mono text-xs">money == time</p>
 							</div>
 							<div className="border-border flex min-w-0 border-b">
 								<PageHeaderOutlet
@@ -110,22 +96,21 @@ function LeftSidebarContent() {
 			<SidebarContent className="px-2 py-3">
 				<SidebarGroup className="p-0">
 					<SidebarMenu>
-						{links.map(({ to, label, icon }) => {
+						{links.map(({ to, label }) => {
 							const isActive = location.pathname === to;
 							return (
 								<SidebarMenuItem key={to}>
-									<SidebarMenuButton
-										isActive={isActive}
-										render={
-											<Link to={to}>
-												<HugeiconsIcon icon={icon} strokeWidth={2} />
-												<span>{label}</span>
-											</Link>
-										}
-									/>
-								</SidebarMenuItem>
+								<SidebarMenuButton
+									isActive={isActive}
+									render={
+										<Link to={to}>
+											<span className="font-mono">{label}</span>
+										</Link>
+									}
+								/>
+							</SidebarMenuItem>
 							);
-						})}
+					})}
 					</SidebarMenu>
 				</SidebarGroup>
 			</SidebarContent>

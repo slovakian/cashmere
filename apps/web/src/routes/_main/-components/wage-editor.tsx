@@ -1,11 +1,5 @@
 import { useState } from "react";
 
-import { Input } from "@wageslav3/ui/components/input";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@wageslav3/ui/components/popover";
 import {
 	Drawer,
 	DrawerContent,
@@ -14,6 +8,8 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "@wageslav3/ui/components/drawer";
+import { Input } from "@wageslav3/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
 import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
 
 import { useTimer } from "./timer-context";
@@ -55,9 +51,7 @@ export function WageEditor() {
 				<DrawerContent>
 					<DrawerHeader>
 						<DrawerTitle>Hourly wage</DrawerTitle>
-						<DrawerDescription>
-							Your wage in {homeCountry.currency} per hour.
-						</DrawerDescription>
+						<DrawerDescription>Your wage in {homeCountry.currency} per hour.</DrawerDescription>
 					</DrawerHeader>
 					<div className="px-4 pb-6">{input}</div>
 				</DrawerContent>

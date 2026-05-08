@@ -84,7 +84,7 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 ### Key points
 
 - **Always use `db:migrate`** (i.e., `prisma migrate dev`), not `db:push`. `db:push` updates a database directly without creating migration files, so Alchemy would have nothing to apply.
-- **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is *not* the DB the app talks to at runtime — that's the miniflare D1 under `.alchemy/miniflare/v3/d1`. Don't conflate them.
+- **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is _not_ the DB the app talks to at runtime — that's the miniflare D1 under `.alchemy/miniflare/v3/d1`. Don't conflate them.
 - **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch in production.
 
 ## Common commands

@@ -2,18 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Button } from "@wageslav3/ui/components/button";
 import { authClient } from "~/features/auth/client";
+import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 export const Route = createFileRoute("/_auth/login")({
 	component: LoginPage,
 });
-
-const ASCII_MARK = String.raw`
- __        __
- \ \      / /
-  \ \ /\ / /
-   \ V  V /
-    \_/\_/
-`.trim();
 
 function GoogleIcon() {
 	return (
@@ -46,10 +39,9 @@ function GoogleIcon() {
 
 function BrandingSection() {
 	return (
-		<div className="flex flex-col items-center gap-3 text-center">
-			<pre className="text-primary font-mono text-[0.6rem] leading-none">{ASCII_MARK}</pre>
-			<p className="font-mono text-xl font-semibold tracking-tight">WageSlav3</p>
-			<p className="text-muted-foreground text-sm">time == money</p>
+		<div className="flex flex-col items-center gap-2 text-center">
+			<WageSlav3Wordmark className="text-2xl" />
+			<p className="text-muted-foreground text-sm">money == time</p>
 		</div>
 	);
 }
