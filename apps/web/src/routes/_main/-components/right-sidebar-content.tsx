@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { Share2Icon } from "lucide-react";
 
 import { formatAmount } from "@wageslav3/ppp";
 import {
@@ -9,6 +8,7 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@wageslav3/ui/components/item";
+import { ChromeLogo } from "~/routes/extension/-components/browser-logos";
 
 import { useTimer } from "./timer-context";
 
@@ -16,7 +16,7 @@ export function RightSidebarContent() {
 	const { comparisons } = useTimer();
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex flex-1 flex-col gap-6">
 			<div className="flex flex-col gap-2">
 				<p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
 					ppp equivalents
@@ -42,18 +42,14 @@ export function RightSidebarContent() {
 				)}
 			</div>
 
-			<Item variant="outline" size="sm" asChild>
-				<Link to="/extension">
-					<ItemMedia>
-						<Share2Icon className="size-5" />
-					</ItemMedia>
-					<ItemContent>
-						<ItemTitle>Browser Extension</ItemTitle>
-						<ItemDescription>
-							Translate online prices into work time. Install for Chrome.
-						</ItemDescription>
-					</ItemContent>
-				</Link>
+			<Item variant="muted" size="sm" className="mt-auto w-full" render={<Link to="/extension" />}>
+				<ItemMedia variant="icon">
+					<ChromeLogo size={20} />
+				</ItemMedia>
+				<ItemContent>
+					<ItemTitle>Get the extension</ItemTitle>
+					<ItemDescription>See prices in hours, not just dollars.</ItemDescription>
+				</ItemContent>
 			</Item>
 		</div>
 	);

@@ -1,15 +1,25 @@
+import {
+	ArrowDown01Icon,
+	PauseIcon,
+	PlayIcon,
+	ReloadIcon,
+	Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import { useId } from "react";
 
 import { COUNTRIES, COUNTRY_CODES } from "@wageslav3/ppp";
-import { Button } from "@wageslav3/ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@wageslav3/ui/components/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@wageslav3/ui/components/input-group";
-import { NativeSelect, NativeSelectOption } from "@wageslav3/ui/components/native-select";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@wageslav3/ui/components/dropdown-menu";
 import { Separator } from "@wageslav3/ui/components/separator";
 import { TimerButton } from "~/components/timer-button";
 
+import { Page } from "~/components/page";
 import { useTimer } from "./-components/timer-context";
 import { formatDuration } from "./-lib/format-duration";
 
@@ -19,7 +29,6 @@ export const Route = createFileRoute("/_main/")({
 
 function HomeComponent() {
 	const wageId = useId();
-	const countryId = useId();
 	const {
 		hourlyWage,
 		setHourlyWage,
@@ -36,50 +45,72 @@ function HomeComponent() {
 	} = useTimer();
 
 	return (
-		<div className="flex flex-1 flex-col justify-center gap-8 p-8">
-			{/* Config strip */}
-			<div className="flex flex-wrap items-end gap-4">
-				<FieldGroup className="min-w-[12rem] flex-1">
-					<Field>
-						<FieldLabel htmlFor={wageId}>Hourly wage</FieldLabel>
-						<InputGroup>
-							<InputGroupAddon align="inline-start">{homeCountry.currency}</InputGroupAddon>
-							<InputGroupInput
-								id={wageId}
-								inputMode="decimal"
-								min="0"
-								name="hourly-wage"
-								placeholder="25"
-								type="number"
-								value={hourlyWage}
-								onChange={(event) => setHourlyWage(event.target.value)}
-							/>
-						</InputGroup>
-					</Field>
-				</FieldGroup>
+		<Page>
+			<Page.Header>
+				<Page.HeaderItem>
+					<label
+						htmlFor={wageId}
+						className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase"
+					>
+						<span>Wage</span>
+						<span className="text-foreground/70">{homeCountry.currency}</span>
+						<input
+							id={wageId}
+							inputMode="decimal"
+							min="0"
+							name="hourly-wage"
+							placeholder="25"
+							type="number"
+							value={hourlyWage}
+							onChange={(event) => setHourlyWage(event.target.value)}
+							className="text-foreground placeholder:text-muted-foreground/50 focus-visible:text-foreground w-16 bg-transparent font-mono text-sm tracking-tight tabular-nums outline-none"
+						/>
+					</label>
+				</Page.HeaderItem>
 
-				<FieldGroup className="min-w-[12rem] flex-1">
-					<Field>
-						<FieldLabel htmlFor={countryId}>Home country</FieldLabel>
-						<NativeSelect
-							id={countryId}
-							value={homeCountryCode}
-							onChange={(event) => setHomeCountryCode(event.target.value)}
+				<Separator orientation="vertical" />
+
+				<Page.HeaderItem>
+					<DropdownMenu>
+						<DropdownMenuTrigger
+							render={
+								<button
+									type="button"
+									className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
+								/>
+							}
 						>
-							{COUNTRY_CODES.map((code) => (
-								<NativeSelectOption key={code} value={code}>
-									{COUNTRIES[code]!.name} ({COUNTRIES[code]!.currency})
-								</NativeSelectOption>
-							))}
-						</NativeSelect>
-					</Field>
-				</FieldGroup>
-			</div>
+							<span>Country</span>
+							<span className="text-foreground/80">
+								{homeCountry.name} ({homeCountry.currency})
+							</span>
+							<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
+							{COUNTRY_CODES.map((code) => {
+								const country = COUNTRIES[code]!;
+								const isSelected = code === homeCountryCode;
+								return (
+									<DropdownMenuItem
+										key={code}
+										onClick={() => setHomeCountryCode(code)}
+										className="font-mono text-xs"
+									>
+										<span className="flex-1">
+											{country.name} ({country.currency})
+										</span>
+										{isSelected ? (
+											<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+										) : null}
+									</DropdownMenuItem>
+								);
+							})}
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</Page.HeaderItem>
+			</Page.Header>
 
-			<Separator />
-
-			{/* Timer */}
-			<div className="flex flex-col items-center gap-8 py-10">
+			<Page.Content className="flex flex-1 flex-col items-center justify-center gap-10 p-8">
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
 						elapsed
@@ -101,26 +132,21 @@ function HomeComponent() {
 				<div className="flex flex-wrap items-center justify-center gap-3">
 					{isRunning ? (
 						<TimerButton type="button" variant="secondary" onClick={pauseTimer}>
-							<PauseIcon data-icon="inline-start" />
+							<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
 							Stop
 						</TimerButton>
 					) : (
 						<TimerButton type="button" onClick={startTimer}>
-							<PlayIcon data-icon="inline-start" />
+							<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
 							Start
 						</TimerButton>
 					)}
-					<Button
-						type="button"
-						variant="outline"
-						className="h-16 rounded-xl px-6 text-xl"
-						onClick={resetTimer}
-					>
-						<RotateCcwIcon data-icon="inline-start" />
+					<TimerButton type="button" variant="outline" onClick={resetTimer}>
+						<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
 						Reset
-					</Button>
+					</TimerButton>
 				</div>
-			</div>
-		</div>
+			</Page.Content>
+		</Page>
 	);
 }

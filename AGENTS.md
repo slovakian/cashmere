@@ -32,6 +32,27 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - Favor practical, understandable features over feature bloat.
 - Treat values shown to users (earnings, PPP conversions, time-cost estimates) as product-critical data.
 
+## Page layout (apps/web `_main` routes)
+
+Routes under `_main` share a 3-column grid: left nav · main · right sidebar. The middle column has a fixed top header bar that's owned by the layout — pages publish their own header into it via the `Page` compound component at `apps/web/src/routes/_main/-components/page.tsx`.
+
+```tsx
+import { Page } from "../-components/page";
+
+export function MyRoute() {
+	return (
+		<Page>
+			<Page.Header>{/* controls rendered into the layout's header slot */}</Page.Header>
+			<Page.Content className="...">{/* main column body */}</Page.Content>
+		</Page>
+	);
+}
+```
+
+- `Page.Header` is optional. When omitted the layout shows the default header copy.
+- The header slot is wired via React context — `Page.Header` registers its children on mount and clears them on unmount, so navigation swaps headers automatically.
+- Keep header content compact (the slot is ~3.5rem tall) and styled to match the gridline aesthetic (mono caps labels, divide-x dividers, no chunky form controls).
+
 ## Working agreement for agents
 
 - Prefer small, focused changes that preserve the current architecture.
@@ -39,6 +60,7 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - Validate changes before finishing (types/lint/tests relevant to touched code).
 - Do not modify unrelated files in this dirty working tree.
 - Never manually edit files in `packages/ui/src/components` unless the user explicitly instructs you to do so. These shadcn components should be managed through the shadcn CLI using the project config.
+- Use **HugeIcons** (`@hugeicons/core-free-icons` + `@hugeicons/react`) exclusively for icons in app code. Never import from `lucide-react` in `apps/web` or `apps/extension`. The `packages/ui` package retains `lucide-react` as a shadcn dependency only.
 
 ## Database migrations (Prisma + Cloudflare D1)
 
@@ -47,16 +69,21 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 ### When changing the Prisma schema
 
 1. Edit the schema in `packages/db/prisma/schema/` (e.g., `schema.prisma`, `auth.prisma`).
-2. Run `bun run db:migrate` from the repo root. Give the migration a descriptive name (e.g., `add-user-avatar`, `create-shifts-table`). This creates a new migration directory under `packages/db/prisma/migrations/` with a `migration.sql` file and applies it to the local SQLite dev database (`packages/db/dev.db`).
+2. Run `bun run db:migrate -- --name <descriptive-name>` from the repo root (e.g., `--name add-user-avatar`, `--name create-shifts-table`). The `--name` flag is required for agents — without it, `prisma migrate dev` prompts interactively and will hang. This creates a new migration directory under `packages/db/prisma/migrations/` with a `migration.sql` file and applies it to a local Prisma-managed SQLite dev DB (`packages/db/dev.db`) used only for authoring.
 3. The Prisma client is regenerated automatically (via `postinstall` and the migrate command). If needed, run `bun run db:generate` manually.
-4. Commit the new migration directory — Alchemy reads these files on deploy and applies any that haven't been recorded in D1's `d1_migrations` table yet.
+4. Commit the new migration directory. That's the agent's job — done.
+
+### How migrations get applied
+
+- **Local runtime (`bun run dev`)**: the `alchemy()` Vite plugin in `apps/web/vite.config.ts` runs `packages/infra/alchemy.run.ts`, which provisions a miniflare D1 with `migrationsDir: "../../packages/db/prisma/migrations"`. On startup Alchemy diffs the migrations dir against D1's `d1_migrations` table and applies any pending files. So restarting `bun run dev` after authoring a migration is enough — no manual apply step.
+  - Caveat: Alchemy snapshots the migrations file list in `packages/infra/.alchemy/wageslav3/<stage>/database.json`. If that state was captured when the dir was empty (or otherwise gets stale) and a new migration isn't picked up, delete `.alchemy/miniflare/v3/d1` at the repo root and restart.
+- **Production / preview**: `alchemy deploy` (locally via `bun run deploy`, or in GitHub Actions on PR/merge) applies pending migrations to real D1 via the Cloudflare API. Same migration files, same flow. **No separate prod migration command — committing the migration is sufficient.**
 
 ### Key points
 
-- **Always use `db:migrate`** (i.e., `prisma migrate dev`), not `db:push`. `db:push` updates a database directly without creating migration files, so Alchemy would have nothing to apply on deploy.
-- **Local dev DB** is a SQLite file at `packages/db/dev.db`, configured in `packages/db/prisma.config.ts`. It is gitignored.
-- **Alchemy applies migrations on deploy** — when `alchemy deploy` runs (locally or in GitHub Actions), it reads `.sql` files from `packages/db/prisma/migrations/` and applies pending ones to D1 via the Cloudflare API. Preview deploys (PRs) and production deploys both run through this same flow.
-- **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch.
+- **Always use `db:migrate`** (i.e., `prisma migrate dev`), not `db:push`. `db:push` updates a database directly without creating migration files, so Alchemy would have nothing to apply.
+- **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is *not* the DB the app talks to at runtime — that's the miniflare D1 under `.alchemy/miniflare/v3/d1`. Don't conflate them.
+- **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch in production.
 
 ## Common commands
 
