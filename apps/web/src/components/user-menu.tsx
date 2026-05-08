@@ -11,11 +11,12 @@ import {
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
 import { Skeleton } from "@wageslav3/ui/components/skeleton";
-import { authClient } from "~/lib/auth-client";
+import { authClient } from "~/features/auth/client";
+import { useAuth } from "~/features/auth/query";
 
 export default function UserMenu() {
 	const navigate = useNavigate();
-	const { data: session, isPending } = authClient.useSession();
+	const { data: session, isPending } = useAuth();
 
 	if (isPending) {
 		return <Skeleton className="h-9 w-24" />;

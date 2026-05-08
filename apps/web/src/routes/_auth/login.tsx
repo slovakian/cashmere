@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Button } from "@wageslav3/ui/components/button";
-import { authClient } from "~/lib/auth-client";
+import { authClient } from "~/features/auth/client";
 
 export const Route = createFileRoute("/_auth/login")({
 	component: LoginPage,

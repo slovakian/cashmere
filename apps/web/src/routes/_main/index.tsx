@@ -7,7 +7,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useId } from "react";
 
 import { COUNTRIES, COUNTRY_CODES } from "@wageslav3/ppp";
 import {
@@ -21,6 +20,7 @@ import { TimerButton } from "~/components/timer-button";
 
 import { Page } from "~/components/page";
 import { useTimer } from "./-components/timer-context";
+import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
 
 export const Route = createFileRoute("/_main/")({
@@ -28,10 +28,7 @@ export const Route = createFileRoute("/_main/")({
 });
 
 function HomeComponent() {
-	const wageId = useId();
 	const {
-		hourlyWage,
-		setHourlyWage,
 		homeCountry,
 		homeCountryCode,
 		setHomeCountryCode,
@@ -48,24 +45,7 @@ function HomeComponent() {
 		<Page>
 			<Page.Header>
 				<Page.HeaderItem>
-					<label
-						htmlFor={wageId}
-						className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase"
-					>
-						<span>Wage</span>
-						<span className="text-foreground/70">{homeCountry.currency}</span>
-						<input
-							id={wageId}
-							inputMode="decimal"
-							min="0"
-							name="hourly-wage"
-							placeholder="25"
-							type="number"
-							value={hourlyWage}
-							onChange={(event) => setHourlyWage(event.target.value)}
-							className="text-foreground placeholder:text-muted-foreground/50 focus-visible:text-foreground w-16 bg-transparent font-mono text-sm tracking-tight tabular-nums outline-none"
-						/>
-					</label>
+					<WageEditor />
 				</Page.HeaderItem>
 
 				<Separator orientation="vertical" />

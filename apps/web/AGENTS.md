@@ -22,7 +22,8 @@ Key points:
 | `src/data/middleware/` | Server function middleware                    |
 | `src/middleware/`      | Legacy middleware (do not add new files here) |
 | `src/components/`      | Shared UI components                          |
-| `src/lib/`             | Client-side utilities (auth client, helpers)  |
+| `src/lib/`             | Client-side utilities (helpers)               |
+| `src/features/auth/`   | Auth client, query options, and hooks         |
 
 ## Commands
 
@@ -39,6 +40,18 @@ Key points:
 - **Route-local**: Files used by a single route go in that route's folder, prefixed with `-` so TanStack Router ignores them (e.g., `routes/dashboard/-components/`)
 - **Feature-local**: Files used by a single feature go in that feature's folder (e.g., `src/features/auth/-utils/`)
 - **Global**: Files used across the app go in the root `src/` directory (e.g., `src/components/`, `src/lib/`)
+
+## Auth
+
+**Always use `useAuth` from `~/features/auth/query` to access session data in components.** Do not use `authClient.useSession()` directly — it bypasses the shared TanStack Query cache and deduplication.
+
+```ts
+import { useAuth } from "~/features/auth/query";
+
+const { data: session, isPending } = useAuth();
+```
+
+Use `authClient` from `~/features/auth/client` only for mutations (sign in, sign out, etc.).
 
 ## Aliases
 
