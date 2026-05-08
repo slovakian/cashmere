@@ -30,6 +30,15 @@ Key points:
 - Build: `bun run build` (from this directory)
 - Test: `bun run test` (from this directory)
 
+## File Organization
+
+**Naming**: Use kebab-case: `some-final-name.tsx`
+
+**Scope rules**:
+- **Route-local**: Files used by a single route go in that route's folder, prefixed with `-` so TanStack Router ignores them (e.g., `routes/dashboard/-components/`)
+- **Feature-local**: Files used by a single feature go in that feature's folder (e.g., `src/features/auth/-utils/`)
+- **Global**: Files used across the app go in the root `src/` directory (e.g., `src/components/`, `src/lib/`)
+
 ## Aliases
 
 - `~/` → `src/`

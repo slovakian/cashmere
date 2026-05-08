@@ -187,7 +187,11 @@ function ExtensionHomepage() {
 							</div>
 
 							<div className="flex flex-wrap justify-center gap-4">
-								<BrowserCard logo={<ChromeLogo />} name="Chrome" href="https://chromewebstore.google.com/detail/wageslav3/anhkcmapjhiiofpcgglfljphdgppilof" />
+								<BrowserCard
+									logo={<ChromeLogo />}
+									name="Chrome"
+									href="https://chromewebstore.google.com/detail/wageslav3/anhkcmapjhiiofpcgglfljphdgppilof"
+								/>
 								<BrowserCard logo={<FirefoxLogo />} name="Firefox" href="#" disabled />
 								<BrowserCard logo={<SafariLogo />} name="Safari" href="#" disabled />
 							</div>

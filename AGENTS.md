@@ -40,6 +40,24 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - Do not modify unrelated files in this dirty working tree.
 - Never manually edit files in `packages/ui/src/components` unless the user explicitly instructs you to do so. These shadcn components should be managed through the shadcn CLI using the project config.
 
+## Database migrations (Prisma + Cloudflare D1)
+
+The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files locally, and Alchemy applies them to D1 automatically on deploy. **There is no separate migration step in CI/CD.**
+
+### When changing the Prisma schema
+
+1. Edit the schema in `packages/db/prisma/schema/` (e.g., `schema.prisma`, `auth.prisma`).
+2. Run `bun run db:migrate` from the repo root. Give the migration a descriptive name (e.g., `add-user-avatar`, `create-shifts-table`). This creates a new migration directory under `packages/db/prisma/migrations/` with a `migration.sql` file and applies it to the local SQLite dev database (`packages/db/dev.db`).
+3. The Prisma client is regenerated automatically (via `postinstall` and the migrate command). If needed, run `bun run db:generate` manually.
+4. Commit the new migration directory — Alchemy reads these files on deploy and applies any that haven't been recorded in D1's `d1_migrations` table yet.
+
+### Key points
+
+- **Always use `db:migrate`** (i.e., `prisma migrate dev`), not `db:push`. `db:push` updates a database directly without creating migration files, so Alchemy would have nothing to apply on deploy.
+- **Local dev DB** is a SQLite file at `packages/db/dev.db`, configured in `packages/db/prisma.config.ts`. It is gitignored.
+- **Alchemy applies migrations on deploy** — when `alchemy deploy` runs (locally or in GitHub Actions), it reads `.sql` files from `packages/db/prisma/migrations/` and applies pending ones to D1 via the Cloudflare API. Preview deploys (PRs) and production deploys both run through this same flow.
+- **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch.
+
 ## Common commands
 
 - Install deps: `bun install`
@@ -48,3 +66,5 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - Run infra dev: `bun run dev:infra`
 - Typecheck: `bun run check-types`
 - Lint/format fix: `bun run check` (Oxfmt + Oxlint `--fix`). Use `bun run fmt:check` and `bun run lint` for check-only CI-style runs.
+- Create migration: `bun run db:migrate`
+- Generate Prisma client: `bun run db:generate`
