@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+
+import { convertPpp } from "./convert";
+import { COUNTRIES } from "./data";
+import { type Country, countrySchema } from "./types";
+
+const US = COUNTRIES.US as Country;
+const TH = COUNTRIES.TH as Country;
+const DE = COUNTRIES.DE as Country;
+const GB = COUNTRIES.GB as Country;
+const JP = COUNTRIES.JP as Country;
+
+describe("convertPpp", () => {
+	it("converts USD earnings into Thai baht via the intl-$ pivot", () => {
+		const result = convertPpp(40, US, TH);
+		expect(result.intlDollars).toBeCloseTo(40, 5);
+		expect(result.toAmount).toBeCloseTo(40 * TH.pppFactor, 5);
+	});
+
+	it("is identity when home and target are the same country", () => {
+		const result = convertPpp(123.45, DE, DE);
+		expect(result.toAmount).toBeCloseTo(123.45, 5);
+	});
+
+	it("round-trips within float epsilon", () => {
+		const forward = convertPpp(57.5, GB, JP);
+		const back = convertPpp(forward.toAmount, JP, GB);
+		expect(back.toAmount).toBeCloseTo(57.5, 5);
+	});
+
+	it("reports min data year across both endpoints", () => {
+		const result = convertPpp(10, US, TH);
+		expect(result.dataYearMin).toBe(Math.min(US.dataYear, TH.dataYear));
+	});
+});
+
+describe("country dataset", () => {
+	it("has every entry pass the zod schema", () => {
+		for (const country of Object.values(COUNTRIES)) {
+			expect(() => countrySchema.parse(country)).not.toThrow();
+		}
+	});
+
+	it("rejects non-positive pppFactor", () => {
+		expect(() => countrySchema.parse({ ...US, pppFactor: 0 })).toThrow();
+		expect(() => countrySchema.parse({ ...US, pppFactor: -1 })).toThrow();
+	});
+});

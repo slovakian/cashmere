@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PauseIcon, PlayIcon, RotateCcwIcon, Share2Icon } from "lucide-react";
 import { useId } from "react";
 
+import { COUNTRIES, COUNTRY_CODES, formatAmount } from "@wageslav3/ppp";
 import { Button } from "@wageslav3/ui/components/button";
 import {
 	Card,
@@ -17,7 +18,7 @@ import { NativeSelect, NativeSelectOption } from "@wageslav3/ui/components/nativ
 import { Separator } from "@wageslav3/ui/components/separator";
 
 import { useShiftTimer } from "./-hooks/use-shift-timer";
-import { ASCII_TITLE, CURRENCIES } from "./-lib/constants";
+import { ASCII_TITLE } from "./-lib/constants";
 import { formatDuration } from "./-lib/format-duration";
 
 export const Route = createFileRoute("/_main/")({
@@ -26,12 +27,14 @@ export const Route = createFileRoute("/_main/")({
 
 function HomeComponent() {
 	const wageId = useId();
-	const currencyId = useId();
+	const countryId = useId();
 	const {
 		hourlyWage,
 		setHourlyWage,
-		currency,
-		setCurrency,
+		homeCountry,
+		homeCountryCode,
+		setHomeCountryCode,
+		comparisons,
 		isRunning,
 		activeElapsedMs,
 		earnings,
@@ -85,7 +88,7 @@ function HomeComponent() {
 							<Field>
 								<FieldLabel htmlFor={wageId}>Hourly wage</FieldLabel>
 								<InputGroup>
-									<InputGroupAddon align="inline-start">{currency}</InputGroupAddon>
+									<InputGroupAddon align="inline-start">{homeCountry.currency}</InputGroupAddon>
 									<InputGroupInput
 										id={wageId}
 										inputMode="decimal"
@@ -105,17 +108,17 @@ function HomeComponent() {
 							</Field>
 
 							<Field>
-								<FieldLabel htmlFor={currencyId}>Currency</FieldLabel>
+								<FieldLabel htmlFor={countryId}>Home country</FieldLabel>
 								<NativeSelect
-									id={currencyId}
-									value={currency}
+									id={countryId}
+									value={homeCountryCode}
 									onChange={(event) => {
-										setCurrency(event.target.value);
+										setHomeCountryCode(event.target.value);
 									}}
 								>
-									{CURRENCIES.map(({ code, label }) => (
+									{COUNTRY_CODES.map((code) => (
 										<NativeSelectOption key={code} value={code}>
-											{label}
+											{COUNTRIES[code]!.name} ({COUNTRIES[code]!.currency})
 										</NativeSelectOption>
 									))}
 								</NativeSelect>
@@ -142,6 +145,29 @@ function HomeComponent() {
 								</p>
 							</div>
 						</div>
+
+						{comparisons.length > 0 ? (
+							<div className="flex flex-col gap-2">
+								<p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+									ppp equivalents
+								</p>
+								<ul className="grid gap-2 sm:grid-cols-2">
+									{comparisons.map((c) => (
+										<li
+											key={c.toCountry.code}
+											className="bg-muted/40 flex items-baseline justify-between rounded-xl p-3"
+										>
+											<span className="font-mono text-xs tracking-wider uppercase">
+												{c.toCountry.name}
+											</span>
+											<span className="font-mono text-lg tracking-tight">
+												{formatAmount(c.toAmount, c.toCountry)}
+											</span>
+										</li>
+									))}
+								</ul>
+							</div>
+						) : null}
 					</CardContent>
 					<CardFooter className="flex flex-wrap gap-2">
 						{isRunning ? (

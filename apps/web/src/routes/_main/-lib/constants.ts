@@ -11,11 +11,5 @@ export const ASCII_TITLE = String.raw`
 
 export const STORAGE_KEY = "wageslave.timer.preferences";
 
-export const CURRENCIES = [
-	{ code: "USD", label: "USD" },
-	{ code: "EUR", label: "EUR" },
-	{ code: "GBP", label: "GBP" },
-	{ code: "CAD", label: "CAD" },
-	{ code: "AUD", label: "AUD" },
-	{ code: "JPY", label: "JPY" },
-] as const;
+export const DEFAULT_HOME_COUNTRY = "US";
+export const DEFAULT_COMPARISON_COUNTRIES = ["TH", "JP", "DE"] as const;

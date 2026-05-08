@@ -1,10 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { CURRENCIES, STORAGE_KEY } from "../-lib/constants";
+import {
+	type ConversionResult,
+	COUNTRIES,
+	convertPpp,
+	countryForCurrency,
+	createMoneyFormatter,
+	getCountry,
+} from "@wageslav3/ppp";
+
+import { DEFAULT_COMPARISON_COUNTRIES, DEFAULT_HOME_COUNTRY, STORAGE_KEY } from "../-lib/constants";
+
+interface StoredPreferences {
+	hourlyWage?: unknown;
+	homeCountry?: unknown;
+	comparisonCountries?: unknown;
+	currency?: unknown; // legacy
+}
 
 export function useShiftTimer() {
 	const [hourlyWage, setHourlyWage] = useState("25");
-	const [currency, setCurrency] = useState("USD");
+	const [homeCountryCode, setHomeCountryCode] = useState<string>(DEFAULT_HOME_COUNTRY);
+	const [comparisonCountryCodes, setComparisonCountryCodes] = useState<string[]>(() => [
+		...DEFAULT_COMPARISON_COUNTRIES,
+	]);
 	const [elapsedMs, setElapsedMs] = useState(0);
 	const [startedAt, setStartedAt] = useState<number | null>(null);
 	const [now, setNow] = useState(() => Date.now());
@@ -15,35 +34,43 @@ export function useShiftTimer() {
 	const hourlyRate = Math.max(0, Number.parseFloat(hourlyWage) || 0);
 	const earnings = (hourlyRate * activeElapsedMs) / 3_600_000;
 
-	const moneyFormatter = useMemo(
-		() =>
-			new Intl.NumberFormat("en", {
-				style: "currency",
-				currency,
-				maximumFractionDigits: currency === "JPY" ? 0 : 2,
-			}),
-		[currency],
-	);
+	const homeCountry = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+
+	const moneyFormatter = useMemo(() => createMoneyFormatter(homeCountry), [homeCountry]);
+
+	const comparisons = useMemo<ConversionResult[]>(() => {
+		const results: ConversionResult[] = [];
+		for (const code of comparisonCountryCodes) {
+			const target = getCountry(code);
+			if (!target || target.code === homeCountry.code) continue;
+			results.push(convertPpp(earnings, homeCountry, target));
+		}
+		return results;
+	}, [comparisonCountryCodes, earnings, homeCountry]);
 
 	useEffect(() => {
-		const savedPreferences = window.localStorage.getItem(STORAGE_KEY);
+		const saved = window.localStorage.getItem(STORAGE_KEY);
 
-		if (savedPreferences) {
+		if (saved) {
 			try {
-				const preferences = JSON.parse(savedPreferences) as {
-					hourlyWage?: unknown;
-					currency?: unknown;
-				};
+				const prefs = JSON.parse(saved) as StoredPreferences;
 
-				if (typeof preferences.hourlyWage === "string") {
-					setHourlyWage(preferences.hourlyWage);
+				if (typeof prefs.hourlyWage === "string") {
+					setHourlyWage(prefs.hourlyWage);
+				}
+
+				if (typeof prefs.homeCountry === "string" && getCountry(prefs.homeCountry)) {
+					setHomeCountryCode(prefs.homeCountry);
+				} else if (typeof prefs.currency === "string") {
+					const migrated = countryForCurrency(prefs.currency);
+					if (migrated) setHomeCountryCode(migrated.code);
 				}
 
 				if (
-					typeof preferences.currency === "string" &&
-					CURRENCIES.some(({ code }) => code === preferences.currency)
+					Array.isArray(prefs.comparisonCountries) &&
+					prefs.comparisonCountries.every((c): c is string => typeof c === "string")
 				) {
-					setCurrency(preferences.currency);
+					setComparisonCountryCodes(prefs.comparisonCountries.filter((c) => getCountry(c)));
 				}
 			} catch {
 				window.localStorage.removeItem(STORAGE_KEY);
@@ -62,10 +89,11 @@ export function useShiftTimer() {
 			STORAGE_KEY,
 			JSON.stringify({
 				hourlyWage,
-				currency,
+				homeCountry: homeCountryCode,
+				comparisonCountries: comparisonCountryCodes,
 			}),
 		);
-	}, [currency, hasLoadedPreferences, hourlyWage]);
+	}, [comparisonCountryCodes, hasLoadedPreferences, homeCountryCode, hourlyWage]);
 
 	useEffect(() => {
 		if (!isRunning) {
@@ -109,8 +137,12 @@ export function useShiftTimer() {
 	return {
 		hourlyWage,
 		setHourlyWage,
-		currency,
-		setCurrency,
+		homeCountry,
+		homeCountryCode,
+		setHomeCountryCode,
+		comparisonCountryCodes,
+		setComparisonCountryCodes,
+		comparisons,
 		isRunning,
 		activeElapsedMs,
 		earnings,

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GaugeIcon, HomeIcon, Share2Icon } from "lucide-react";
+import { HomeIcon, Share2Icon } from "lucide-react";
 
 import {
 	NavigationMenu,
@@ -22,7 +22,6 @@ const ASCII_MARK = String.raw`
 export default function Header() {
 	const links = [
 		{ to: "/", label: "Home", description: "Timer and wage tracker", icon: HomeIcon },
-		{ to: "/dashboard", label: "Dashboard", description: "Saved work context", icon: GaugeIcon },
 		{
 			to: "/extension",
 			label: "Extension",
