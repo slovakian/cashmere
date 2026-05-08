@@ -7,7 +7,8 @@ import { config } from "dotenv";
 config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
-const prodUrl = "https://wageslav3.procka.org";
+const prodDomain = "wageslav3.procka.org";
+const prodUrl = `https://${prodDomain}`;
 
 const app = await alchemy("wageslav3", {
 	stateStore: (scope) =>
@@ -39,7 +40,7 @@ export const web = await TanStackStart("web", {
 					? Worker.DevUrl
 					: "http://localhost:3000",
 	},
-	domains: app.stage === "prod" ? [prodUrl] : undefined,
+	domains: app.stage === "prod" ? [prodDomain] : undefined,
 });
 
 console.log(`Web    -> ${web.url}`);
