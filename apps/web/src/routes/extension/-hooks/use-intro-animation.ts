@@ -26,10 +26,15 @@ export function useIntroAnimation() {
 	const setWage = useSetAtom(hourlyWageAtom);
 
 	useEffect(() => {
-		if (ENABLE_INTRO_COOKIE && document.cookie.includes(`${COOKIE_NAME}=1`)) return;
+		if (ENABLE_INTRO_COOKIE && document.cookie.includes(`${COOKIE_NAME}=1`)) {
+			return;
+		}
 
 		const TOTAL =
-			ANIMATION_DELAY + ANIMATION_PHASE1_DURATION + ANIMATION_HOLD_DURATION + ANIMATION_PHASE2_DURATION;
+			ANIMATION_DELAY +
+			ANIMATION_PHASE1_DURATION +
+			ANIMATION_HOLD_DURATION +
+			ANIMATION_PHASE2_DURATION;
 
 		setWage(ANIMATION_START);
 		const origin = performance.now();
@@ -39,7 +44,7 @@ export function useIntroAnimation() {
 			const elapsed = now - origin;
 
 			if (elapsed < ANIMATION_DELAY) {
-				// waiting to start
+				// Waiting to start
 			} else if (elapsed < ANIMATION_DELAY + ANIMATION_PHASE1_DURATION) {
 				const t = (elapsed - ANIMATION_DELAY) / ANIMATION_PHASE1_DURATION;
 				setWage(lerp(ANIMATION_START, ANIMATION_PEAK, easeInOut(t)));

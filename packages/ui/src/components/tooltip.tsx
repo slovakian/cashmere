@@ -22,15 +22,14 @@ function TooltipContent({
 	side = "top",
 	sideOffset = 6,
 	...props
-}: TooltipPrimitive.Popup.Props &
-	Pick<TooltipPrimitive.Positioner.Props, "side" | "sideOffset">) {
+}: TooltipPrimitive.Popup.Props & Pick<TooltipPrimitive.Positioner.Props, "side" | "sideOffset">) {
 	return (
 		<TooltipPrimitive.Portal>
 			<TooltipPrimitive.Positioner side={side} sideOffset={sideOffset} className="z-50">
 				<TooltipPrimitive.Popup
 					data-slot="tooltip-content"
 					className={cn(
-						"bg-primary text-primary-foreground data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 origin-(--transform-origin) max-w-xs rounded-md px-3 py-1.5 text-xs duration-100",
+						"bg-primary text-primary-foreground data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-xs origin-(--transform-origin) rounded-md px-3 py-1.5 text-xs duration-100",
 						className,
 					)}
 					{...props}

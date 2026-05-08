@@ -142,7 +142,7 @@ export default function App() {
 	return (
 		<Card size="sm" className="w-[22rem] rounded-none border-0 shadow-none ring-0">
 			<CardHeader className="gap-1.5">
-				<CardTitle className="text-xl font-mono">WageSlav3</CardTitle>
+				<CardTitle className="font-mono text-xl">WageSlav3</CardTitle>
 				<CardDescription>
 					Convert prices into work time using your hourly wage in{" "}
 					<code className="bg-muted rounded-sm px-1 py-px text-[0.6875rem]">{currency.code}</code>.

@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useThrottledValue } from "@tanstack/react-pacer";
+import { createFileRoute } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import * as React from "react";
 
@@ -16,11 +16,11 @@ import { Field, FieldDescription, FieldLabel } from "@wageslav3/ui/components/fi
 import { Slider } from "@wageslav3/ui/components/slider";
 import { TooltipProvider } from "@wageslav3/ui/components/tooltip";
 
-import { useIntroAnimation } from "./-hooks/use-intro-animation";
 import { BrowserCard } from "./-components/browser-card";
 import { ChromeLogo, FirefoxLogo } from "./-components/browser-logos";
 import { SafariLogo } from "./-components/safari-logo";
 import { WageSlav3Wordmark } from "./-components/wageslav3-wordmark";
+import { useIntroAnimation } from "./-hooks/use-intro-animation";
 import { MAX_WAGE, MIN_WAGE, hourlyWageAtom } from "./-store/wage-atom";
 
 export const Route = createFileRoute("/extension/")({
@@ -63,16 +63,26 @@ function formatWorkTime(price: number, hourlyWage: number) {
 	const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
 	const minutes = totalMinutes % MINUTES_PER_HOUR;
 
-	if (hours === NO_TIME) return `${minutes} min`;
-	if (minutes === NO_TIME) return `${hours} hr`;
+	if (hours === NO_TIME) {
+		return `${minutes} min`;
+	}
+	if (minutes === NO_TIME) {
+		return `${hours} hr`;
+	}
 	return `${hours} hr ${minutes} min`;
 }
 
 function getWorkTimeCn(price: number, hourlyWage: number): string {
 	const hours = price / hourlyWage;
-	if (hours < 0.5) return "text-emerald-600 dark:text-emerald-400 font-semibold";
-	if (hours < 2) return "text-amber-600 dark:text-amber-400 font-semibold";
-	if (hours < 8) return "text-orange-600 dark:text-orange-400 font-semibold";
+	if (hours < 0.5) {
+		return "text-emerald-600 dark:text-emerald-400 font-semibold";
+	}
+	if (hours < 2) {
+		return "text-amber-600 dark:text-amber-400 font-semibold";
+	}
+	if (hours < 8) {
+		return "text-orange-600 dark:text-orange-400 font-semibold";
+	}
 	return "text-rose-600 dark:text-rose-400 font-semibold";
 }
 
@@ -80,7 +90,7 @@ function ExtensionHomepage() {
 	const wageId = React.useId();
 
 	// Jotai atom is written by the animation hook. Plain useState drives the
-	// controlled slider so the thumb round-trips through synchronous React state
+	// Controlled slider so the thumb round-trips through synchronous React state
 	// (useSyncExternalStore has different flushing semantics that snap the thumb back).
 	const animatedWage = useAtomValue(hourlyWageAtom);
 	const [wage, setWage] = React.useState(animatedWage);
@@ -128,7 +138,9 @@ function ExtensionHomepage() {
 										value={[wage]}
 										onValueChange={(value) => {
 											const raw = Array.isArray(value) ? value[0] : value;
-											if (typeof raw === "number" && !isNaN(raw)) setWage(raw);
+											if (typeof raw === "number" && !isNaN(raw)) {
+												setWage(raw);
+											}
 										}}
 									/>
 									<FieldDescription>Drag the slider to see the examples change.</FieldDescription>

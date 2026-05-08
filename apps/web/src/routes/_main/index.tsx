@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { PauseIcon, PlayIcon, RotateCcwIcon, Share2Icon } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId } from "react";
 
 import { Button } from "@wageslav3/ui/components/button";
 import {
@@ -16,145 +16,30 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@wageslav3/ui/comp
 import { NativeSelect, NativeSelectOption } from "@wageslav3/ui/components/native-select";
 import { Separator } from "@wageslav3/ui/components/separator";
 
-export const Route = createFileRoute("/_app/")({
+import { useShiftTimer } from "./-hooks/use-shift-timer";
+import { ASCII_TITLE, CURRENCIES } from "./-lib/constants";
+import { formatDuration } from "./-lib/format-duration";
+
+export const Route = createFileRoute("/_main/")({
 	component: HomeComponent,
 });
-
-const ASCII_TITLE = String.raw`
- __        __               ____  _                 
- \ \      / /_ _  __ _  ___/ ___|| | __ ___   _____ 
-  \ \ /\ / / _\` |/ _\` |/ _ \___ \| |/ _\` \ \ / / _ \
-   \ V  V / (_| | (_| |  __/___) | | (_| |\ V /  __/
-    \_/\_/ \__,_|\__, |\___|____/|_|\__,_| \_/ \___|
-                 |___/                               
-`
-	.replace(/^\n/, "")
-	.trimEnd();
-
-const STORAGE_KEY = "wageslave.timer.preferences";
-
-const CURRENCIES = [
-	{ code: "USD", label: "USD" },
-	{ code: "EUR", label: "EUR" },
-	{ code: "GBP", label: "GBP" },
-	{ code: "CAD", label: "CAD" },
-	{ code: "AUD", label: "AUD" },
-	{ code: "JPY", label: "JPY" },
-] as const;
-
-function formatDuration(totalMilliseconds: number) {
-	const totalSeconds = Math.floor(totalMilliseconds / 1000);
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-
-	return [hours, minutes, seconds].map((part) => part.toString().padStart(2, "0")).join(":");
-}
 
 function HomeComponent() {
 	const wageId = useId();
 	const currencyId = useId();
-	const [hourlyWage, setHourlyWage] = useState("25");
-	const [currency, setCurrency] = useState("USD");
-	const [elapsedMs, setElapsedMs] = useState(0);
-	const [startedAt, setStartedAt] = useState<number | null>(null);
-	const [now, setNow] = useState(() => Date.now());
-	const [hasLoadedPreferences, setHasLoadedPreferences] = useState(false);
-	const isRunning = startedAt !== null;
-	const activeElapsedMs = elapsedMs + (startedAt === null ? 0 : now - startedAt);
-	const hourlyRate = Math.max(0, Number.parseFloat(hourlyWage) || 0);
-	const earnings = (hourlyRate * activeElapsedMs) / 3_600_000;
-
-	const moneyFormatter = useMemo(
-		() =>
-			new Intl.NumberFormat("en", {
-				style: "currency",
-				currency,
-				maximumFractionDigits: currency === "JPY" ? 0 : 2,
-			}),
-		[currency],
-	);
-
-	useEffect(() => {
-		const savedPreferences = window.localStorage.getItem(STORAGE_KEY);
-
-		if (savedPreferences) {
-			try {
-				const preferences = JSON.parse(savedPreferences) as {
-					hourlyWage?: unknown;
-					currency?: unknown;
-				};
-
-				if (typeof preferences.hourlyWage === "string") {
-					setHourlyWage(preferences.hourlyWage);
-				}
-
-				if (
-					typeof preferences.currency === "string" &&
-					CURRENCIES.some(({ code }) => code === preferences.currency)
-				) {
-					setCurrency(preferences.currency);
-				}
-			} catch {
-				window.localStorage.removeItem(STORAGE_KEY);
-			}
-		}
-
-		setHasLoadedPreferences(true);
-	}, []);
-
-	useEffect(() => {
-		if (!hasLoadedPreferences) {
-			return;
-		}
-
-		window.localStorage.setItem(
-			STORAGE_KEY,
-			JSON.stringify({
-				hourlyWage,
-				currency,
-			}),
-		);
-	}, [currency, hasLoadedPreferences, hourlyWage]);
-
-	useEffect(() => {
-		if (!isRunning) {
-			return;
-		}
-
-		const intervalId = window.setInterval(() => {
-			setNow(Date.now());
-		}, 250);
-
-		return () => {
-			window.clearInterval(intervalId);
-		};
-	}, [isRunning]);
-
-	function startTimer() {
-		if (isRunning) {
-			return;
-		}
-
-		setStartedAt(Date.now());
-		setNow(Date.now());
-	}
-
-	function pauseTimer() {
-		if (startedAt === null) {
-			return;
-		}
-
-		setElapsedMs((currentElapsedMs) => currentElapsedMs + Date.now() - startedAt);
-		setStartedAt(null);
-		setNow(Date.now());
-	}
-
-	function resetTimer() {
-		setElapsedMs(0);
-		setStartedAt(null);
-		setNow(Date.now());
-	}
+	const {
+		hourlyWage,
+		setHourlyWage,
+		currency,
+		setCurrency,
+		isRunning,
+		activeElapsedMs,
+		earnings,
+		moneyFormatter,
+		startTimer,
+		pauseTimer,
+		resetTimer,
+	} = useShiftTimer();
 
 	return (
 		<div className="flex flex-col gap-6 pb-10">

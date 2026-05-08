@@ -1,7 +1,9 @@
 <!-- intent-skills:start -->
+
 ## Skill Loading
 
 Before substantial work:
+
 - Skill check: run `npx @tanstack/intent@latest list`, or use skills already listed in context.
 - Skill guidance: if one local skill clearly matches the task, run `npx @tanstack/intent@latest load <package>#<skill>` and follow the returned `SKILL.md`.
 - Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
@@ -41,8 +43,8 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 ## Common commands
 
 - Install deps: `bun install`
-- Run all apps: `bun run dev`
-- Run web app only: `bun run dev:web`
+- Run web app: `bun run dev` (same as `bun run dev:web`)
+- Run extension dev: `bun run dev:extension` or `cd apps/extension && bun run dev`
+- Run infra dev: `bun run dev:infra`
 - Typecheck: `bun run check-types`
 - Lint/format fix: `bun run check` (Oxfmt + Oxlint `--fix`). Use `bun run fmt:check` and `bun run lint` for check-only CI-style runs.
-

@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ExtensionRouteImport } from './routes/extension'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as MainRouteRouteImport } from './routes/_main/route'
 import { Route as ExtensionIndexRouteImport } from './routes/extension/index'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppLoginRouteImport } from './routes/_app/login'
+import { Route as MainIndexRouteImport } from './routes/_main/index'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -23,8 +25,16 @@ const ExtensionRoute = ExtensionRouteImport.update({
   path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MainRouteRoute = MainRouteRouteImport.update({
+  id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExtensionIndexRoute = ExtensionIndexRouteImport.update({
@@ -32,15 +42,15 @@ const ExtensionIndexRoute = ExtensionIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ExtensionRoute,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const MainIndexRoute = MainIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => MainRouteRoute,
 } as any)
-const AppLoginRoute = AppLoginRouteImport.update({
+const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
@@ -60,29 +70,31 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof MainIndexRoute
   '/extension': typeof ExtensionRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
-  '/login': typeof AppLoginRoute
+  '/login': typeof AuthLoginRoute
   '/extension/': typeof ExtensionIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof MainIndexRoute
   '/dashboard': typeof AppDashboardRoute
-  '/login': typeof AppLoginRoute
-  '/': typeof AppIndexRoute
+  '/login': typeof AuthLoginRoute
   '/extension': typeof ExtensionIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_main': typeof MainRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/login': typeof AppLoginRoute
-  '/_app/': typeof AppIndexRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_main/': typeof MainIndexRoute
   '/extension/': typeof ExtensionIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -99,26 +111,30 @@ export interface FileRouteTypes {
     | '/extension/legal/privacy-policy'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/dashboard'
     | '/login'
-    | '/'
     | '/extension'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
   id:
     | '__root__'
+    | '/_main'
     | '/_app'
+    | '/_auth'
     | '/extension'
     | '/_app/dashboard'
-    | '/_app/login'
-    | '/_app/'
+    | '/_auth/login'
+    | '/_main/'
     | '/extension/'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  MainRouteRoute: typeof MainRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
   ExtensionRoute: typeof ExtensionRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -132,11 +148,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_main': {
+      id: '/_main'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/extension/': {
@@ -146,19 +176,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionIndexRouteImport
       parentRoute: typeof ExtensionRoute
     }
-    '/_app/': {
-      id: '/_app/'
+    '/_main/': {
+      id: '/_main/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof MainIndexRouteImport
+      parentRoute: typeof MainRouteRoute
     }
-    '/_app/login': {
-      id: '/_app/login'
+    '/_auth/login': {
+      id: '/_auth/login'
       path: '/login'
       fullPath: '/login'
-      preLoaderRoute: typeof AppLoginRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_app/dashboard': {
       id: '/_app/dashboard'
@@ -184,19 +214,37 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface MainRouteRouteChildren {
+  MainIndexRoute: typeof MainIndexRoute
+}
+
+const MainRouteRouteChildren: MainRouteRouteChildren = {
+  MainIndexRoute: MainIndexRoute,
+}
+
+const MainRouteRouteWithChildren = MainRouteRoute._addFileChildren(
+  MainRouteRouteChildren,
+)
+
 interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
-  AppLoginRoute: typeof AppLoginRoute
-  AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
-  AppLoginRoute: AppLoginRoute,
-  AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface ExtensionRouteChildren {
   ExtensionIndexRoute: typeof ExtensionIndexRoute
@@ -213,7 +261,9 @@ const ExtensionRouteWithChildren = ExtensionRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  MainRouteRoute: MainRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
   ExtensionRoute: ExtensionRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

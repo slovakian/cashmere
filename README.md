@@ -108,9 +108,10 @@ The extension lives in `apps/extension` (WXT). Chrome and Firefox builds only ne
 
 ## Available Scripts
 
-- `bun run dev`: Start all applications in development mode
+- `bun run dev` / `bun run dev:web`: Start the web application (TanStack Start / Vite)
+- `bun run dev:extension`: Start the browser extension (WXT) dev server
+- `bun run dev:infra`: Start Alchemy infra dev (IaC preview)
 - `bun run build`: Build all applications
-- `bun run dev:web`: Start only the web application
 - `bun run check-types`: Check TypeScript types across all apps
 - `bun run db:push`: Push schema changes to database
 - `bun run db:generate`: Generate database client/types
