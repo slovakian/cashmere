@@ -58,7 +58,7 @@ function MainLayout() {
 									{ASCII_MARK}
 								</pre>
 								<div>
-									<p className="font-mono text-sm font-semibold tracking-tight">WageSlave</p>
+									<p className="font-mono text-sm font-semibold tracking-tight">WageSlav3</p>
 									<p className="text-muted-foreground text-xs">time == money</p>
 								</div>
 							</div>

@@ -12,6 +12,8 @@ Before substantial work:
 
 # WageSlav3 Agent Guide
 
+**IMPORTANT: The product name is spelled "WageSlav3" (with a "3" at the end, not "e"). Please use this spelling consistently throughout all files.**
+
 WageSlav3 is a lightweight monorepo for a "time is money" product:
 
 - A web app where users track earnings in real time during a shift.

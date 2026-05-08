@@ -48,7 +48,7 @@ function BrandingSection() {
 	return (
 		<div className="flex flex-col items-center gap-3 text-center">
 			<pre className="text-primary font-mono text-[0.6rem] leading-none">{ASCII_MARK}</pre>
-			<p className="font-mono text-xl font-semibold tracking-tight">WageSlave</p>
+			<p className="font-mono text-xl font-semibold tracking-tight">WageSlav3</p>
 			<p className="text-muted-foreground text-sm">time == money</p>
 		</div>
 	);
