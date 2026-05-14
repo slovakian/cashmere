@@ -1,0 +1,21 @@
+{
+	"name": "@wageslav3/schemas",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./db": "./src/db/index.ts"
+	},
+	"scripts": {
+		"test": "vp test run --root ../.. --project @wageslav3/schemas --passWithNoTests"
+	},
+	"dependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@wageslav3/config": "workspace:*",
+		"typescript": "catalog:"
+	}
+}

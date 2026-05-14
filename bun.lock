@@ -160,6 +160,18 @@
         "typescript": "catalog:",
       },
     },
+    "packages/schemas": {
+      "name": "@wageslav3/schemas",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+        "@wageslav3/config": "workspace:*",
+        "typescript": "catalog:",
+      },
+    },
     "packages/ui": {
       "name": "@wageslav3/ui",
       "version": "0.0.0",
@@ -1176,6 +1188,8 @@
     "@wageslav3/infra": ["@wageslav3/infra@workspace:packages/infra"],
 
     "@wageslav3/ppp": ["@wageslav3/ppp@workspace:packages/ppp"],
+
+    "@wageslav3/schemas": ["@wageslav3/schemas@workspace:packages/schemas"],
 
     "@wageslav3/ui": ["@wageslav3/ui@workspace:packages/ui"],
 
