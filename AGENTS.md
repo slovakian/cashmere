@@ -26,7 +26,8 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - `apps/extension`: Browser extension experience.
 - `packages/ui`: Shared UI components and styles.
 - `packages/auth`: Shared authentication logic.
-- `packages/db`: Shared database schema and access code.
+- `packages/db`: Shared database schema and access code. See `packages/db/AGENTS.md` for the model layout (auth models, work-tracking models: `Job` / `WorkSession` / `WorkSessionBreak`) and money/snapshot conventions.
+- `packages/schemas`: Zod 4 validation schemas mirroring the Prisma models. See `packages/schemas/src/db/AGENTS.md` for the full/Input/Result schema convention.
 
 ## Product principles
 

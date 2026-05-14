@@ -93,19 +93,19 @@ function HomeComponent() {
 			<Page.Content className="flex flex-1 flex-col items-center justify-center gap-10 p-8">
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
-						elapsed
+						earned
 					</p>
 					<p className="font-mono text-7xl tracking-tight tabular-nums sm:text-8xl lg:text-9xl">
-						{formatDuration(activeElapsedMs)}
+						{moneyFormatter.format(earnings)}
 					</p>
 				</div>
 
 				<div className="flex flex-col items-center gap-2">
-					<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
-						earned
+					<p className="text-muted-foreground/60 font-mono text-xs tracking-[0.24em] uppercase">
+						elapsed
 					</p>
-					<p className="font-mono text-5xl tracking-tight tabular-nums sm:text-6xl lg:text-7xl">
-						{moneyFormatter.format(earnings)}
+					<p className="text-muted-foreground font-mono text-5xl tracking-tight tabular-nums sm:text-6xl lg:text-7xl">
+						{formatDuration(activeElapsedMs)}
 					</p>
 				</div>
 

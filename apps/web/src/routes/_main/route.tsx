@@ -13,6 +13,7 @@ import {
 import UserMenu from "~/components/user-menu";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
+import { GlitchSymbol } from "./-components/glitch-symbol";
 import { RightSidebarContent } from "./-components/right-sidebar-content";
 import { TimerProvider } from "./-components/timer-context";
 
@@ -84,7 +85,19 @@ function LeftSidebarContent() {
 									<SidebarMenuButton
 										isActive={isActive}
 										render={
-											<Link to={to}>
+											<Link to={to} className="group">
+												<span
+													aria-hidden
+													className="inline-flex w-3 justify-center font-mono leading-none"
+												>
+													{isActive ? (
+														<GlitchSymbol className="text-primary" />
+													) : (
+														<span className="opacity-0 transition-opacity group-hover:opacity-100">
+															→
+														</span>
+													)}
+												</span>
 												<span className="font-mono">{label}</span>
 											</Link>
 										}
@@ -95,7 +108,7 @@ function LeftSidebarContent() {
 					</SidebarMenu>
 				</SidebarGroup>
 			</SidebarContent>
-			<SidebarFooter className="p-3">
+			<SidebarFooter className="border-border border-t p-3">
 				<UserMenu />
 			</SidebarFooter>
 		</Sidebar>
