@@ -1,29 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import {
-	type ConversionResult,
-	COUNTRIES,
-	convertPpp,
-	countryForCurrency,
-	createMoneyFormatter,
-	getCountry,
-} from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
 
-import { DEFAULT_COMPARISON_COUNTRIES, DEFAULT_HOME_COUNTRY, STORAGE_KEY } from "../-lib/constants";
+import { DEFAULT_HOME_COUNTRY, STORAGE_KEY } from "../-lib/constants";
 
 interface StoredPreferences {
 	hourlyWage?: unknown;
 	homeCountry?: unknown;
-	comparisonCountries?: unknown;
 	currency?: unknown; // legacy
 }
 
 export function useShiftTimer() {
 	const [hourlyWage, setHourlyWage] = useState("25");
 	const [homeCountryCode, setHomeCountryCode] = useState<string>(DEFAULT_HOME_COUNTRY);
-	const [comparisonCountryCodes, setComparisonCountryCodes] = useState<string[]>(() => [
-		...DEFAULT_COMPARISON_COUNTRIES,
-	]);
 	const [elapsedMs, setElapsedMs] = useState(0);
 	const [startedAt, setStartedAt] = useState<number | null>(null);
 	const [now, setNow] = useState(() => Date.now());
@@ -37,16 +26,6 @@ export function useShiftTimer() {
 	const homeCountry = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
 
 	const moneyFormatter = useMemo(() => createMoneyFormatter(homeCountry), [homeCountry]);
-
-	const comparisons = useMemo<ConversionResult[]>(() => {
-		const results: ConversionResult[] = [];
-		for (const code of comparisonCountryCodes) {
-			const target = getCountry(code);
-			if (!target || target.code === homeCountry.code) continue;
-			results.push(convertPpp(earnings, homeCountry, target));
-		}
-		return results;
-	}, [comparisonCountryCodes, earnings, homeCountry]);
 
 	useEffect(() => {
 		const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -64,13 +43,6 @@ export function useShiftTimer() {
 				} else if (typeof prefs.currency === "string") {
 					const migrated = countryForCurrency(prefs.currency);
 					if (migrated) setHomeCountryCode(migrated.code);
-				}
-
-				if (
-					Array.isArray(prefs.comparisonCountries) &&
-					prefs.comparisonCountries.every((c): c is string => typeof c === "string")
-				) {
-					setComparisonCountryCodes(prefs.comparisonCountries.filter((c) => getCountry(c)));
 				}
 			} catch {
 				window.localStorage.removeItem(STORAGE_KEY);
@@ -90,10 +62,9 @@ export function useShiftTimer() {
 			JSON.stringify({
 				hourlyWage,
 				homeCountry: homeCountryCode,
-				comparisonCountries: comparisonCountryCodes,
 			}),
 		);
-	}, [comparisonCountryCodes, hasLoadedPreferences, homeCountryCode, hourlyWage]);
+	}, [hasLoadedPreferences, homeCountryCode, hourlyWage]);
 
 	useEffect(() => {
 		if (!isRunning) {
@@ -140,9 +111,6 @@ export function useShiftTimer() {
 		homeCountry,
 		homeCountryCode,
 		setHomeCountryCode,
-		comparisonCountryCodes,
-		setComparisonCountryCodes,
-		comparisons,
 		isRunning,
 		activeElapsedMs,
 		earnings,

@@ -5,6 +5,7 @@ import {
 	SidebarContent,
 	SidebarFooter,
 	SidebarGroup,
+	SidebarHeader,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
@@ -14,7 +15,6 @@ import UserMenu from "~/components/user-menu";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 import { GlitchSymbol } from "./-components/glitch-symbol";
-import { RightSidebarContent } from "./-components/right-sidebar-content";
 import { TimerProvider } from "./-components/timer-context";
 
 const links = [
@@ -56,8 +56,10 @@ function MainLayout() {
 						</div>
 
 						{/* Right column */}
-						<div className="flex flex-col overflow-y-auto px-4 pt-4">
-							<RightSidebarContent />
+						<div className="flex flex-col overflow-y-auto">
+							<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
+								Insights
+							</div>
 						</div>
 					</div>
 				</div>
@@ -71,11 +73,13 @@ function LeftSidebarContent() {
 
 	return (
 		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
-			<SidebarContent className="px-2 py-3">
-				<div className="mb-4 px-2">
+			<SidebarHeader className="p-0">
+				<div className="border-border flex h-14 shrink-0 flex-col justify-center border-b px-2">
 					<WageSlav3Wordmark className="text-base" />
 					<p className="text-muted-foreground font-mono text-xs">money == time</p>
 				</div>
+			</SidebarHeader>
+			<SidebarContent className="px-2 py-3">
 				<SidebarGroup className="p-0">
 					<SidebarMenu>
 						{links.map(({ to, label }) => {
