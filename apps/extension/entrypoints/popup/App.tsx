@@ -267,7 +267,7 @@ export default function App() {
 
 function getCurrencyInputToken(currency: { code: string; symbols: string[] }) {
 	const compactSymbol = currency.symbols.find(
-		(symbol) => symbol.toUpperCase() !== currency.code && [...symbol].length <= 3,
+		(symbol) => symbol.toUpperCase() !== currency.code && symbol.length <= 3,
 	);
 
 	return compactSymbol ?? "¤";

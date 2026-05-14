@@ -17,7 +17,7 @@
 		"safari:package": "wxt build -b safari --mv3 && xcrun safari-web-extension-converter .output/safari-mv3",
 		"compile": "tsc --noEmit",
 		"postinstall": "wxt prepare",
-		"test": "vitest run --root ../.. --project extension --passWithNoTests"
+		"test": "vp test run --root ../.. --project extension --passWithNoTests"
 	},
 	"dependencies": {
 		"@tailwindcss/vite": "^4.2.2",
@@ -29,6 +29,7 @@
 	"devDependencies": {
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
+		"@wageslav3/config": "workspace:*",
 		"@wxt-dev/module-react": "^1.1.5",
 		"jsdom": "^29.0.2",
 		"typescript": "^5.9.3",

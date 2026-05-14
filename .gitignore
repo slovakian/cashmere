@@ -49,3 +49,6 @@ coverage
 .cache
 tmp
 temp
+
+# Vite+ (hook payloads; `core.hooksPath` is set by `vp config` via `prepare`)
+.vite-hooks

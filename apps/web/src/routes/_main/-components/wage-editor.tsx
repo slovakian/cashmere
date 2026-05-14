@@ -32,6 +32,7 @@ export function WageEditor() {
 
 	const input = (
 		<Input
+			// oxlint-disable-next-line jsx-a11y/no-autofocus -- focus field when wage editor opens
 			autoFocus
 			inputMode="decimal"
 			min="0"

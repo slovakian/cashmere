@@ -89,11 +89,12 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 
 ## Common commands
 
-- Install deps: `bun install`
+- Install deps: `vp install` (or `bun install`, which runs `vp config` via `prepare`)
 - Run web app: `bun run dev` (same as `bun run dev:web`)
 - Run extension dev: `bun run dev:extension` or `cd apps/extension && bun run dev`
 - Run infra dev: `bun run dev:infra`
 - Typecheck: `bun run check-types`
-- Lint/format fix: `bun run check` (Oxfmt + Oxlint `--fix`). Use `bun run fmt:check` and `bun run lint` for check-only CI-style runs.
+- Lint/format/type hygiene: `vp check` (use `vp check --fix` to apply safe fixes). Scripts `bun run fmt`, `bun run lint`, and `bun run check` delegate to `vp fmt`, `vp lint`, and `vp check` respectively.
+- Full monorepo build (web + extension, etc.): `bun run build` / `vp run build` (Turbo). To build only the web app from the repo root with correct cwd, use `vp run web#build` (no separate package script required).
 - Create migration: `bun run db:migrate`
 - Generate Prisma client: `bun run db:generate`

@@ -8,7 +8,7 @@
 		"./web": "./src/web.ts"
 	},
 	"scripts": {
-		"test": "vitest run --root ../.. --project @wageslav3/env --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wageslav3/env --passWithNoTests"
 	},
 	"dependencies": {
 		"@t3-oss/env-core": "^0.13.1",

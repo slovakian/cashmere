@@ -3,10 +3,10 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "vite build",
-		"serve": "vite preview",
-		"dev": "vite dev",
-		"test": "vitest run --root ../.. --project web --passWithNoTests"
+		"build": "vp build",
+		"serve": "vp preview",
+		"dev": "vp dev",
+		"test": "vp test run --root ../.. --project web --passWithNoTests"
 	},
 	"dependencies": {
 		"@hugeicons/core-free-icons": "^4.1.1",
@@ -27,12 +27,14 @@
 		"@wageslav3/ppp": "workspace:*",
 		"@wageslav3/ui": "workspace:*",
 		"better-auth": "catalog:",
+		"clsx": "^2.1.1",
 		"dotenv": "catalog:",
 		"jotai": "^2.19.1",
 		"next-themes": "catalog:",
 		"react": "^19.2.5",
 		"react-dom": "^19.2.5",
 		"sonner": "^2.0.7",
+		"tailwind-merge": "^3.4.0",
 		"tailwindcss": "^4.2.2",
 		"zod": "catalog:"
 	},
@@ -49,7 +51,7 @@
 		"alchemy": "catalog:",
 		"jsdom": "^29.0.2",
 		"typescript": "catalog:",
-		"vite": "^8.0.8",
+		"vite-plus": "catalog:",
 		"web-vitals": "^5.2.0",
 		"wrangler": "^4.77.0"
 	}
