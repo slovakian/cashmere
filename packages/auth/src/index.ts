@@ -21,6 +21,11 @@ export function createAuth() {
 				clientSecret: env.GOOGLE_CLIENT_SECRET,
 			},
 		},
+		user: {
+			deleteUser: {
+				enabled: true,
+			},
+		},
 		plugins: [tanstackStartCookies()],
 	});
 }

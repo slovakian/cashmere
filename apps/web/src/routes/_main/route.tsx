@@ -12,15 +12,18 @@ import {
 	SidebarProvider,
 } from "@wageslav3/ui/components/sidebar";
 import UserMenu from "~/components/user-menu";
+import { useAuth } from "~/features/auth/query";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 import { GlitchSymbol } from "./-components/glitch-symbol";
 import { TimerProvider } from "./-components/timer-context";
 
-const links = [
-	{ to: "/", label: "Home" },
-	{ to: "/extension", label: "Extension" },
+const baseLinks = [
+	{ to: "/", label: "Home", match: "/" },
+	{ to: "/extension", label: "Extension", match: "/extension" },
 ] as const;
+
+type NavLink = { to: string; label: string; match: string };
 
 export const Route = createFileRoute("/_main")({
 	component: MainLayout,
@@ -70,6 +73,11 @@ function MainLayout() {
 
 function LeftSidebarContent() {
 	const { location } = useRouterState();
+	const { data: session } = useAuth();
+
+	const links: readonly NavLink[] = session
+		? [...baseLinks, { to: "/settings/account", label: "Settings", match: "/settings" }]
+		: baseLinks;
 
 	return (
 		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
@@ -82,8 +90,11 @@ function LeftSidebarContent() {
 			<SidebarContent className="px-2 py-3">
 				<SidebarGroup className="p-0">
 					<SidebarMenu>
-						{links.map(({ to, label }) => {
-							const isActive = location.pathname === to;
+						{links.map(({ to, label, match }) => {
+							const isActive =
+								match === "/"
+									? location.pathname === "/"
+									: location.pathname === match || location.pathname.startsWith(`${match}/`);
 							return (
 								<SidebarMenuItem key={to}>
 									<SidebarMenuButton

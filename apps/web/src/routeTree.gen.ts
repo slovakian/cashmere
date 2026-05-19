@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as ExtensionIndexRouteImport } from './routes/extension/index'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
+import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
+import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -27,9 +31,19 @@ const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRouteRoute = SettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MainRouteRoute = MainRouteRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRouteRoute,
 } as any)
 const ExtensionIndexRoute = ExtensionIndexRouteImport.update({
   id: '/',
@@ -40,6 +54,16 @@ const MainIndexRoute = MainIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => MainRouteRoute,
+} as any)
+const SettingsDangerZoneRoute = SettingsDangerZoneRouteImport.update({
+  id: '/danger-zone',
+  path: '/danger-zone',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => SettingsRouteRoute,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
@@ -60,27 +84,38 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
   '/login': typeof AuthLoginRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension/': typeof ExtensionIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
   '/login': typeof AuthLoginRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension': typeof ExtensionIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_main': typeof MainRouteRouteWithChildren
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/_main/': typeof MainIndexRoute
   '/extension/': typeof ExtensionIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
 }
@@ -88,32 +123,44 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/settings'
     | '/extension'
     | '/login'
+    | '/settings/account'
+    | '/settings/danger-zone'
     | '/extension/'
+    | '/settings/'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/settings/account'
+    | '/settings/danger-zone'
     | '/extension'
+    | '/settings'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
   id:
     | '__root__'
     | '/_main'
+    | '/settings'
     | '/_auth'
     | '/extension'
     | '/_auth/login'
+    | '/settings/account'
+    | '/settings/danger-zone'
     | '/_main/'
     | '/extension/'
+    | '/settings/'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   MainRouteRoute: typeof MainRouteRouteWithChildren
+  SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   ExtensionRoute: typeof ExtensionRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -135,12 +182,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_main': {
       id: '/_main'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/extension/': {
       id: '/extension/'
@@ -155,6 +216,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof MainIndexRouteImport
       parentRoute: typeof MainRouteRoute
+    }
+    '/settings/danger-zone': {
+      id: '/settings/danger-zone'
+      path: '/danger-zone'
+      fullPath: '/settings/danger-zone'
+      preLoaderRoute: typeof SettingsDangerZoneRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/account': {
+      id: '/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/_auth/login': {
       id: '/_auth/login'
@@ -192,6 +267,22 @@ const MainRouteRouteWithChildren = MainRouteRoute._addFileChildren(
   MainRouteRouteChildren,
 )
 
+interface SettingsRouteRouteChildren {
+  SettingsAccountRoute: typeof SettingsAccountRoute
+  SettingsDangerZoneRoute: typeof SettingsDangerZoneRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+}
+
+const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
+  SettingsAccountRoute: SettingsAccountRoute,
+  SettingsDangerZoneRoute: SettingsDangerZoneRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+}
+
+const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
+  SettingsRouteRouteChildren,
+)
+
 interface AuthRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
 }
@@ -218,6 +309,7 @@ const ExtensionRouteWithChildren = ExtensionRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   MainRouteRoute: MainRouteRouteWithChildren,
+  SettingsRouteRoute: SettingsRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   ExtensionRoute: ExtensionRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
