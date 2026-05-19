@@ -1,4 +1,4 @@
-export { TimerStoreProvider, useTimerStore } from "./timer-provider";
+export { TimerStoreProvider, useTimerStore, useTimerStoreApi } from "./timer-provider";
 export type { TimerStoreProviderProps } from "./timer-provider";
 export { useTimerClock } from "./use-timer-clock";
 export { noopPersistence } from "./persistence/noop-persistence";
@@ -19,8 +19,10 @@ export {
 	useIsOnBreak,
 	useIsRunning,
 	useMoneyFormatter,
+	useSelectedJob,
 	useTimerField,
 	useTotalBreakMs,
+	useUsesManualWage,
 } from "./store/selectors";
 export type {
 	TimerBreak,

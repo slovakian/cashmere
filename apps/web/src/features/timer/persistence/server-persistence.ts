@@ -7,12 +7,15 @@ import type { TimerPersistence } from "../store/types";
 
 /**
  * Backs the timer store with D1 via the data-layer server functions.
- * Bound to a specific active Job id (the wage snapshot is computed server-side
- * from that Job — see `data/work-session/create-work-session.ts`).
+ * Resolves the Job id at session start so the timer dropdown can change
+ * selection without recreating the store.
  */
-export function createServerPersistence(jobId: string): TimerPersistence {
+export function createServerPersistence(getJobId: () => string | null): TimerPersistence {
 	return {
 		createSession: async () => {
+			const jobId = getJobId();
+			if (!jobId) return null;
+
 			const session = await createWorkSession({ data: { jobId } });
 			return {
 				id: session.id,

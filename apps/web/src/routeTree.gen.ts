@@ -19,6 +19,8 @@ import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
 import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as MainJobsRouteRouteImport } from './routes/_main/jobs/route'
+import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -70,6 +72,16 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AuthRoute,
 } as any)
+const MainJobsRouteRoute = MainJobsRouteRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => MainRouteRoute,
+} as any)
+const MainJobsIndexRoute = MainJobsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MainJobsRouteRoute,
+} as any)
 const ExtensionLegalPrivacyPolicyRoute =
   ExtensionLegalPrivacyPolicyRouteImport.update({
     id: '/legal/privacy-policy',
@@ -86,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
+  '/jobs': typeof MainJobsRouteRouteWithChildren
   '/login': typeof AuthLoginRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
@@ -93,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
+  '/jobs/': typeof MainJobsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
@@ -103,6 +117,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
+  '/jobs': typeof MainJobsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -110,6 +125,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
+  '/_main/jobs': typeof MainJobsRouteRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
@@ -118,6 +134,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
+  '/_main/jobs/': typeof MainJobsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,6 +142,7 @@ export interface FileRouteTypes {
     | '/'
     | '/settings'
     | '/extension'
+    | '/jobs'
     | '/login'
     | '/settings/account'
     | '/settings/danger-zone'
@@ -132,6 +150,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
+    | '/jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -142,12 +161,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
+    | '/jobs'
   id:
     | '__root__'
     | '/_main'
     | '/settings'
     | '/_auth'
     | '/extension'
+    | '/_main/jobs'
     | '/_auth/login'
     | '/settings/account'
     | '/settings/danger-zone'
@@ -156,6 +177,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
+    | '/_main/jobs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -238,6 +260,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_main/jobs': {
+      id: '/_main/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof MainJobsRouteRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
+    '/_main/jobs/': {
+      id: '/_main/jobs/'
+      path: '/'
+      fullPath: '/jobs/'
+      preLoaderRoute: typeof MainJobsIndexRouteImport
+      parentRoute: typeof MainJobsRouteRoute
+    }
     '/extension/legal/privacy-policy': {
       id: '/extension/legal/privacy-policy'
       path: '/legal/privacy-policy'
@@ -255,11 +291,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface MainJobsRouteRouteChildren {
+  MainJobsIndexRoute: typeof MainJobsIndexRoute
+}
+
+const MainJobsRouteRouteChildren: MainJobsRouteRouteChildren = {
+  MainJobsIndexRoute: MainJobsIndexRoute,
+}
+
+const MainJobsRouteRouteWithChildren = MainJobsRouteRoute._addFileChildren(
+  MainJobsRouteRouteChildren,
+)
+
 interface MainRouteRouteChildren {
+  MainJobsRouteRoute: typeof MainJobsRouteRouteWithChildren
   MainIndexRoute: typeof MainIndexRoute
 }
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
+  MainJobsRouteRoute: MainJobsRouteRouteWithChildren,
   MainIndexRoute: MainIndexRoute,
 }
 

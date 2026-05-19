@@ -26,9 +26,11 @@ export function createTimerStore({ initialState, persistence }: CreateTimerStore
 	// Seed from the route loader (signed-in users). Identical on server and
 	// client, so SSR hydration stays deterministic.
 	if (initialState) {
-		const { activeJob, liveSession } = initialState;
+		const { jobs, activeJob, liveSession } = initialState;
+		const selectedJobId = liveSession?.jobId ?? activeJob?.id ?? null;
 		store.setState({
-			activeJob,
+			jobs,
+			selectedJobId,
 			session: liveSession
 				? {
 						id: liveSession.id,

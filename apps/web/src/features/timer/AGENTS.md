@@ -5,14 +5,14 @@ Real-time work timer (the homepage). Zustand store, slices pattern, mounted via 
 ## Slices (`store/slices/`)
 
 - `preferences` — anonymous wage source (`hourlyWage`, `homeCountryCode`); rehydrated from localStorage after mount.
-- `job` — loader-provided active `Job` (null ⇒ use preferences for the wage).
+- `job` — `jobs` list + `selectedJobId` from loader (`null` ⇒ manual wage from preferences).
 - `session` — one session: `start` / `end` / `reset`; snapshots wage at start.
 - `breaks` — in-session pauses: `startBreak` / `endBreak`, at most one open.
 - `clock` — `now`, bumped every 250ms by `useTimerClock` while running.
 
 ## DI shape
 
-`createTimerStore({ initialState, persistence })`. `initialState` = `getTimerSnapshot` loader data (signed-in: active Job + live session + breaks; else null). `persistence` = `createServerPersistence(jobId)` for signed-in users with an active Job, else `noopPersistence` (in-memory only). Store is created per-Provider (`useState` factory) — no SSR singleton.
+`createTimerStore({ initialState, persistence })`. `initialState` = `getTimerSnapshot` loader data (signed-in: jobs + active Job + live session + breaks; else null). `persistence` = `createServerPersistence(getJobId)` for signed-in users when a job is selected, else `noopPersistence` (in-memory only). Store is created per-Provider (`useState` factory) — no SSR singleton.
 
 ## Break model
 

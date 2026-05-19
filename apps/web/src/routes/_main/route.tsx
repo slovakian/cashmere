@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import {
 	Sidebar,
@@ -15,7 +15,12 @@ import {
 import UserMenu from "~/components/user-menu";
 import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { useAuth } from "~/features/auth/query";
-import { TimerStoreProvider, createServerPersistence, noopPersistence } from "~/features/timer";
+import {
+	TimerStoreProvider,
+	createServerPersistence,
+	noopPersistence,
+	type TimerStoreApi,
+} from "~/features/timer";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 import { GlitchSymbol } from "./-components/glitch-symbol";
@@ -23,6 +28,11 @@ import { GlitchSymbol } from "./-components/glitch-symbol";
 const baseLinks = [
 	{ to: "/", label: "Home", match: "/" },
 	{ to: "/extension", label: "Extension", match: "/extension" },
+] as const;
+
+const signedInLinks = [
+	{ to: "/jobs", label: "Jobs", match: "/jobs" },
+	{ to: "/settings/account", label: "Settings", match: "/settings" },
 ] as const;
 
 type NavLink = { to: string; label: string; match: string };
@@ -34,16 +44,26 @@ export const Route = createFileRoute("/_main")({
 
 function MainLayout() {
 	const snapshot = Route.useLoaderData();
+	const storeRef = useRef<TimerStoreApi | null>(null);
+
+	const handleStoreReady = useCallback((store: TimerStoreApi) => {
+		storeRef.current = store;
+	}, []);
+
 	const persistence = useMemo(
 		() =>
-			snapshot.signedIn && snapshot.activeJob
-				? createServerPersistence(snapshot.activeJob.id)
+			snapshot.signedIn
+				? createServerPersistence(() => storeRef.current?.getState().selectedJobId ?? null)
 				: noopPersistence,
-		[snapshot.signedIn, snapshot.activeJob],
+		[snapshot.signedIn],
 	);
 
 	return (
-		<TimerStoreProvider initialState={snapshot} persistence={persistence}>
+		<TimerStoreProvider
+			initialState={snapshot}
+			persistence={persistence}
+			onStoreReady={handleStoreReady}
+		>
 			<SidebarProvider>
 				<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
 					<div className="relative grid flex-1 grid-cols-[16rem_1fr_20rem] overflow-hidden">
@@ -87,9 +107,7 @@ function LeftSidebarContent() {
 	const { location } = useRouterState();
 	const { data: session } = useAuth();
 
-	const links: readonly NavLink[] = session
-		? [...baseLinks, { to: "/settings/account", label: "Settings", match: "/settings" }]
-		: baseLinks;
+	const links: readonly NavLink[] = session ? [...baseLinks, ...signedInLinks] : baseLinks;
 
 	return (
 		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">

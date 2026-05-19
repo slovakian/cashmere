@@ -11,6 +11,7 @@ export type TimerSnapshotJob = {
 	annualSalaryMinor: number | null;
 	annualHours: number | null;
 	currency: string;
+	isActive: boolean;
 };
 
 export type TimerSnapshotBreak = {
@@ -32,6 +33,7 @@ export type TimerSnapshotSession = {
 
 export type TimerSnapshot = {
 	signedIn: boolean;
+	jobs: TimerSnapshotJob[];
 	activeJob: TimerSnapshotJob | null;
 	liveSession: TimerSnapshotSession | null;
 };
@@ -47,13 +49,16 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 		const userId = context.session?.user.id;
 
 		if (!userId) {
-			return { signedIn: false, activeJob: null, liveSession: null };
+			return { signedIn: false, jobs: [], activeJob: null, liveSession: null };
 		}
 
 		const prisma = createPrismaClient();
 
-		const [job, session] = await Promise.all([
-			prisma.job.findFirst({ where: { userId, isActive: true } }),
+		const [jobs, session] = await Promise.all([
+			prisma.job.findMany({
+				where: { userId },
+				orderBy: [{ isActive: "desc" }, { name: "asc" }],
+			}),
 			prisma.workSession.findFirst({
 				where: { userId, endedAt: null },
 				orderBy: { startedAt: "desc" },
@@ -61,19 +66,23 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			}),
 		]);
 
+		const mappedJobs = jobs.map((job) => ({
+			id: job.id,
+			name: job.name,
+			wageType: job.wageType,
+			hourlyRateMinor: job.hourlyRateMinor,
+			annualSalaryMinor: job.annualSalaryMinor,
+			annualHours: job.annualHours,
+			currency: job.currency,
+			isActive: job.isActive,
+		}));
+
+		const activeJob = mappedJobs.find((job) => job.isActive) ?? null;
+
 		return {
 			signedIn: true,
-			activeJob: job
-				? {
-						id: job.id,
-						name: job.name,
-						wageType: job.wageType,
-						hourlyRateMinor: job.hourlyRateMinor,
-						annualSalaryMinor: job.annualSalaryMinor,
-						annualHours: job.annualHours,
-						currency: job.currency,
-					}
-				: null,
+			jobs: mappedJobs,
+			activeJob,
 			liveSession: session
 				? {
 						id: session.id,

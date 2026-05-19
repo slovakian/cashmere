@@ -11,7 +11,8 @@ import {
 import { Input } from "@wageslav3/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
 import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
-import { useHomeCountry, useTimerField } from "~/features/timer";
+import { useHomeCountry, useSelectedJob, useTimerField, useUsesManualWage } from "~/features/timer";
+import { formatJobWage } from "~/lib/format-job-wage";
 
 export function WageEditor() {
 	const isMobile = useIsMobile();
@@ -19,6 +20,17 @@ export function WageEditor() {
 	const hourlyWage = useTimerField.hourlyWage();
 	const setHourlyWage = useTimerField.setHourlyWage();
 	const homeCountry = useHomeCountry();
+	const usesManualWage = useUsesManualWage();
+	const selectedJob = useSelectedJob();
+
+	if (!usesManualWage && selectedJob) {
+		return (
+			<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
+				<span>Wage</span>
+				<span className="text-foreground/80">{formatJobWage(selectedJob)}</span>
+			</span>
+		);
+	}
 
 	const trigger = (
 		<button

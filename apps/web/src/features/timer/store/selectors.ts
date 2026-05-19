@@ -5,6 +5,7 @@ import { COUNTRIES, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
 import { noopPersistence } from "../persistence/noop-persistence";
 import { useTimerStore } from "../timer-provider";
 import { createTimerStore } from "./create-timer-store";
+import { findSelectedJob } from "./slices/job-slice";
 import { DEFAULT_HOME_COUNTRY } from "./slices/preferences-slice";
 import type { TimerStore } from "./types";
 
@@ -23,6 +24,14 @@ export function selectIsOnBreak(s: TimerStore): boolean {
 
 export function selectHasSession(s: TimerStore): boolean {
 	return s.session !== null;
+}
+
+export function selectSelectedJob(s: TimerStore) {
+	return findSelectedJob(s.jobs, s.selectedJobId);
+}
+
+export function selectUsesManualWage(s: TimerStore): boolean {
+	return s.selectedJobId === null;
 }
 
 export function selectTotalBreakMs(s: TimerStore): number {
@@ -96,4 +105,12 @@ export function useHomeCountry() {
 export function useMoneyFormatter() {
 	const country = useHomeCountry();
 	return useMemo(() => createMoneyFormatter(country), [country]);
+}
+
+export function useSelectedJob() {
+	return useTimerStore(selectSelectedJob);
+}
+
+export function useUsesManualWage() {
+	return useTimerStore(selectUsesManualWage);
 }

@@ -7,13 +7,14 @@ import type {
 	TimerStore,
 	WageSnapshot,
 } from "../types";
+import { findSelectedJob } from "./job-slice";
 import { DEFAULT_HOME_COUNTRY } from "./preferences-slice";
 
 /** Most currencies use 2 minor digits; good enough for a motivational tool. */
 const MINOR_PER_MAJOR = 100;
 
 function computeWageSnapshot(state: TimerStore): WageSnapshot {
-	const job = state.activeJob;
+	const job = findSelectedJob(state.jobs, state.selectedJobId);
 
 	if (job) {
 		if (job.wageType === "HOURLY" && job.hourlyRateMinor != null) {

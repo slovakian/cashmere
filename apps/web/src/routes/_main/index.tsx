@@ -19,6 +19,7 @@ import {
 import { Separator } from "@wageslav3/ui/components/separator";
 import { Page } from "~/components/page";
 import { TimerButton } from "~/components/timer-button";
+import { useAuth } from "~/features/auth/query";
 import {
 	useBillableMs,
 	useEarnings,
@@ -31,6 +32,7 @@ import {
 	useTimerField,
 } from "~/features/timer";
 
+import { JobSelector } from "./-components/job-selector";
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
 
@@ -40,6 +42,7 @@ export const Route = createFileRoute("/_main/")({
 
 function HomeComponent() {
 	useTimerClock();
+	const { data: session } = useAuth();
 
 	const homeCountry = useHomeCountry();
 	const homeCountryCode = useTimerField.homeCountryCode();
@@ -61,6 +64,15 @@ function HomeComponent() {
 	return (
 		<Page>
 			<Page.Header>
+				{session ? (
+					<>
+						<Page.HeaderItem>
+							<JobSelector />
+						</Page.HeaderItem>
+						<Separator orientation="vertical" />
+					</>
+				) : null}
+
 				<Page.HeaderItem>
 					<WageEditor />
 				</Page.HeaderItem>

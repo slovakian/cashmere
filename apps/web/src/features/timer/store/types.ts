@@ -52,7 +52,10 @@ export type PreferencesSlice = {
 };
 
 export type JobSlice = {
-	activeJob: TimerSnapshotJob | null;
+	jobs: TimerSnapshotJob[];
+	selectedJobId: string | null;
+	setSelectedJobId: (jobId: string | null) => void;
+	syncJobsFromSnapshot: (jobs: TimerSnapshotJob[], selectedJobId: string | null) => void;
 };
 
 export type SessionSlice = {
