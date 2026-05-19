@@ -1,5 +1,6 @@
 import {
 	ArrowDown01Icon,
+	Coffee02Icon,
 	PauseIcon,
 	PlayIcon,
 	ReloadIcon,
@@ -18,8 +19,18 @@ import {
 import { Separator } from "@wageslav3/ui/components/separator";
 import { Page } from "~/components/page";
 import { TimerButton } from "~/components/timer-button";
+import {
+	useBillableMs,
+	useEarnings,
+	useHasSession,
+	useHomeCountry,
+	useIsOnBreak,
+	useIsRunning,
+	useMoneyFormatter,
+	useTimerClock,
+	useTimerField,
+} from "~/features/timer";
 
-import { useTimer } from "./-components/timer-context";
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
 
@@ -28,18 +39,24 @@ export const Route = createFileRoute("/_main/")({
 });
 
 function HomeComponent() {
-	const {
-		homeCountry,
-		homeCountryCode,
-		setHomeCountryCode,
-		isRunning,
-		activeElapsedMs,
-		earnings,
-		moneyFormatter,
-		startTimer,
-		pauseTimer,
-		resetTimer,
-	} = useTimer();
+	useTimerClock();
+
+	const homeCountry = useHomeCountry();
+	const homeCountryCode = useTimerField.homeCountryCode();
+	const setHomeCountryCode = useTimerField.setHomeCountryCode();
+
+	const isRunning = useIsRunning();
+	const isOnBreak = useIsOnBreak();
+	const hasSession = useHasSession();
+	const billableMs = useBillableMs();
+	const earnings = useEarnings();
+	const moneyFormatter = useMoneyFormatter();
+
+	const startSession = useTimerField.startSession();
+	const endSession = useTimerField.endSession();
+	const resetSession = useTimerField.resetSession();
+	const startBreak = useTimerField.startBreak();
+	const endBreak = useTimerField.endBreak();
 
 	return (
 		<Page>
@@ -102,29 +119,44 @@ function HomeComponent() {
 
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground/60 font-mono text-xs tracking-[0.24em] uppercase">
-						elapsed
+						{isOnBreak ? "on break" : "elapsed"}
 					</p>
 					<p className="text-muted-foreground font-mono text-5xl tracking-tight tabular-nums sm:text-6xl lg:text-7xl">
-						{formatDuration(activeElapsedMs)}
+						{formatDuration(billableMs)}
 					</p>
 				</div>
 
 				<div className="flex flex-wrap items-center justify-center gap-3">
-					{isRunning ? (
-						<TimerButton type="button" variant="secondary" onClick={pauseTimer}>
-							<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
-							Stop
-						</TimerButton>
-					) : (
-						<TimerButton type="button" onClick={startTimer}>
+					{!isRunning ? (
+						<TimerButton type="button" onClick={() => void startSession()}>
 							<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
 							Start
 						</TimerButton>
+					) : isOnBreak ? (
+						<TimerButton type="button" onClick={() => void endBreak()}>
+							<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
+							Resume
+						</TimerButton>
+					) : (
+						<TimerButton type="button" variant="secondary" onClick={() => void startBreak()}>
+							<HugeiconsIcon icon={Coffee02Icon} strokeWidth={2} />
+							Take break
+						</TimerButton>
 					)}
-					<TimerButton type="button" variant="outline" onClick={resetTimer}>
-						<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
-						Reset
-					</TimerButton>
+
+					{isRunning ? (
+						<TimerButton type="button" variant="secondary" onClick={() => void endSession()}>
+							<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
+							Stop
+						</TimerButton>
+					) : null}
+
+					{hasSession ? (
+						<TimerButton type="button" variant="outline" onClick={() => void resetSession()}>
+							<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
+							Reset
+						</TimerButton>
+					) : null}
 				</div>
 			</Page.Content>
 		</Page>

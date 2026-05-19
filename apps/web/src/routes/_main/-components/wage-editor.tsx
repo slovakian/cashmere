@@ -11,13 +11,14 @@ import {
 import { Input } from "@wageslav3/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
 import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
-
-import { useTimer } from "./timer-context";
+import { useHomeCountry, useTimerField } from "~/features/timer";
 
 export function WageEditor() {
 	const isMobile = useIsMobile();
 	const [open, setOpen] = useState(false);
-	const { hourlyWage, setHourlyWage, homeCountry } = useTimer();
+	const hourlyWage = useTimerField.hourlyWage();
+	const setHourlyWage = useTimerField.setHourlyWage();
+	const homeCountry = useHomeCountry();
 
 	const trigger = (
 		<button

@@ -23,6 +23,7 @@
 		"@tanstack/react-router-ssr-query": "latest",
 		"@tanstack/react-start": "^1.167.62",
 		"@wageslav3/auth": "workspace:*",
+		"@wageslav3/db": "workspace:*",
 		"@wageslav3/env": "workspace:*",
 		"@wageslav3/ppp": "workspace:*",
 		"@wageslav3/ui": "workspace:*",
@@ -36,7 +37,8 @@
 		"sonner": "^2.0.7",
 		"tailwind-merge": "^3.4.0",
 		"tailwindcss": "^4.2.2",
-		"zod": "catalog:"
+		"zod": "catalog:",
+		"zustand": "^5.0.8"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.17.1",

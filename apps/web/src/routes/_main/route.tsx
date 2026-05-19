@@ -1,4 +1,5 @@
 import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 import {
 	Sidebar,
@@ -12,11 +13,12 @@ import {
 	SidebarProvider,
 } from "@wageslav3/ui/components/sidebar";
 import UserMenu from "~/components/user-menu";
+import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { useAuth } from "~/features/auth/query";
+import { TimerStoreProvider, createServerPersistence, noopPersistence } from "~/features/timer";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 import { GlitchSymbol } from "./-components/glitch-symbol";
-import { TimerProvider } from "./-components/timer-context";
 
 const baseLinks = [
 	{ to: "/", label: "Home", match: "/" },
@@ -26,12 +28,22 @@ const baseLinks = [
 type NavLink = { to: string; label: string; match: string };
 
 export const Route = createFileRoute("/_main")({
+	loader: () => getTimerSnapshot(),
 	component: MainLayout,
 });
 
 function MainLayout() {
+	const snapshot = Route.useLoaderData();
+	const persistence = useMemo(
+		() =>
+			snapshot.signedIn && snapshot.activeJob
+				? createServerPersistence(snapshot.activeJob.id)
+				: noopPersistence,
+		[snapshot.signedIn, snapshot.activeJob],
+	);
+
 	return (
-		<TimerProvider>
+		<TimerStoreProvider initialState={snapshot} persistence={persistence}>
 			<SidebarProvider>
 				<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
 					<div className="relative grid flex-1 grid-cols-[16rem_1fr_20rem] overflow-hidden">
@@ -67,7 +79,7 @@ function MainLayout() {
 					</div>
 				</div>
 			</SidebarProvider>
-		</TimerProvider>
+		</TimerStoreProvider>
 	);
 }
 
