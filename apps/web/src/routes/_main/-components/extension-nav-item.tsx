@@ -10,7 +10,11 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@wageslav3/ui/components/item";
+import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
 import { cn } from "@wageslav3/ui/lib/utils";
+
+const TERMINAL_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_#@$%&*";
+const EXTENSION_LABEL = "EXTENSION";
 
 export function ExtensionNavItem() {
 	const { location } = useRouterState();
@@ -51,7 +55,22 @@ export function ExtensionNavItem() {
 					<span aria-hidden className="text-primary/55">
 						[
 					</span>
-					Extension
+					<span className="relative inline-block align-bottom">
+						<span aria-hidden className="invisible">
+							{EXTENSION_LABEL}
+						</span>
+						<span className="absolute inset-0">
+							<EncryptedText
+								text={EXTENSION_LABEL}
+								revealDelayMs={70}
+								flipDelayMs={45}
+								charset={TERMINAL_CHARSET}
+								className="tracking-[0.22em]"
+								encryptedClassName="text-primary/40"
+								revealedClassName="text-primary"
+							/>
+						</span>
+					</span>
 					<span aria-hidden className="text-primary/55">
 						]
 					</span>
