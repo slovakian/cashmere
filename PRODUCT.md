@@ -6,7 +6,7 @@ The authoritative product brief. Agents should read this before touching the tim
 
 Track earnings in real time → contextualize what that money is worth → motivate better money decisions.
 
-Anyone can use the timer without an account. An account unlocks **jobs**, **sessions history**, and **deductions** — features that turn the timer from a novelty into an accurate picture of someone's earnings.
+Anyone can use the timer without an account. An account unlocks **jobs**, **sessions history**, and **deductions** — features that turn the timer from a novelty into an accurate picture of someone's earnings. Goals and AI close the loop: PPP says what money is worth across space, goals say what it's worth across intent.
 
 ## The PPP experience
 
@@ -74,6 +74,85 @@ A session's stored data is **what was earned**, not how that money feels today. 
 - **Home country is snapshotted** on the session (digital nomad case). PPP comparisons compute from that snapshot forward.
 - **Deductions are snapshotted** at session creation in shape, but the _rates_ (tax brackets etc.) may still be looked up live depending on jurisdiction. TBD when we build deductions.
 
+## Goals & allocations (not yet implemented)
+
+The third leg of the core loop: **motivate better money decisions.** PPP shows what a dollar feels like in _another place_. Goals show what a dollar feels like for _another purpose_ — the Xbox, next month's rent, a trip. Same trick, new axis.
+
+### The allocation abstraction
+
+Every goal is an **allocation** against the user's earnings. The three user-facing shapes are presentations of one data model:
+
+- **Purchase goal** — allocation + fixed target amount. ("Xbox Series X, $500.") Completes when filled.
+- **Recurring savings** — allocation + no target. ("10% of everything to savings.") Runs indefinitely; user can pause or close.
+- **Expense coverage** — allocation + target that resets on a cadence. ("Rent: $1,400/month.") Progress resets each period.
+
+Building one model that covers all three is non-negotiable for v1, even though the first UI only renders a single purchase goal. Refactoring the schema later would be painful.
+
+### Math: both directions
+
+Either end of the goal can be fixed; the other is derived:
+
+- User sets a **deadline** → we compute the allocation % needed and warn if unrealistic at current earnings pace.
+- User sets an **allocation %** → we compute the ETA from the rolling earnings rate.
+
+A toggle in the goal-edit UI lets the user flip which side is "locked."
+
+### Gross vs net
+
+Goals allocate against **net by default when deductions are configured** on the relevant job. When deductions are missing, allocations fall back to gross and the goal displays an inline nudge: _"This goal is using gross earnings. Add deductions to your job for accurate net-based progress."_ The earnings net/gross toggle (see Session section) applies here too.
+
+### Overflow
+
+Sum of active allocations is **hard-blocked at >100%** of net earnings. Users must rebalance before adding a goal that would push them over. Soft warnings invite ignoring; we want the user to feel the constraint.
+
+### Hours framing (the wage-slave thesis applied to goals)
+
+Every goal shows its cost in **life hours**, prominently, alongside dollars: _"$500 = 42 hours of your life at $12/hr."_ This is the same insight the browser extension delivers on shopping pages, brought inside the app for the user's own goals. It is the strongest brand expression and should never be hidden behind a toggle.
+
+When a goal completes, the celebration leads with hours, not dollars: _"You worked 42 hours for this. Spend it well."_
+
+### Multi-job scoping
+
+Goals are user-level by default but can be **scoped to a specific job** at creation. ("10% of my barista shifts goes to rent; 5% of all earnings goes to vacation.") Scope is fixed once the goal is created — changing scope would invalidate historical progress.
+
+### Live in-session UI
+
+While the timer runs, the insights sidebar shows the **single pinned goal** with:
+
+- Progress bar (percentage filled).
+- Live dollar contribution from the current session.
+- Hours remaining (in user's working time, not wall time).
+- Feels-like / PPP context where it adds signal — e.g. "this Xbox is 42 hours here, 28 hours in NYC."
+
+The single-pinned UI is the v1. Multi-goal stacked bars and per-goal cards arrive when goals graduate past the validation phase.
+
+### Auth gate
+
+Goals are **signed-in only**, alongside jobs / sessions history / deductions. Anonymous users see a teaser in the sidebar — a sample goal card with a "Sign in to set a goal" CTA — so the feature is discoverable without being usable.
+
+### Snapshotting
+
+Goal allocations are snapshotted into each session's contribution record when the session is finalized. Changing an allocation % later affects future sessions only; historical contributions stay frozen. This matches the wage-snapshotting rule in the Session section.
+
+## AI in WageSlav (not yet implemented)
+
+AI is a **money interface**, not a feature. The goal is for users to talk to their earnings the same way they'd talk to a knowledgeable friend who has all their numbers in front of them. Prefer natural language wherever a form would otherwise stand.
+
+### Surfaces
+
+- **Insights-sidebar chat panel (v1).** A persistent chat input in the right sidebar, scoped to the user's sessions, jobs, goals, and expenses. Always-on, low-friction.
+- **Dedicated `/ask` route (later).** Full chat surface for longer conversations and richer responses.
+- **Command-bar (Cmd+K, later).** One-shot questions without opening a panel.
+
+### Capabilities
+
+- **Conversational goal creation.** _"I want an Xbox in three months without spending more than 15% of my earnings."_ → AI creates the goal, sets the allocation, flags infeasibility.
+- **End-of-session summary.** A short human paragraph after each session: _"You earned $87. That covered 4 days of groceries and bumped your Xbox fund to 42%."_
+- **Expense ingestion.** User pastes a bill, statement, or natural-language list. AI structures it into recurring expense records (which then participate in the allocation model as expense-coverage goals).
+- **Ask-anything.** _"How long until I can afford a $2k vacation?" "What % of my income went to rent this month?"_
+
+AI must always be grounded in the user's actual data. Numbers it produces should be traceable back to specific sessions, goals, or expenses — not vibes.
+
 ## Anonymous → signed-in
 
 The timer works without an account. Preferences (home country, comparisons, hourly wage) live in localStorage. When a user signs in:
@@ -93,6 +172,7 @@ The timer works without an account. Preferences (home country, comparisons, hour
 - Financial-grade accuracy. We are a motivational tool, not TurboTax.
 - Automated basket pricing. Humans pick the items and the numbers.
 - Multi-currency wages within a single job.
+- Generic chatbot behavior. AI must be grounded in the user's actual data; we don't ship a general assistant.
 
 ## Glossary
 
@@ -101,3 +181,6 @@ The timer works without an account. Preferences (home country, comparisons, hour
 - **Basket**: the curated list of iconic items used to render the "= X of Y" framing.
 - **Session**: a single tracked work period, with optional breaks, owned by a user and (when signed in) a job.
 - **Job**: a user-defined income source with wage and deductions, used to compute after-tax earnings on sessions.
+- **Allocation**: a percentage of a user's earnings directed toward a specific purpose. The unifying primitive behind goals and expenses.
+- **Goal**: an allocation with optional target amount and optional cadence. Three shapes: purchase (fixed target), recurring savings (no target), expense coverage (target resets on a cadence).
+- **Expense**: a recurring obligation (rent, insurance, subscription) represented internally as an expense-coverage goal.
