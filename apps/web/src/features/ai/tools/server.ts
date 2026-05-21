@@ -1,0 +1,138 @@
+import { createJob } from "~/data/job/create-job";
+import { getJobs } from "~/data/job/get-jobs";
+import { setActiveJob } from "~/data/job/set-active-job";
+import { updateJob } from "~/data/job/update-job";
+import { createManualWorkSession } from "~/data/work-session/create-manual-work-session";
+import { deleteWorkSession } from "~/data/work-session/delete-work-session";
+import { getWorkSessions } from "~/data/work-session/get-work-sessions";
+import { updateWorkSession } from "~/data/work-session/update-work-session";
+
+import {
+	createJobDef,
+	createSessionDef,
+	deleteSessionDef,
+	listJobsDef,
+	listSessionsDef,
+	setActiveJobDef,
+	updateJobDef,
+	updateSessionDef,
+} from "./definitions";
+
+const listJobs = listJobsDef.server(async () => {
+	const jobs = await getJobs();
+	return { jobs };
+});
+
+const createJobTool = createJobDef.server(async (input) => {
+	if (input.wageType === "HOURLY") {
+		if (!input.hourlyRateMinor) {
+			throw new Error("hourlyRateMinor is required for HOURLY jobs");
+		}
+		const job = await createJob({
+			data: {
+				name: input.name,
+				wageType: "HOURLY",
+				currency: input.currency,
+				hourlyRateMinor: input.hourlyRateMinor,
+				setActive: input.setActive,
+			},
+		});
+		return { job };
+	}
+	if (!input.annualSalaryMinor || !input.annualHours) {
+		throw new Error("annualSalaryMinor and annualHours are required for SALARY jobs");
+	}
+	const job = await createJob({
+		data: {
+			name: input.name,
+			wageType: "SALARY",
+			currency: input.currency,
+			annualSalaryMinor: input.annualSalaryMinor,
+			annualHours: input.annualHours,
+			setActive: input.setActive,
+		},
+	});
+	return { job };
+});
+
+const updateJobTool = updateJobDef.server(async (input) => {
+	const job = await updateJob({ data: input });
+	return { job };
+});
+
+const setActiveJobTool = setActiveJobDef.server(async ({ jobId }) => {
+	await setActiveJob({ data: { jobId } });
+	return { ok: true };
+});
+
+const listSessions = listSessionsDef.server(async ({ limit }) => {
+	const rows = await getWorkSessions();
+	const limited = rows.slice(0, limit ?? 20);
+	return {
+		sessions: limited.map((s) => ({
+			id: s.id,
+			jobId: s.jobId,
+			jobName: s.jobName,
+			startedAt: s.startedAt,
+			endedAt: s.endedAt,
+			note: s.note,
+			currency: s.currencySnapshot,
+			hourlyRateMinor: s.hourlyRateMinorSnapshot,
+			totalBreakMs: s.breaks.reduce((sum, b) => sum + (b.endedAt - b.startedAt), 0),
+		})),
+	};
+});
+
+const createSession = createSessionDef.server(async (input) => {
+	let jobId = input.jobId;
+	if (!jobId) {
+		const jobs = await getJobs();
+		const active = jobs.find((j) => j.isActive) ?? jobs[0];
+		if (!active) {
+			throw new Error("No jobs found. Create a job first.");
+		}
+		jobId = active.id;
+	}
+	const created = await createManualWorkSession({
+		data: {
+			jobId,
+			startedAt: new Date(input.startedAt),
+			endedAt: new Date(input.endedAt),
+			note: input.note ?? null,
+			breaks:
+				input.breaks?.map((b) => ({
+					startedAt: new Date(b.startedAt),
+					endedAt: new Date(b.endedAt),
+				})) ?? [],
+		},
+	});
+	return { id: created.id };
+});
+
+const updateSession = updateSessionDef.server(async (input) => {
+	const updated = await updateWorkSession({
+		data: {
+			workSessionId: input.workSessionId,
+			startedAt: new Date(input.startedAt),
+			endedAt: new Date(input.endedAt),
+			note: input.note ?? null,
+		},
+	});
+	return { id: updated.id };
+});
+
+const deleteSession = deleteSessionDef.server(async ({ workSessionId }) => {
+	const deleted = await deleteWorkSession({ data: { workSessionId } });
+	return { id: deleted.id };
+});
+
+export const serverTools = [
+	listJobs,
+	createJobTool,
+	updateJobTool,
+	setActiveJobTool,
+	listSessions,
+	createSession,
+	updateSession,
+	deleteSession,
+];

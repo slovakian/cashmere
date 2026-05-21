@@ -14,6 +14,7 @@ import {
 } from "@wageslav3/ui/components/sidebar";
 import UserMenu from "~/components/user-menu";
 import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
+import { ChatPanel } from "~/features/ai";
 import { useAuth } from "~/features/auth/query";
 import {
 	TimerStoreProvider,
@@ -90,15 +91,29 @@ function MainLayout() {
 						</div>
 
 						{/* Right column */}
-						<div className="flex flex-col overflow-y-auto">
-							<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
-								Insights
-							</div>
-						</div>
+						<RightSidebarContent />
 					</div>
 				</div>
 			</SidebarProvider>
 		</TimerStoreProvider>
+	);
+}
+
+function RightSidebarContent() {
+	const { data: session } = useAuth();
+	return (
+		<div className="flex min-h-0 flex-col overflow-hidden">
+			<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
+				Insights
+			</div>
+			{session ? (
+				<ChatPanel />
+			) : (
+				<div className="text-muted-foreground p-4 font-mono text-xs">
+					Sign in to chat with the WageSlav3 assistant.
+				</div>
+			)}
+		</div>
 	);
 }
 

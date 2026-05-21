@@ -51,8 +51,8 @@ export function ExtensionNavItem() {
 			</ItemMedia>
 
 			<ItemContent className="relative z-10 min-w-0 gap-0.5">
-				<ItemTitle className="text-primary font-mono text-[0.68rem] tracking-[0.22em] uppercase">
-					<span aria-hidden className="text-primary/55">
+				<ItemTitle className="text-foreground font-mono text-[0.68rem] tracking-[0.22em] uppercase">
+					<span aria-hidden className="text-primary/75">
 						[
 					</span>
 					<span className="relative inline-block align-bottom">
@@ -66,16 +66,16 @@ export function ExtensionNavItem() {
 								flipDelayMs={45}
 								charset={TERMINAL_CHARSET}
 								className="tracking-[0.22em]"
-								encryptedClassName="text-primary/40"
-								revealedClassName="text-primary"
+								encryptedClassName="text-foreground/55"
+								revealedClassName="text-foreground"
 							/>
 						</span>
 					</span>
-					<span aria-hidden className="text-primary/55">
+					<span aria-hidden className="text-primary/75">
 						]
 					</span>
 				</ItemTitle>
-				<ItemDescription className="text-primary/65 [&>a:hover]:text-primary/80 line-clamp-1 font-mono text-[0.62rem] tracking-[0.14em] uppercase">
+				<ItemDescription className="text-muted-foreground [&>a:hover]:text-foreground line-clamp-1 font-mono text-[0.62rem] tracking-[0.14em] uppercase">
 					$ install → browser
 				</ItemDescription>
 			</ItemContent>
