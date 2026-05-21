@@ -1,10 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { Button } from "@wageslav3/ui/components/button";
 import { authClient } from "~/features/auth/client";
+import { prefetchAuth } from "~/features/auth/query";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
 export const Route = createFileRoute("/_auth/login")({
+	beforeLoad: async ({ context }) => {
+		const session = await prefetchAuth(context.queryClient);
+		if (session) {
+			throw redirect({ to: "/" });
+		}
+	},
 	component: LoginPage,
 });
 

@@ -7,6 +7,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemDescription } from "@wageslav3/ui/components/item";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import type { WorkSessionRow } from "~/data/work-session/get-work-sessions";
 import { formatDurationMs } from "~/lib/format-duration";
@@ -48,60 +49,67 @@ export function SessionListItem({
 	const billableMs = Math.max(0, totalMs - breakMs);
 
 	return (
-		<li className="grid grid-cols-[1fr_auto] items-start gap-4 px-4 py-3">
-			<div className="flex min-w-0 flex-col gap-1">
-				<div className="flex items-baseline gap-3">
-					<span className="text-foreground font-mono text-sm">{formatSessionDate(startedAt)}</span>
-					<span className="text-muted-foreground font-mono text-xs tabular-nums">
-						{formatSessionTime(startedAt)} → {formatSessionTime(endedAt)}
-					</span>
-				</div>
-				<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
-					<span>{session.jobName}</span>
-					<span className="text-muted-foreground/70">·</span>
-					<span className="tabular-nums">{formatDurationMs(billableMs)}</span>
-					{breakMs > 0 ? (
-						<>
-							<span className="text-muted-foreground/70">·</span>
-							<span className="tabular-nums">break {formatDurationMs(breakMs)}</span>
-						</>
+		<>
+			<Item
+				render={<li />}
+				variant="default"
+				size="default"
+				className="flex-nowrap rounded-none border-0 bg-transparent px-4 py-3 shadow-none"
+			>
+				<ItemContent className="min-w-0 flex-1 shrink flex-col gap-1">
+					<div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-mono">
+						<span className="text-foreground text-sm leading-snug">
+							{formatSessionDate(startedAt)}
+						</span>
+						<span className="text-muted-foreground text-xs leading-snug tabular-nums">
+							{formatSessionTime(startedAt)} → {formatSessionTime(endedAt)}
+						</span>
+					</div>
+					<ItemDescription className="line-clamp-2 font-mono text-xs [&>a:hover]:text-inherit">
+						<span>{session.jobName}</span>
+						<span className="text-muted-foreground/70"> · </span>
+						<span className="tabular-nums">{formatDurationMs(billableMs)}</span>
+						{breakMs > 0 ? (
+							<>
+								<span className="text-muted-foreground/70"> · </span>
+								<span className="tabular-nums">break {formatDurationMs(breakMs)}</span>
+							</>
+						) : null}
+					</ItemDescription>
+					{session.note ? (
+						<ItemDescription className="text-muted-foreground/90 max-w-prose truncate font-mono text-xs [&>a:hover]:text-inherit">
+							{session.note}
+						</ItemDescription>
 					) : null}
-					<span className="text-muted-foreground/70">·</span>
-					<span className="text-foreground tabular-nums">
+				</ItemContent>
+				<ItemContent className="flex-none shrink-0 justify-center self-center px-3 text-end">
+					<span className="text-chart-2 font-mono text-lg leading-snug font-semibold tracking-tight tabular-nums">
 						{formatEarnings(billableMs, session.hourlyRateMinorSnapshot, session.currencySnapshot)}
 					</span>
-				</div>
-				{session.note ? (
-					<p className="text-muted-foreground/90 max-w-prose truncate text-xs">{session.note}</p>
-				) : null}
-			</div>
-
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							variant="ghost"
-							size="sm"
-							className="font-mono text-xs"
-							aria-label="Session actions"
-						>
-							…
-						</Button>
-					}
-				/>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={() => setEditOpen(true)}>Edit</DropdownMenuItem>
-					<DropdownMenuItem
-						onClick={() => setDeleteOpen(true)}
-						className="text-destructive focus:text-destructive"
-					>
-						Delete
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
-
+				</ItemContent>
+				<ItemActions className="shrink-0 self-center [&_[data-slot=button]]:font-mono">
+					<DropdownMenu>
+						<DropdownMenuTrigger
+							render={
+								<Button variant="ghost" size="sm" className="text-xs" aria-label="Session actions">
+									…
+								</Button>
+							}
+						/>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={() => setEditOpen(true)}>Edit</DropdownMenuItem>
+							<DropdownMenuItem
+								onClick={() => setDeleteOpen(true)}
+								className="text-destructive focus:text-destructive"
+							>
+								Delete
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</ItemActions>
+			</Item>
 			<EditSessionDialog session={session} jobs={jobs} open={editOpen} onOpenChange={setEditOpen} />
 			<DeleteSessionDialog sessionId={session.id} open={deleteOpen} onOpenChange={setDeleteOpen} />
-		</li>
+		</>
 	);
 }

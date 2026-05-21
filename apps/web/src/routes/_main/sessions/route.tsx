@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { authQueryOptions } from "~/features/auth/query";
+import { prefetchAuth } from "~/features/auth/query";
 
 export const Route = createFileRoute("/_main/sessions")({
 	beforeLoad: async ({ context }) => {
-		const session = await context.queryClient.ensureQueryData(authQueryOptions);
+		const session = await prefetchAuth(context.queryClient);
 		if (!session) {
 			throw redirect({ to: "/login" });
 		}

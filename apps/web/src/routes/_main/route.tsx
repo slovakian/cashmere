@@ -23,12 +23,10 @@ import {
 } from "~/features/timer";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
+import { ExtensionNavItem } from "./-components/extension-nav-item";
 import { GlitchSymbol } from "./-components/glitch-symbol";
 
-const baseLinks = [
-	{ to: "/", label: "Home", match: "/" },
-	{ to: "/extension", label: "Extension", match: "/extension" },
-] as const;
+const baseLinks = [{ to: "/", label: "Home", match: "/" }] as const;
 
 const signedInLinks = [
 	{ to: "/jobs", label: "Jobs", match: "/jobs" },
@@ -118,7 +116,7 @@ function LeftSidebarContent() {
 					<p className="text-muted-foreground font-mono text-xs">money == time</p>
 				</div>
 			</SidebarHeader>
-			<SidebarContent className="px-2 py-3">
+			<SidebarContent className="flex flex-1 flex-col px-2 py-3">
 				<SidebarGroup className="p-0">
 					<SidebarMenu>
 						{links.map(({ to, label, match }) => {
@@ -153,6 +151,9 @@ function LeftSidebarContent() {
 						})}
 					</SidebarMenu>
 				</SidebarGroup>
+				<div className="mt-auto pt-3">
+					<ExtensionNavItem />
+				</div>
 			</SidebarContent>
 			<SidebarFooter className="border-border border-t p-3">
 				<UserMenu />

@@ -1,5 +1,6 @@
 import { HelpCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@wageslav3/ui/components/button";
@@ -15,10 +16,11 @@ import {
 import { Skeleton } from "@wageslav3/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
 import { authClient } from "~/features/auth/client";
-import { useAuth } from "~/features/auth/query";
+import { AUTH_QUERY_KEY, useAuth } from "~/features/auth/query";
 
 export default function UserMenu() {
 	const navigate = useNavigate();
+	const queryClient = useQueryClient();
 	const { data: session, isPending } = useAuth();
 
 	if (isPending) {
@@ -64,6 +66,7 @@ export default function UserMenu() {
 							void authClient.signOut({
 								fetchOptions: {
 									onSuccess: () => {
+										queryClient.setQueryData([AUTH_QUERY_KEY], null);
 										void navigate({
 											to: "/",
 										});

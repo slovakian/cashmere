@@ -4,6 +4,7 @@ import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanst
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { Toaster } from "@wageslav3/ui/components/sonner";
+import { prefetchAuth } from "~/features/auth/query";
 
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 
@@ -14,6 +15,9 @@ export interface RouterAppContext {
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
+	beforeLoad: async ({ context }) => {
+		await prefetchAuth(context.queryClient);
+	},
 	head: () => ({
 		meta: [
 			{

@@ -11,11 +11,11 @@ import {
 	SidebarMenuItem,
 	SidebarProvider,
 } from "@wageslav3/ui/components/sidebar";
-import { authQueryOptions } from "~/features/auth/query";
+import { prefetchAuth } from "~/features/auth/query";
 
 export const Route = createFileRoute("/settings")({
 	beforeLoad: async ({ context }) => {
-		const session = await context.queryClient.ensureQueryData(authQueryOptions);
+		const session = await prefetchAuth(context.queryClient);
 		if (!session) {
 			throw redirect({ to: "/login" });
 		}
