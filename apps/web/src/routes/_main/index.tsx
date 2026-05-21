@@ -9,7 +9,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { COUNTRIES, COUNTRY_CODES } from "@wageslav3/ppp";
+import { COUNTRIES, COUNTRY_CODES, countryForCurrency } from "@wageslav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -22,7 +22,9 @@ import { TimerButton } from "~/components/timer-button";
 import { useAuth } from "~/features/auth/query";
 import {
 	useBillableMs,
+	useCountryPickerLocked,
 	useEarnings,
+	useEarningsCurrency,
 	useHasSession,
 	useHomeCountry,
 	useIsOnBreak,
@@ -31,6 +33,7 @@ import {
 	useTimerClock,
 	useTimerField,
 } from "~/features/timer";
+import { DEFAULT_HOME_COUNTRY } from "~/features/timer/store/slices/preferences-slice";
 
 import { JobSelector } from "./-components/job-selector";
 import { WageEditor } from "./-components/wage-editor";
@@ -47,6 +50,10 @@ function HomeComponent() {
 	const homeCountry = useHomeCountry();
 	const homeCountryCode = useTimerField.homeCountryCode();
 	const setHomeCountryCode = useTimerField.setHomeCountryCode();
+	const countryPickerLocked = useCountryPickerLocked();
+	const earningsCurrency = useEarningsCurrency();
+	const lockedCurrencyCountry =
+		countryForCurrency(earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
 
 	const isRunning = useIsRunning();
 	const isOnBreak = useIsOnBreak();
@@ -80,42 +87,51 @@ function HomeComponent() {
 				<Separator orientation="vertical" />
 
 				<Page.HeaderItem>
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<button
-									type="button"
-									className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
-								/>
-							}
-						>
-							<span>Country</span>
+					{countryPickerLocked ? (
+						<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
+							<span>Currency</span>
 							<span className="text-foreground/80">
-								{homeCountry.name} ({homeCountry.currency})
+								{lockedCurrencyCountry.name} ({lockedCurrencyCountry.currency})
 							</span>
-							<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
-							{COUNTRY_CODES.map((code) => {
-								const country = COUNTRIES[code]!;
-								const isSelected = code === homeCountryCode;
-								return (
-									<DropdownMenuItem
-										key={code}
-										onClick={() => setHomeCountryCode(code)}
-										className="font-mono text-xs"
-									>
-										<span className="flex-1">
-											{country.name} ({country.currency})
-										</span>
-										{isSelected ? (
-											<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
-										) : null}
-									</DropdownMenuItem>
-								);
-							})}
-						</DropdownMenuContent>
-					</DropdownMenu>
+						</span>
+					) : (
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={
+									<button
+										type="button"
+										className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
+									/>
+								}
+							>
+								<span>Country</span>
+								<span className="text-foreground/80">
+									{homeCountry.name} ({homeCountry.currency})
+								</span>
+								<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
+								{COUNTRY_CODES.map((code) => {
+									const country = COUNTRIES[code]!;
+									const isSelected = code === homeCountryCode;
+									return (
+										<DropdownMenuItem
+											key={code}
+											onClick={() => setHomeCountryCode(code)}
+											className="font-mono text-xs"
+										>
+											<span className="flex-1">
+												{country.name} ({country.currency})
+											</span>
+											{isSelected ? (
+												<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+											) : null}
+										</DropdownMenuItem>
+									);
+								})}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					)}
 				</Page.HeaderItem>
 			</Page.Header>
 

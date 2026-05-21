@@ -35,35 +35,37 @@ export const createJob = createServerFn({ method: "POST" })
 		const existingCount = await prisma.job.count({ where: { userId } });
 		const shouldActivate = data.setActive ?? existingCount === 0;
 
-		const job = await prisma.$transaction(async (tx) => {
-			if (shouldActivate) {
-				await tx.job.updateMany({
-					where: { userId, isActive: true },
-					data: { isActive: false },
-				});
-			}
+		const createPayload = {
+			userId,
+			name: data.name,
+			wageType: data.wageType,
+			currency: data.currency,
+			isActive: shouldActivate,
+			...(data.wageType === "HOURLY"
+				? {
+						hourlyRateMinor: data.hourlyRateMinor,
+						annualSalaryMinor: null,
+						annualHours: null,
+					}
+				: {
+						hourlyRateMinor: null,
+						annualSalaryMinor: data.annualSalaryMinor,
+						annualHours: data.annualHours,
+					}),
+		} as const;
 
-			return tx.job.create({
-				data: {
-					userId,
-					name: data.name,
-					wageType: data.wageType,
-					currency: data.currency,
-					isActive: shouldActivate,
-					...(data.wageType === "HOURLY"
-						? {
-								hourlyRateMinor: data.hourlyRateMinor,
-								annualSalaryMinor: null,
-								annualHours: null,
-							}
-						: {
-								hourlyRateMinor: null,
-								annualSalaryMinor: data.annualSalaryMinor,
-								annualHours: data.annualHours,
-							}),
-				},
-			});
-		});
+		// D1: interactive `$transaction(fn)` is unsupported — use batch form only.
+		const job = shouldActivate
+			? (
+					await prisma.$transaction([
+						prisma.job.updateMany({
+							where: { userId, isActive: true },
+							data: { isActive: false },
+						}),
+						prisma.job.create({ data: createPayload }),
+					])
+				)[1]
+			: await prisma.job.create({ data: createPayload });
 
 		return {
 			id: job.id,

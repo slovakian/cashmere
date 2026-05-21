@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
 
 import { noopPersistence } from "../persistence/noop-persistence";
 import { useTimerStore } from "../timer-provider";
@@ -32,6 +32,27 @@ export function selectSelectedJob(s: TimerStore) {
 
 export function selectUsesManualWage(s: TimerStore): boolean {
 	return s.selectedJobId === null;
+}
+
+/**
+ * ISO 4217 code used for formatting live earnings and the timer header currency label.
+ * Priority: frozen session wage → selected job → preferences home country.
+ */
+export function selectEarningsCurrency(s: TimerStore): string {
+	if (s.session) {
+		return s.session.wage.currency;
+	}
+	const job = selectSelectedJob(s);
+	if (job) {
+		return job.currency;
+	}
+	const country = getCountry(s.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+	return country.currency;
+}
+
+/** When true, home country must not be edited — earnings currency is locked to job or session. */
+export function selectCountryPickerLocked(s: TimerStore): boolean {
+	return s.session !== null || !selectUsesManualWage(s);
 }
 
 export function selectTotalBreakMs(s: TimerStore): number {
@@ -103,8 +124,19 @@ export function useHomeCountry() {
 }
 
 export function useMoneyFormatter() {
-	const country = useHomeCountry();
-	return useMemo(() => createMoneyFormatter(country), [country]);
+	const currency = useTimerStore(selectEarningsCurrency);
+	return useMemo(() => {
+		const country = countryForCurrency(currency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		return createMoneyFormatter(country);
+	}, [currency]);
+}
+
+export function useEarningsCurrency(): string {
+	return useTimerStore(selectEarningsCurrency);
+}
+
+export function useCountryPickerLocked(): boolean {
+	return useTimerStore(selectCountryPickerLocked);
 }
 
 export function useSelectedJob() {

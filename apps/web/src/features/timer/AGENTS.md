@@ -22,6 +22,16 @@ One session start/end. `Take break`/`Resume` open & close `WorkSessionBreak` row
 
 `useTimerField.<key>()` are auto-generated raw-state hooks. Derived values are pure `select*` fns wrapped by `use*` hooks (`store/selectors.ts`).
 
+### Earnings currency (live display)
+
+`selectEarningsCurrency` / `useEarningsCurrency` / `useMoneyFormatter` follow this order:
+
+1. **Active session** — `session.wage.currency` (frozen at start; changing job or country must not change formatting mid-session).
+2. **Selected job** — `job.currency` when signed in and a job is selected.
+3. **Manual / guest** — currency from `homeCountryCode` via `COUNTRIES`.
+
+`selectCountryPickerLocked` / `useCountryPickerLocked`: when true, the homepage hides the country dropdown and shows read-only **Currency** — job pay currency or the session snapshot must not diverge from what the user edits under **Country**.
+
 ## Tests
 
 Each test calls `createTimerStore()` with a mock persistence — fresh store per test, so the `__mocks__/zustand` reset pattern is **not** needed.

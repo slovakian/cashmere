@@ -50,7 +50,10 @@ function JobsPage() {
 								<li key={job.id} className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3">
 									<div className="flex flex-col gap-0.5">
 										<span className="text-foreground">{job.name}</span>
-										<span className="text-muted-foreground text-xs">{formatJobWage(job)}</span>
+										<span className="text-muted-foreground text-xs">
+											{formatJobWage(job)}
+											<span className="text-muted-foreground/70"> · {job.currency}</span>
+										</span>
 									</div>
 									{job.isActive ? (
 										<span className="text-primary text-xs tracking-[0.2em] uppercase">Active</span>

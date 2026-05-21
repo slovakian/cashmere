@@ -19,10 +19,13 @@ import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
 import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as MainSessionsRouteRouteImport } from './routes/_main/sessions/route'
 import { Route as MainJobsRouteRouteImport } from './routes/_main/jobs/route'
+import { Route as MainSessionsIndexRouteImport } from './routes/_main/sessions/index'
 import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 
 const ExtensionRoute = ExtensionRouteImport.update({
   id: '/extension',
@@ -72,10 +75,20 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AuthRoute,
 } as any)
+const MainSessionsRouteRoute = MainSessionsRouteRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => MainRouteRoute,
+} as any)
 const MainJobsRouteRoute = MainJobsRouteRouteImport.update({
   id: '/jobs',
   path: '/jobs',
   getParentRoute: () => MainRouteRoute,
+} as any)
+const MainSessionsIndexRoute = MainSessionsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MainSessionsRouteRoute,
 } as any)
 const MainJobsIndexRoute = MainJobsIndexRouteImport.update({
   id: '/',
@@ -93,20 +106,28 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai/chat',
+  path: '/api/ai/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
   '/jobs': typeof MainJobsRouteRouteWithChildren
+  '/sessions': typeof MainSessionsRouteRouteWithChildren
   '/login': typeof AuthLoginRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/jobs/': typeof MainJobsIndexRoute
+  '/sessions/': typeof MainSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
@@ -115,9 +136,11 @@ export interface FileRoutesByTo {
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension': typeof ExtensionIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/jobs': typeof MainJobsIndexRoute
+  '/sessions': typeof MainSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -126,15 +149,18 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
   '/_main/jobs': typeof MainJobsRouteRouteWithChildren
+  '/_main/sessions': typeof MainSessionsRouteRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/_main/': typeof MainIndexRoute
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/_main/jobs/': typeof MainJobsIndexRoute
+  '/_main/sessions/': typeof MainSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -143,14 +169,17 @@ export interface FileRouteTypes {
     | '/settings'
     | '/extension'
     | '/jobs'
+    | '/sessions'
     | '/login'
     | '/settings/account'
     | '/settings/danger-zone'
     | '/extension/'
     | '/settings/'
+    | '/api/ai/chat'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
     | '/jobs/'
+    | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -159,9 +188,11 @@ export interface FileRouteTypes {
     | '/settings/danger-zone'
     | '/extension'
     | '/settings'
+    | '/api/ai/chat'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
     | '/jobs'
+    | '/sessions'
   id:
     | '__root__'
     | '/_main'
@@ -169,15 +200,18 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/extension'
     | '/_main/jobs'
+    | '/_main/sessions'
     | '/_auth/login'
     | '/settings/account'
     | '/settings/danger-zone'
     | '/_main/'
     | '/extension/'
     | '/settings/'
+    | '/api/ai/chat'
     | '/api/auth/$'
     | '/extension/legal/privacy-policy'
     | '/_main/jobs/'
+    | '/_main/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -185,6 +219,7 @@ export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   ExtensionRoute: typeof ExtensionRouteWithChildren
+  ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -260,12 +295,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_main/sessions': {
+      id: '/_main/sessions'
+      path: '/sessions'
+      fullPath: '/sessions'
+      preLoaderRoute: typeof MainSessionsRouteRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
     '/_main/jobs': {
       id: '/_main/jobs'
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof MainJobsRouteRouteImport
       parentRoute: typeof MainRouteRoute
+    }
+    '/_main/sessions/': {
+      id: '/_main/sessions/'
+      path: '/'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof MainSessionsIndexRouteImport
+      parentRoute: typeof MainSessionsRouteRoute
     }
     '/_main/jobs/': {
       id: '/_main/jobs/'
@@ -288,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai/chat': {
+      id: '/api/ai/chat'
+      path: '/api/ai/chat'
+      fullPath: '/api/ai/chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -303,13 +359,26 @@ const MainJobsRouteRouteWithChildren = MainJobsRouteRoute._addFileChildren(
   MainJobsRouteRouteChildren,
 )
 
+interface MainSessionsRouteRouteChildren {
+  MainSessionsIndexRoute: typeof MainSessionsIndexRoute
+}
+
+const MainSessionsRouteRouteChildren: MainSessionsRouteRouteChildren = {
+  MainSessionsIndexRoute: MainSessionsIndexRoute,
+}
+
+const MainSessionsRouteRouteWithChildren =
+  MainSessionsRouteRoute._addFileChildren(MainSessionsRouteRouteChildren)
+
 interface MainRouteRouteChildren {
   MainJobsRouteRoute: typeof MainJobsRouteRouteWithChildren
+  MainSessionsRouteRoute: typeof MainSessionsRouteRouteWithChildren
   MainIndexRoute: typeof MainIndexRoute
 }
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
   MainJobsRouteRoute: MainJobsRouteRouteWithChildren,
+  MainSessionsRouteRoute: MainSessionsRouteRouteWithChildren,
   MainIndexRoute: MainIndexRoute,
 }
 
@@ -362,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   ExtensionRoute: ExtensionRouteWithChildren,
+  ApiAiChatRoute: ApiAiChatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

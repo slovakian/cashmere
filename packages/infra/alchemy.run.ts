@@ -27,6 +27,7 @@ export const web = await TanStackStart("web", {
 		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
 		GOOGLE_CLIENT_ID: alchemy.secret.env.GOOGLE_CLIENT_ID!,
 		GOOGLE_CLIENT_SECRET: alchemy.secret.env.GOOGLE_CLIENT_SECRET!,
+		OPENROUTER_API_KEY: alchemy.secret.env.OPENROUTER_API_KEY!,
 		CORS_ORIGIN:
 			app.stage === "prod"
 				? prodUrl

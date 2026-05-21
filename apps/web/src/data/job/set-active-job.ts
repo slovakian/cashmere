@@ -11,20 +11,25 @@ export const setActiveJob = createServerFn({ method: "POST" })
 		const userId = context.session.user.id;
 		const prisma = createPrismaClient();
 
-		await prisma.$transaction(async (tx) => {
-			await tx.job.updateMany({
+		// D1: interactive `$transaction(fn)` is unsupported — use batch form only.
+		if (data.jobId) {
+			const [, activated] = await prisma.$transaction([
+				prisma.job.updateMany({
+					where: { userId, isActive: true },
+					data: { isActive: false },
+				}),
+				prisma.job.updateMany({
+					where: { id: data.jobId, userId },
+					data: { isActive: true },
+				}),
+			]);
+			if (activated.count === 0) {
+				throw new Error("Job not found");
+			}
+		} else {
+			await prisma.job.updateMany({
 				where: { userId, isActive: true },
 				data: { isActive: false },
 			});
-
-			if (data.jobId) {
-				const updated = await tx.job.updateMany({
-					where: { id: data.jobId, userId },
-					data: { isActive: true },
-				});
-				if (updated.count === 0) {
-					throw new Error("Job not found");
-				}
-			}
-		});
+		}
 	});

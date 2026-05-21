@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createTimerStore } from "../create-timer-store";
 import {
 	selectBillableMs,
+	selectCountryPickerLocked,
 	selectEarnings,
+	selectEarningsCurrency,
 	selectIsOnBreak,
 	selectIsRunning,
 	selectTotalBreakMs,
@@ -88,5 +90,90 @@ describe("derived selectors", () => {
 		expect(selectBillableMs(store.getState())).toBe(0);
 		expect(selectEarnings(store.getState())).toBe(0);
 		expect(selectIsRunning(store.getState())).toBe(false);
+	});
+});
+
+const euroJob = {
+	id: "job-eur",
+	name: "EU client",
+	wageType: "HOURLY" as const,
+	hourlyRateMinor: 5000,
+	annualSalaryMinor: null,
+	annualHours: null,
+	currency: "EUR",
+	isActive: true,
+};
+
+describe("selectEarningsCurrency", () => {
+	it("prefers the frozen session wage over job and home country", () => {
+		const store = storeWith();
+		store.setState({
+			session: {
+				id: "s",
+				persisted: false,
+				startedAt: 0,
+				endedAt: null,
+				wage: { wageType: "HOURLY", hourlyRateMinor: 100, currency: "JPY" },
+			},
+			selectedJobId: euroJob.id,
+			jobs: [euroJob],
+			homeCountryCode: "US",
+		});
+		expect(selectEarningsCurrency(store.getState())).toBe("JPY");
+	});
+
+	it("uses the selected job when there is no session", () => {
+		const store = storeWith();
+		store.setState({
+			selectedJobId: euroJob.id,
+			jobs: [euroJob],
+			homeCountryCode: "US",
+		});
+		expect(selectEarningsCurrency(store.getState())).toBe("EUR");
+	});
+
+	it("uses home country currency for manual wage", () => {
+		const store = storeWith();
+		store.setState({
+			selectedJobId: null,
+			jobs: [euroJob],
+			homeCountryCode: "TH",
+		});
+		expect(selectEarningsCurrency(store.getState())).toBe("THB");
+	});
+});
+
+describe("selectCountryPickerLocked", () => {
+	it("locks when a session exists", () => {
+		const store = storeWith();
+		store.setState({
+			session: {
+				id: "s",
+				persisted: false,
+				startedAt: 0,
+				endedAt: null,
+				wage,
+			},
+			selectedJobId: null,
+		});
+		expect(selectCountryPickerLocked(store.getState())).toBe(true);
+	});
+
+	it("locks when a job is selected", () => {
+		const store = storeWith();
+		store.setState({
+			selectedJobId: euroJob.id,
+			jobs: [euroJob],
+		});
+		expect(selectCountryPickerLocked(store.getState())).toBe(true);
+	});
+
+	it("unlocks for manual wage with no session", () => {
+		const store = storeWith();
+		store.setState({
+			selectedJobId: null,
+			jobs: [euroJob],
+		});
+		expect(selectCountryPickerLocked(store.getState())).toBe(false);
 	});
 });

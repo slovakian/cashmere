@@ -1,11 +1,19 @@
+import { COUNTRIES, countryForCurrency, createMoneyFormatter } from "@wageslav3/ppp";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
-import { formatMajorAmount, minorToMajor } from "./money";
+import { minorToMajor } from "./money";
+
+const FALLBACK_COUNTRY = COUNTRIES.US!;
+
+function formatAmount(amount: number, currencyCode: string): string {
+	const country = countryForCurrency(currencyCode) ?? FALLBACK_COUNTRY;
+	return createMoneyFormatter(country).format(amount);
+}
 
 /** Human-readable wage label for job lists and the timer dropdown. */
 export function formatJobWage(job: TimerSnapshotJob): string {
 	if (job.wageType === "HOURLY" && job.hourlyRateMinor != null) {
-		return `${formatMajorAmount(minorToMajor(job.hourlyRateMinor), job.currency)}/hr`;
+		return `${formatAmount(minorToMajor(job.hourlyRateMinor), job.currency)}/hr`;
 	}
 
 	if (
@@ -15,7 +23,7 @@ export function formatJobWage(job: TimerSnapshotJob): string {
 		job.annualHours > 0
 	) {
 		const hourly = minorToMajor(Math.round(job.annualSalaryMinor / job.annualHours));
-		return `${formatMajorAmount(hourly, job.currency)}/hr effective`;
+		return `${formatAmount(hourly, job.currency)}/hr effective`;
 	}
 
 	return "—";

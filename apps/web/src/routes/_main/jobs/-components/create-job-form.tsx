@@ -25,6 +25,7 @@ import {
 import { createJob } from "~/data/job/create-job";
 import { useHomeCountry } from "~/features/timer";
 import { majorToMinor } from "~/lib/money";
+import { isSupportedCurrency, SUPPORTED_CURRENCY_CODES } from "~/lib/unique-currencies";
 
 const DEFAULT_ANNUAL_HOURS = 2080;
 
@@ -35,7 +36,9 @@ const formSchema = z
 		hourlyRate: z.string(),
 		annualSalary: z.string(),
 		annualHours: z.string(),
-		currency: z.string().length(3),
+		currency: z.string().refine(isSupportedCurrency, {
+			message: "Pick a supported currency",
+		}),
 		setActive: z.boolean(),
 	})
 	.superRefine((value, ctx) => {
@@ -201,8 +204,52 @@ export function CreateJobForm() {
 					)}
 				</form.Field>
 
-				<form.Subscribe selector={(state) => state.values.wageType}>
-					{(wageType) =>
+				<form.Field
+					name="currency"
+					validators={{
+						onBlur: ({ value }) =>
+							isSupportedCurrency(value) ? undefined : "Pick a supported currency",
+					}}
+				>
+					{(field) => (
+						<Field data-invalid={field.state.meta.errors.length > 0}>
+							<FieldLabel className="font-mono text-xs tracking-[0.2em] uppercase">
+								Currency
+							</FieldLabel>
+							<FieldDescription>
+								Wage amounts for this job are stored in this currency.
+							</FieldDescription>
+							<Select
+								value={field.state.value}
+								onValueChange={(value) => {
+									if (value) field.handleChange(value);
+								}}
+							>
+								<SelectTrigger className="w-full font-mono" id={field.name}>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{SUPPORTED_CURRENCY_CODES.map((code) => (
+										<SelectItem key={code} value={code}>
+											{code}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							{field.state.meta.isTouched && field.state.meta.errors[0] ? (
+								<FieldError>{String(field.state.meta.errors[0])}</FieldError>
+							) : null}
+						</Field>
+					)}
+				</form.Field>
+
+				<form.Subscribe
+					selector={(state) => ({
+						wageType: state.values.wageType,
+						currency: state.values.currency,
+					})}
+				>
+					{({ wageType, currency }) =>
 						wageType === "HOURLY" ? (
 							<form.Field
 								name="hourlyRate"
@@ -224,9 +271,7 @@ export function CreateJobForm() {
 										>
 											Hourly rate
 										</FieldLabel>
-										<FieldDescription>
-											In {homeCountry.currency} per hour before deductions.
-										</FieldDescription>
+										<FieldDescription>In {currency} per hour before deductions.</FieldDescription>
 										<Input
 											id={field.name}
 											name={field.name}
@@ -268,6 +313,9 @@ export function CreateJobForm() {
 											>
 												Annual salary
 											</FieldLabel>
+											<FieldDescription>
+												Total per year in {currency} before deductions.
+											</FieldDescription>
 											<Input
 												id={field.name}
 												name={field.name}

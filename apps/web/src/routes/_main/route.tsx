@@ -32,6 +32,7 @@ const baseLinks = [
 
 const signedInLinks = [
 	{ to: "/jobs", label: "Jobs", match: "/jobs" },
+	{ to: "/sessions", label: "Sessions", match: "/sessions" },
 	{ to: "/settings/account", label: "Settings", match: "/settings" },
 ] as const;
 
