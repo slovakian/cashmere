@@ -16,6 +16,10 @@ export interface ExtensionSettings {
 	currencyCode: string;
 	/** Popup appearance. Default dark. */
 	themeMode: ThemeMode;
+	/** When non-null and signed in, annotate using the named job's wage instead of `hourlyRate`. */
+	selectedJobId: string | null;
+	/** True once we've seeded `selectedJobId` from the account's active job on a fresh sign-in. */
+	firstSyncCompleted: boolean;
 }
 
 export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
@@ -23,6 +27,8 @@ export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
 	hourlyRate: DEFAULT_HOURLY_RATE,
 	currencyCode: DEFAULT_CURRENCY_CODE,
 	themeMode: "dark",
+	selectedJobId: null,
+	firstSyncCompleted: false,
 };
 
 /** Stored in chrome.storage.local. */
@@ -58,5 +64,11 @@ export function normalizeExtensionSettings(
 		hourlyRate,
 		currencyCode,
 		themeMode,
+		selectedJobId:
+			typeof settings.selectedJobId === "string" && settings.selectedJobId.length > 0
+				? settings.selectedJobId
+				: null,
+		firstSyncCompleted:
+			typeof settings.firstSyncCompleted === "boolean" ? settings.firstSyncCompleted : false,
 	};
 }
