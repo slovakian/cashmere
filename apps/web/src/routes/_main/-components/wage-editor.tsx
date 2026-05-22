@@ -27,7 +27,7 @@ export function WageEditor() {
 		return (
 			<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
 				<span>Wage</span>
-				<span className="text-foreground/80">{formatJobWage(selectedJob)}</span>
+				<span className="text-primary">{formatJobWage(selectedJob)}</span>
 			</span>
 		);
 	}
@@ -38,8 +38,8 @@ export function WageEditor() {
 			className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
 		>
 			<span>Wage</span>
-			<span className="text-foreground/70">{homeCountry.currency}</span>
-			<span className="text-foreground/80 tabular-nums">{hourlyWage || "—"}</span>
+			<span className="text-primary">{homeCountry.currency}</span>
+			<span className="text-primary tabular-nums">{hourlyWage || "—"}</span>
 		</button>
 	);
 

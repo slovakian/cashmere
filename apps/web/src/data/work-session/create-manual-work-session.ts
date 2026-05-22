@@ -30,7 +30,7 @@ const inputSchema = z
 		const sessionStart = value.startedAt.getTime();
 		const sessionEnd = value.endedAt.getTime();
 		const sorted = [...value.breaks]
-			.map((b, i) => ({ ...b, originalIndex: i }))
+			.map((b, i) => Object.assign({}, b, { originalIndex: i }))
 			.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
 		let prevEnd = -Infinity;
 		for (const br of sorted) {

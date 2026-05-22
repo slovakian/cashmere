@@ -6,19 +6,25 @@ Server-side OpenRouter integration for the web app. Uses TanStack AI (`chat()`, 
 
 | Constant | Value                                                  |
 | -------- | ------------------------------------------------------ |
-| Model    | `openrouter/owl-alpha` (`OPENROUTER_DEFAULT_MODEL`)    |
+| Model    | `mistralai/mistral-nemo` (`OPENROUTER_DEFAULT_MODEL`)  |
 | Adapter  | `createOpenRouterText` via `createOpenRouterAdapter()` |
 | API key  | `env.OPENROUTER_API_KEY` (Cloudflare binding)          |
+
+## System prompt
+
+Assistant identity and product context live in [`system-prompt.ts`](./system-prompt.ts) (`buildChatSystemPrompt`). The chat route passes this via `systemPrompts` so every model gets the same WageSlav3 grounding (name, developer, product loop) regardless of underlying model personality.
 
 ## Usage
 
 ```ts
 import { chat } from "@tanstack/ai";
 import { createOpenRouterAdapter } from "~/lib/ai";
+import { buildChatSystemPrompt } from "~/lib/ai/system-prompt";
 
 const stream = chat({
 	adapter: createOpenRouterAdapter(),
 	messages,
+	systemPrompts: [buildChatSystemPrompt(userName)],
 });
 ```
 

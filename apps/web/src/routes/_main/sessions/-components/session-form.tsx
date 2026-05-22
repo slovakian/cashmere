@@ -61,7 +61,7 @@ export const sessionFormSchema = z
 		}
 
 		const sorted = [...v.breaks]
-			.map((b, i) => ({ ...b, originalIndex: i }))
+			.map((b, i) => Object.assign({}, b, { originalIndex: i }))
 			.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
 		let prevEnd = -Infinity;
 		for (const br of sorted) {
@@ -417,68 +417,70 @@ export function SessionForm({
 									Time within this session you weren't working. Subtracted from billable time.
 								</FieldDescription>
 								<div className="flex min-w-0 flex-col gap-3">
-									{field.state.value.map((_, index) => (
-										<div
-											// biome-ignore lint/suspicious/noArrayIndexKey: indices are stable for the lifetime of the form
-											key={index}
-											className="border-border bg-muted/30 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @min-[480px]/field-group:grid-cols-2 @min-[480px]/field-group:items-end"
-										>
-											<form.Field name={`breaks[${index}].startedAt`}>
-												{(subField) => (
-													<Field className="min-w-0">
-														<FieldLabel
-															htmlFor={subField.name}
-															className="font-mono text-[10px] tracking-[0.2em] uppercase"
-														>
-															Start
-														</FieldLabel>
-														<Input
-															id={subField.name}
-															type="datetime-local"
-															value={
-																subField.state.value ? dateToInputValue(subField.state.value) : ""
-															}
-															onChange={(e) =>
-																subField.handleChange(inputValueToDate(e.target.value))
-															}
-															className="font-mono"
-														/>
-													</Field>
-												)}
-											</form.Field>
-											<form.Field name={`breaks[${index}].endedAt`}>
-												{(subField) => (
-													<Field className="min-w-0">
-														<FieldLabel
-															htmlFor={subField.name}
-															className="font-mono text-[10px] tracking-[0.2em] uppercase"
-														>
-															End
-														</FieldLabel>
-														<Input
-															id={subField.name}
-															type="datetime-local"
-															value={
-																subField.state.value ? dateToInputValue(subField.state.value) : ""
-															}
-															onChange={(e) =>
-																subField.handleChange(inputValueToDate(e.target.value))
-															}
-															className="font-mono"
-														/>
-													</Field>
-												)}
-											</form.Field>
-											<Button
-												type="button"
-												variant="ghost"
-												className="justify-self-end font-mono text-xs @min-[480px]/field-group:col-span-2"
-												onClick={() => field.removeValue(index)}
+									{field.state.value.map((_, index) => {
+										return (
+											<div
+												// biome-ignore lint/suspicious/noArrayIndexKey: indices are stable for the lifetime of the form
+												key={index} // eslint-disable-line react/no-array-index-key -- stable for form lifetime
+												className="border-border bg-muted/30 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @min-[480px]/field-group:grid-cols-2 @min-[480px]/field-group:items-end"
 											>
-												Remove
-											</Button>
-										</div>
-									))}
+												<form.Field name={`breaks[${index}].startedAt`}>
+													{(subField) => (
+														<Field className="min-w-0">
+															<FieldLabel
+																htmlFor={subField.name}
+																className="font-mono text-[10px] tracking-[0.2em] uppercase"
+															>
+																Start
+															</FieldLabel>
+															<Input
+																id={subField.name}
+																type="datetime-local"
+																value={
+																	subField.state.value ? dateToInputValue(subField.state.value) : ""
+																}
+																onChange={(e) =>
+																	subField.handleChange(inputValueToDate(e.target.value))
+																}
+																className="font-mono"
+															/>
+														</Field>
+													)}
+												</form.Field>
+												<form.Field name={`breaks[${index}].endedAt`}>
+													{(subField) => (
+														<Field className="min-w-0">
+															<FieldLabel
+																htmlFor={subField.name}
+																className="font-mono text-[10px] tracking-[0.2em] uppercase"
+															>
+																End
+															</FieldLabel>
+															<Input
+																id={subField.name}
+																type="datetime-local"
+																value={
+																	subField.state.value ? dateToInputValue(subField.state.value) : ""
+																}
+																onChange={(e) =>
+																	subField.handleChange(inputValueToDate(e.target.value))
+																}
+																className="font-mono"
+															/>
+														</Field>
+													)}
+												</form.Field>
+												<Button
+													type="button"
+													variant="ghost"
+													className="justify-self-end font-mono text-xs @min-[480px]/field-group:col-span-2"
+													onClick={() => field.removeValue(index)}
+												>
+													Remove
+												</Button>
+											</div>
+										);
+									})}
 									<Button
 										type="button"
 										variant="outline"

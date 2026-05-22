@@ -55,7 +55,7 @@ export function JobSelector() {
 				}
 			>
 				<span>Job</span>
-				<span className="text-foreground/80 max-w-32 truncate">{displayLabel}</span>
+				<span className="text-primary max-w-32 truncate">{displayLabel}</span>
 				<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="bg-card w-72">

@@ -90,7 +90,7 @@ function HomeComponent() {
 					{countryPickerLocked ? (
 						<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
 							<span>Currency</span>
-							<span className="text-foreground/80">
+							<span className="text-primary">
 								{lockedCurrencyCountry.name} ({lockedCurrencyCountry.currency})
 							</span>
 						</span>
@@ -105,7 +105,7 @@ function HomeComponent() {
 								}
 							>
 								<span>Country</span>
-								<span className="text-foreground/80">
+								<span className="text-primary">
 									{homeCountry.name} ({homeCountry.currency})
 								</span>
 								<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />

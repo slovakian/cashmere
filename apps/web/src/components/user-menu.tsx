@@ -1,8 +1,9 @@
-import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HelpCircleIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@wageslav3/ui/components/avatar";
 import { Button } from "@wageslav3/ui/components/button";
 import {
 	DropdownMenu,
@@ -13,10 +14,24 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemMedia,
+	ItemTitle,
+} from "@wageslav3/ui/components/item";
 import { Skeleton } from "@wageslav3/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
 import { authClient } from "~/features/auth/client";
 import { AUTH_QUERY_KEY, useAuth } from "~/features/auth/query";
+
+function getInitials(name: string) {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return "?";
+	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function UserMenu() {
 	const navigate = useNavigate();
@@ -24,7 +39,7 @@ export default function UserMenu() {
 	const { data: session, isPending } = useAuth();
 
 	if (isPending) {
-		return <Skeleton className="h-8 w-full" />;
+		return <Skeleton className="h-10 w-full" />;
 	}
 
 	if (!session) {
@@ -50,35 +65,60 @@ export default function UserMenu() {
 		);
 	}
 
+	const { user } = session;
+	const image = (user as { image?: string | null }).image ?? undefined;
+
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger render={<Button variant="outline" />}>
-				{session.user.name}
-			</DropdownMenuTrigger>
-			<DropdownMenuContent className="bg-card">
-				<DropdownMenuGroup>
-					<DropdownMenuLabel>My Account</DropdownMenuLabel>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem>{session.user.email}</DropdownMenuItem>
-					<DropdownMenuItem
-						variant="destructive"
-						onClick={() => {
-							void authClient.signOut({
-								fetchOptions: {
-									onSuccess: () => {
-										queryClient.setQueryData([AUTH_QUERY_KEY], null);
-										void navigate({
-											to: "/",
-										});
-									},
-								},
-							});
-						}}
+		<Item size="sm" className="gap-2 p-0">
+			<ItemMedia>
+				<Avatar className="size-8">
+					{image ? <AvatarImage src={image} alt={user.name} /> : null}
+					<AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+				</Avatar>
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle className="font-mono text-sm">{user.name}</ItemTitle>
+			</ItemContent>
+			<ItemActions>
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon"
+								className="text-muted-foreground hover:text-foreground size-7"
+								aria-label="Account menu"
+							/>
+						}
 					>
-						Sign Out
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+						<HugeiconsIcon icon={MoreVerticalIcon} size={16} />
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="bg-card">
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>My Account</DropdownMenuLabel>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem>{user.email}</DropdownMenuItem>
+							<DropdownMenuItem
+								variant="destructive"
+								onClick={() => {
+									void authClient.signOut({
+										fetchOptions: {
+											onSuccess: () => {
+												queryClient.setQueryData([AUTH_QUERY_KEY], null);
+												void navigate({
+													to: "/",
+												});
+											},
+										},
+									});
+								}}
+							>
+								Sign Out
+							</DropdownMenuItem>
+						</DropdownMenuGroup>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</ItemActions>
+		</Item>
 	);
 }

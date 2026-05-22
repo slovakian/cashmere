@@ -1,10 +1,18 @@
+import { ArrowUp01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useRouter } from "@tanstack/react-router";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@wageslav3/ui/components/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupTextarea,
+} from "@wageslav3/ui/components/input-group";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@wageslav3/ui/components/item";
 import { ScrollArea } from "@wageslav3/ui/components/scroll-area";
-import { Textarea } from "@wageslav3/ui/components/textarea";
 import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
 
 import { mutationToolNames } from "./tools/definitions";
@@ -61,7 +69,7 @@ export function ChatPanel() {
 				<ScrollArea className="h-full">
 					<div className="flex flex-col gap-2 px-4 py-3 font-mono text-sm">
 						{messages.length === 0 ? (
-							<EmptyState />
+							<EmptyState onPick={(s) => setInput(s)} />
 						) : (
 							(() => {
 								let lastAssistantIdx = -1;
@@ -86,52 +94,141 @@ export function ChatPanel() {
 								});
 							})()
 						)}
+						{isLoading && shouldShowThinking(messages) ? <ThinkingIndicator /> : null}
 						{error ? <p className="text-destructive font-mono text-xs">{error.message}</p> : null}
 					</div>
 				</ScrollArea>
 			</div>
-			<form onSubmit={onSubmit} className="border-border flex shrink-0 flex-col gap-2 border-t p-3">
-				<Textarea
-					value={input}
-					onChange={(e) => setInput(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Enter" && !e.shiftKey) {
-							e.preventDefault();
-							onSubmit(e as unknown as FormEvent);
+			<form onSubmit={onSubmit} className="border-border shrink-0 border-t">
+				<InputGroup
+					className={
+						"rounded-none border-0 !bg-transparent shadow-none dark:!bg-transparent " +
+						"has-[[data-slot=input-group-control]:focus-visible]:border-0 " +
+						"has-[[data-slot=input-group-control]:focus-visible]:ring-0 " +
+						"has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent " +
+						"dark:has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent"
+					}
+				>
+					<InputGroupTextarea
+						value={input}
+						onChange={(e) => setInput(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key === "Enter" && !e.shiftKey) {
+								e.preventDefault();
+								onSubmit(e as unknown as FormEvent);
+							}
+						}}
+						placeholder="Ask me to log a shift, add a job..."
+						rows={2}
+						className={
+							"px-3 py-3 font-mono text-xs shadow-none ring-0 focus-visible:ring-0 " +
+							"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent dark:!bg-transparent"
 						}
-					}}
-					placeholder="Ask me to log a shift, add a job..."
-					rows={2}
-					className="resize-none font-mono text-xs"
-				/>
-				<div className="flex items-center justify-between">
-					<span className="text-muted-foreground font-mono text-[10px] tracking-widest uppercase">
-						{isLoading ? "thinking…" : "enter to send"}
-					</span>
-					{isLoading ? (
-						<Button type="button" variant="outline" size="sm" onClick={stop}>
-							Stop
-						</Button>
-					) : (
-						<Button type="submit" size="sm" disabled={!input.trim()}>
-							Send
-						</Button>
-					)}
-				</div>
+					/>
+					<InputGroupAddon align="block-end" className="justify-end px-2 pb-2">
+						{isLoading ? (
+							<InputGroupButton
+								type="button"
+								variant="default"
+								size="icon-sm"
+								onClick={stop}
+								aria-label="Stop"
+								className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
+							>
+								<HugeiconsIcon icon={StopCircleIcon} />
+							</InputGroupButton>
+						) : (
+							<InputGroupButton
+								type="submit"
+								variant="default"
+								size="icon-sm"
+								disabled={!input.trim()}
+								aria-label="Send"
+								className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
+							>
+								<HugeiconsIcon icon={ArrowUp01Icon} />
+							</InputGroupButton>
+						)}
+					</InputGroupAddon>
+				</InputGroup>
 			</form>
 		</div>
 	);
 }
 
-function EmptyState() {
+const EMPTY_PROMPTS = [
+	"log a 6 hour shift today with a 30 min lunch",
+	"add a job called Home Depot at $18/hr",
+	"change yesterday's session to end at 5pm",
+	"what did I earn this week?",
+	"switch my active job to Starbucks",
+	"delete my last session",
+	"show me every shift from last weekend",
+];
+
+function EmptyState({ onPick }: { onPick: (s: string) => void }) {
+	const [statusKey, setStatusKey] = useState(0);
+	const [promptIdx, setPromptIdx] = useState(() =>
+		Math.floor(Math.random() * EMPTY_PROMPTS.length),
+	);
+
+	useEffect(() => {
+		const id = setInterval(() => {
+			setPromptIdx((i) => {
+				const next = Math.floor(Math.random() * (EMPTY_PROMPTS.length - 1));
+				return next >= i ? next + 1 : next;
+			});
+		}, 3800);
+		return () => clearInterval(id);
+	}, []);
+
+	useEffect(() => {
+		let timeoutId: ReturnType<typeof setTimeout>;
+		const scheduleNext = () => {
+			const delay = 7000 + Math.random() * 8000;
+			timeoutId = setTimeout(() => {
+				setStatusKey((k) => k + 1);
+				scheduleNext();
+			}, delay);
+		};
+		scheduleNext();
+		return () => clearTimeout(timeoutId);
+	}, []);
+
+	const prompt = EMPTY_PROMPTS[promptIdx]!;
+
 	return (
-		<div className="text-muted-foreground space-y-2 font-mono text-xs">
-			<p>Ask me anything about your jobs and sessions.</p>
-			<ul className="list-disc space-y-1 pl-4">
-				<li>"Log a 6 hour shift today with a 30 min lunch."</li>
-				<li>"Add a job called Home Depot, $18/hr."</li>
-				<li>"Change yesterday's session to end at 5pm."</li>
-			</ul>
+		<div className="space-y-3 font-mono text-xs">
+			<div className="text-primary flex items-center gap-2 text-[10px] tracking-widest uppercase">
+				<span className="relative inline-flex size-1.5">
+					<span className="bg-primary/60 absolute inline-flex size-full animate-ping rounded-full" />
+					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
+				</span>
+				<EncryptedText
+					key={statusKey}
+					text="wageslav3 // online"
+					revealDelayMs={55}
+					flipDelayMs={50}
+				/>
+			</div>
+			<button
+				type="button"
+				onClick={() => onPick(prompt)}
+				className="text-muted-foreground hover:text-foreground group flex min-h-[calc(2*1lh)] w-full items-start gap-2 text-left leading-relaxed transition-colors"
+				aria-label={`Try: ${prompt}`}
+			>
+				<span className="text-primary/70 group-hover:text-primary animate-pulse">&gt;</span>
+				<EncryptedText
+					key={promptIdx}
+					text={prompt}
+					revealDelayMs={28}
+					flipDelayMs={32}
+					className="line-clamp-2 flex-1"
+				/>
+			</button>
+			<p className="text-muted-foreground/60 pl-4 text-[10px] tracking-wide">
+				tap a suggestion, or type your own
+			</p>
 		</div>
 	);
 }
@@ -150,6 +247,13 @@ function MessageView({
 	onApprove: (id: string, approved: boolean) => void;
 }) {
 	const isUser = message.role === "user";
+	const completedToolIds = useMemo(() => {
+		const s = new Set<string>();
+		for (const p of message.parts) {
+			if (p.type === "tool-result" && p.state === "complete") s.add(p.toolCallId);
+		}
+		return s;
+	}, [message.parts]);
 	return (
 		<div className={isUser ? "text-foreground" : "text-foreground/90"}>
 			{showHeader ? (
@@ -165,7 +269,8 @@ function MessageView({
 				{message.parts.map((part, i) => {
 					if (part.type === "text") {
 						return (
-							<p key={i} className="font-mono leading-relaxed whitespace-pre-wrap">
+							// eslint-disable-next-line react/no-array-index-key -- parts are append-only and stable
+							<p key={`text-${i}`} className="font-mono leading-relaxed whitespace-pre-wrap">
 								{part.content}
 							</p>
 						);
@@ -183,18 +288,269 @@ function MessageView({
 							);
 						}
 						return (
-							<div
-								key={part.id}
-								className="border-border text-muted-foreground rounded border border-dashed px-2 py-1 font-mono text-[11px]"
-							>
-								{part.name}
-								{part.state === "input-streaming" ? "…" : ""}
-							</div>
+							<ToolCallItem key={part.id} name={part.name} done={completedToolIds.has(part.id)} />
 						);
 					}
 					return null;
 				})}
 			</div>
+		</div>
+	);
+}
+
+const TOOL_LABELS: Record<string, { active: string; done: string }> = {
+	list_jobs: { active: "Reading jobs", done: "Read jobs" },
+	create_job: { active: "Creating job", done: "Created job" },
+	update_job: { active: "Updating job", done: "Updated job" },
+	set_active_job: { active: "Switching active job", done: "Switched active job" },
+	list_sessions: { active: "Reading sessions", done: "Read sessions" },
+	create_session: { active: "Logging session", done: "Logged session" },
+	update_session: { active: "Editing session", done: "Edited session" },
+	delete_session: { active: "Deleting session", done: "Deleted session" },
+};
+
+const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+function Spinner() {
+	const [i, setI] = useState(0);
+	useEffect(() => {
+		const id = setInterval(() => setI((v) => (v + 1) % SPINNER_FRAMES.length), 80);
+		return () => clearInterval(id);
+	}, []);
+	return <span className="inline-block w-[1ch] text-center tabular-nums">{SPINNER_FRAMES[i]}</span>;
+}
+
+function Dots() {
+	const [i, setI] = useState(1);
+	useEffect(() => {
+		const id = setInterval(() => setI((v) => (v % 3) + 1), 350);
+		return () => clearInterval(id);
+	}, []);
+	return (
+		<span aria-hidden className="inline-block w-[3ch] text-left tabular-nums">
+			{".".repeat(i)}
+		</span>
+	);
+}
+
+function ToolCallItem({ name, done }: { name: string; done: boolean }) {
+	const label = TOOL_LABELS[name] ?? { active: name, done: name };
+	return (
+		<Item
+			size="xs"
+			className={
+				"border-primary/15 bg-primary/[0.04] rounded-md border py-1 font-mono " +
+				(done ? "text-primary/60" : "text-primary/80")
+			}
+		>
+			<ItemMedia variant="icon" className="text-primary/70">
+				{done ? (
+					<span className="inline-block w-[1ch] text-center text-[11px]">✓</span>
+				) : (
+					<Spinner />
+				)}
+			</ItemMedia>
+			<ItemContent>
+				<ItemTitle className="text-[11px] font-normal tracking-tight">
+					{done ? (
+						label.done
+					) : (
+						<>
+							{label.active}
+							<Dots />
+						</>
+					)}
+				</ItemTitle>
+			</ItemContent>
+		</Item>
+	);
+}
+
+function shouldShowThinking(messages: ReturnType<typeof useChat>["messages"]) {
+	const last = messages[messages.length - 1];
+	if (!last) return true;
+	if (last.role === "user") return true;
+	const hasStreamedText = last.parts.some((p) => p.type === "text" && p.content.length > 0);
+	const hasToolCall = last.parts.some((p) => p.type === "tool-call");
+	return !hasStreamedText && !hasToolCall;
+}
+
+const THINKING_VERBS = [
+	"thinking",
+	"reasoning",
+	"computing",
+	"parsing intent",
+	"consulting context",
+	"crunching",
+	"deliberating",
+	"synthesizing",
+	"analyzing",
+	"processing",
+	"evaluating",
+	"inferring",
+	"cross-referencing",
+	"pattern matching",
+	"assembling response",
+	"connecting dots",
+	"weighing options",
+	"loading context",
+	"running inference",
+	"decoding request",
+	"indexing knowledge",
+	"fetching data",
+	"correlating facts",
+	"drafting reply",
+	"refining output",
+	"double-checking",
+	"sanity checking",
+	"triangulating",
+	"modeling scenario",
+	"extrapolating",
+	"distilling",
+	"formulating",
+	"contemplating",
+	"pondering",
+	"deducing",
+	"hypothesizing",
+	"verifying",
+	"reconciling",
+	"prioritizing",
+	"invoking tools",
+	"compiling thoughts",
+	"staging response",
+	"orchestrating",
+	"calibrating output",
+	"mapping intent",
+	"negotiating with tokens",
+	"herding bits",
+	"buffering brilliance",
+	"marshaling data",
+	"synchronizing",
+	"awaiting inspiration",
+	"spinning up neurons",
+	"warming caches",
+	"deserializing intent",
+	"allocating attention",
+	"pollinating ideas",
+	"filtering noise",
+	"converging on answer",
+	"iterating",
+	"memoizing wisdom",
+	"linting logic",
+	"type-checking thoughts",
+	"optimizing path",
+	"attention focusing",
+	"embedding meaning",
+	"tokenizing nuance",
+	"streaming consciousness",
+	"parallel thinking",
+	"checkpointing",
+	"counting cents",
+	"clocking hours",
+	"tallying earnings",
+	"converting to life-time",
+	"adjusting for PPP",
+	"estimating shift value",
+	"mining job data",
+	"scanning sessions",
+	"pricing your time",
+	"running the numbers",
+	"punching the clock",
+	"tracking the meter",
+	"valuing minutes",
+	"summing the shift",
+	"querying payroll",
+	"auditing sessions",
+	"normalizing wages",
+	"scaling by PPP",
+	"time-costing",
+	"monetizing moments",
+	"indexing shifts",
+	"reconciling breaks",
+	"amortizing purchases",
+	"hourly-izing",
+	"billing mentally",
+	"invoicing reality",
+	"weighing tradeoffs",
+	"settling accounts",
+	"balancing the ledger",
+	"compound interest-ing",
+	"forecasting earnings",
+	"projecting runway",
+	"checking the math",
+	"showing work",
+	"carrying the one",
+	"rounding carefully",
+	"Fermi estimating",
+	"back-of-napkin-ing",
+	"rule of thumb-ing",
+	"heuristic applying",
+	"Occam razor-ing",
+	"semantic parsing",
+	"pragmatic inferring",
+	"tone matching",
+	"wordsmithing",
+	"prose polishing",
+	"fact checking",
+	"grounding in data",
+	"inventing nothing",
+	"hallucinating not",
+	"tool calling",
+	"schema validating",
+	"payload constructing",
+	"response parsing",
+	"retry backoff-ing",
+	"cache warming",
+	"prefetching",
+	"lazy loading",
+	"just-in-time compiling",
+	"pipeline filling",
+	"latency minimizing",
+	"handshake completing",
+	"DNS resolving",
+	"edge computing",
+	"cold starting",
+	"load balancing",
+	"rate limiting",
+	"debouncing",
+	"batching requests",
+	"gathering results",
+	"graph walking",
+	"pathfinding",
+	"scheduling fairly",
+	"deadline meeting",
+	"continuous improving",
+	"shipping soon",
+	"scope creeping not",
+	"self documenting",
+	"clean coding",
+	"KISS keeping",
+	"YAGNI respecting",
+];
+
+function ThinkingIndicator() {
+	const [verbIdx, setVerbIdx] = useState(() => Math.floor(Math.random() * THINKING_VERBS.length));
+	useEffect(() => {
+		const id = setInterval(() => {
+			setVerbIdx(
+				(v) =>
+					(v + 1 + Math.floor(Math.random() * (THINKING_VERBS.length - 1))) % THINKING_VERBS.length,
+			);
+		}, 1800);
+		return () => clearInterval(id);
+	}, []);
+	const verb = THINKING_VERBS[verbIdx]!;
+	return (
+		<div
+			className="text-primary flex items-center gap-2 font-mono text-xs tracking-tight"
+			aria-live="polite"
+			role="status"
+		>
+			<span className="inline-block w-[1ch] text-center">
+				<Spinner />
+			</span>
+			<EncryptedText key={verbIdx} text={verb} revealDelayMs={45} flipDelayMs={40} />
+			<Dots />
 		</div>
 	);
 }

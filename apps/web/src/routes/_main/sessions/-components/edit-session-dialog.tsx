@@ -77,6 +77,7 @@ export function EditSessionDialog({
 							// 2. Diff breaks by id.
 							const originalById = new Map(originalBreaks.map((b) => [b.id, b]));
 							const submittedIds = new Set<string>();
+							const promises: Promise<unknown>[] = [];
 
 							for (const br of parsed.breaks) {
 								if (br.id) {
@@ -87,30 +88,35 @@ export function EditSessionDialog({
 										orig.startedAt !== br.startedAt.getTime() ||
 										orig.endedAt !== br.endedAt.getTime();
 									if (changed) {
-										await updateWorkSessionBreak({
+										promises.push(
+											updateWorkSessionBreak({
+												data: {
+													breakId: br.id,
+													startedAt: br.startedAt,
+													endedAt: br.endedAt,
+												},
+											}),
+										);
+									}
+								} else {
+									promises.push(
+										createWorkSessionBreak({
 											data: {
-												breakId: br.id,
+												workSessionId: session.id,
 												startedAt: br.startedAt,
 												endedAt: br.endedAt,
 											},
-										});
-									}
-								} else {
-									await createWorkSessionBreak({
-										data: {
-											workSessionId: session.id,
-											startedAt: br.startedAt,
-											endedAt: br.endedAt,
-										},
-									});
+										}),
+									);
 								}
 							}
 
 							for (const orig of originalBreaks) {
 								if (!submittedIds.has(orig.id)) {
-									await deleteWorkSessionBreak({ data: { breakId: orig.id } });
+									promises.push(deleteWorkSessionBreak({ data: { breakId: orig.id } }));
 								}
 							}
+							await Promise.all(promises);
 
 							toast.success("Session updated");
 							onOpenChange(false);
