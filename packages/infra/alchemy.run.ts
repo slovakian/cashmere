@@ -34,6 +34,7 @@ export const web = await TanStackStart("web", {
 				: app.stage.startsWith("pr-")
 					? Worker.DevUrl
 					: "http://localhost:3000",
+		EXTENSION_ALLOWED_ORIGINS: "chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof",
 		BETTER_AUTH_URL:
 			app.stage === "prod"
 				? prodUrl

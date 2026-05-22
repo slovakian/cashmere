@@ -12,7 +12,12 @@ export function createAuth() {
 		database: prismaAdapter(prisma, {
 			provider: "sqlite",
 		}),
-		trustedOrigins: [env.CORS_ORIGIN],
+		trustedOrigins: [
+			env.CORS_ORIGIN,
+			...env.EXTENSION_ALLOWED_ORIGINS.split(",")
+				.map((s) => s.trim())
+				.filter(Boolean),
+		],
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
 		socialProviders: {
