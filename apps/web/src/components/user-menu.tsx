@@ -25,6 +25,7 @@ import { Skeleton } from "@wageslav3/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
 import { authClient } from "~/features/auth/client";
 import { AUTH_QUERY_KEY, useAuth } from "~/features/auth/query";
+import { notifyExtension } from "~/features/extension-bridge/notify";
 
 function getInitials(name: string) {
 	const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -105,6 +106,7 @@ export default function UserMenu() {
 										fetchOptions: {
 											onSuccess: () => {
 												queryClient.setQueryData([AUTH_QUERY_KEY], null);
+												notifyExtension("logout");
 												void navigate({
 													to: "/",
 												});

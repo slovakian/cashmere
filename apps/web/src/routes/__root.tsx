@@ -3,6 +3,7 @@ import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanst
 
 import { Toaster } from "@wageslav3/ui/components/sonner";
 import { prefetchAuth } from "~/features/auth/query";
+import { useEmitExtensionAuthChange } from "~/features/extension-bridge/notify";
 
 import appCss from "../index.css?url";
 
@@ -39,6 +40,8 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootDocument() {
+	useEmitExtensionAuthChange();
+
 	return (
 		<html lang="en" className="dark">
 			<head>

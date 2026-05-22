@@ -10,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
 import { setActiveJob } from "~/data/job/set-active-job";
+import { notifyExtension } from "~/features/extension-bridge/notify";
 import { useTimerField, useSelectedJob } from "~/features/timer";
 import { formatJobWage } from "~/lib/format-job-wage";
 
@@ -39,6 +40,7 @@ export function JobSelector() {
 		setSelectedJobId(jobId);
 		try {
 			await setActiveJob({ data: { jobId } });
+			notifyExtension("jobChange");
 		} catch {
 			// Selection still applies locally; server sync can retry later.
 		}
