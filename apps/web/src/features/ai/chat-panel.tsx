@@ -1,6 +1,7 @@
 import { ArrowUp01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -16,11 +17,19 @@ import { ScrollArea } from "@wageslav3/ui/components/scroll-area";
 import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
 
 import { mutationToolNames } from "./tools/definitions";
+import { AiUsageMeter } from "./usage-meter";
 
 export function ChatPanel() {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const { messages, sendMessage, isLoading, error, stop, addToolApprovalResponse } = useChat({
 		connection: fetchServerSentEvents("/api/ai/chat"),
+		onFinish: () => {
+			void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
+		},
+		onError: () => {
+			void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
+		},
 	});
 	const [input, setInput] = useState("");
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
@@ -152,6 +161,7 @@ export function ChatPanel() {
 					</InputGroupAddon>
 				</InputGroup>
 			</form>
+			<AiUsageMeter />
 		</div>
 	);
 }
