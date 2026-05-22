@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { browser } from "wxt/browser";
 
+import type { AccountSnapshotJob } from "@wageslav3/schemas";
 import {
 	Card,
 	CardContent,
@@ -29,11 +31,14 @@ import {
 	NativeSelectOption,
 } from "@wageslav3/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@wageslav3/ui/components/toggle-group";
+import { resolveActiveWage } from "~/lib/account";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,
 	POPULAR_CURRENCY_OPTIONS,
 	getCurrencyOption,
 } from "~/lib/currencies";
+import { effectiveHourlyRate } from "~/lib/effective-rate";
+import { manageJobsUrl, signInUrl } from "~/lib/extension-origin";
 import {
 	DEFAULT_HOURLY_RATE,
 	type ThemeMode,
@@ -41,6 +46,14 @@ import {
 	normalizeExtensionSettings,
 } from "~/lib/settings";
 import { applyThemeToDocument } from "~/lib/theme";
+import { useAccountSnapshot } from "~/lib/use-account-snapshot";
+
+function formatRate(job: AccountSnapshotJob): string {
+	const rate = effectiveHourlyRate(job);
+	if (!rate) return "—";
+	const formatted = rate.hourlyRate.toFixed(2);
+	return job.wageType === "SALARY" ? `${formatted}/hr effective` : `${formatted}/hr`;
+}
 
 export default function App() {
 	const [ready, setReady] = useState(false);
@@ -49,6 +62,10 @@ export default function App() {
 	const [wageInput, setWageInput] = useState(String(DEFAULT_HOURLY_RATE));
 	const [currencyCode, setCurrencyCode] = useState("USD");
 	const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+	const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+
+	const snapshot = useAccountSnapshot();
+	const signedIn = snapshot != null;
 
 	useEffect(() => {
 		void extensionSettings.getValue().then((storedSettings) => {
@@ -58,6 +75,7 @@ export default function App() {
 			setWageInput(String(settings.hourlyRate));
 			setCurrencyCode(settings.currencyCode);
 			setThemeMode(settings.themeMode);
+			setSelectedJobId(settings.selectedJobId);
 			setReady(true);
 		});
 	}, []);
@@ -84,6 +102,7 @@ export default function App() {
 			hourlyRate?: number;
 			currencyCode?: string;
 			themeMode?: ThemeMode;
+			selectedJobId?: string | null;
 		}) => {
 			const current = normalizeExtensionSettings(await extensionSettings.getValue());
 			await extensionSettings.setValue(
@@ -92,6 +111,8 @@ export default function App() {
 					hourlyRate: next.hourlyRate ?? current.hourlyRate,
 					currencyCode: next.currencyCode ?? current.currencyCode,
 					themeMode: next.themeMode ?? current.themeMode,
+					selectedJobId:
+						next.selectedJobId !== undefined ? next.selectedJobId : current.selectedJobId,
 				}),
 			);
 		},
@@ -130,7 +151,28 @@ export default function App() {
 		void persist({ themeMode: next });
 	};
 
-	const currency = getCurrencyOption(currencyCode);
+	const onSelectedJobChange = (nextId: string | null) => {
+		setSelectedJobId(nextId);
+		void persist({ selectedJobId: nextId });
+	};
+
+	// Derive UI state
+	const selectedJob =
+		snapshot && selectedJobId ? (snapshot.jobs.find((j) => j.id === selectedJobId) ?? null) : null;
+	const lockedToJob = selectedJob != null;
+	const resolved = resolveActiveWage(
+		{ enabled, hourlyRate, currencyCode, themeMode, selectedJobId, firstSyncCompleted: true },
+		snapshot,
+	);
+	const displayedCurrency = lockedToJob ? selectedJob.currency : currencyCode;
+	const displayedRate = lockedToJob
+		? (() => {
+				const r = effectiveHourlyRate(selectedJob);
+				return r ? r.hourlyRate.toFixed(2) : "";
+			})()
+		: wageInput;
+
+	const currency = getCurrencyOption(displayedCurrency);
 	const currencyInputToken = getCurrencyInputToken(currency);
 
 	const themeOptions: { value: ThemeMode; label: string }[] = [
@@ -149,6 +191,80 @@ export default function App() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
+				{/* Account section */}
+				{!signedIn && (
+					<div className="mb-4 flex flex-col gap-1.5">
+						<button
+							type="button"
+							onClick={() => void browser.tabs.create({ url: signInUrl() })}
+							className="border-border text-foreground hover:bg-accent flex w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors"
+						>
+							Sign in to wageslav3
+						</button>
+						<p className="text-muted-foreground text-center text-xs">
+							Sign in to use your real job&apos;s wage.
+						</p>
+					</div>
+				)}
+
+				{signedIn && snapshot.jobs.length === 0 && (
+					<div className="mb-4 flex flex-col gap-2">
+						<div className="flex items-center justify-between">
+							<p className="text-muted-foreground truncate font-mono text-xs">
+								{snapshot.user.email}
+							</p>
+						</div>
+						<div className="border-border rounded-md border p-3">
+							<p className="text-muted-foreground mb-2 text-xs">
+								Create a job to use your real wage.
+							</p>
+							<button
+								type="button"
+								onClick={() => void browser.tabs.create({ url: manageJobsUrl() })}
+								className="border-border text-foreground hover:bg-accent flex w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors"
+							>
+								Create a job on wageslav3 →
+							</button>
+						</div>
+					</div>
+				)}
+
+				{signedIn && snapshot.jobs.length > 0 && (
+					<div className="mb-4 flex flex-col gap-2">
+						<div className="flex items-center justify-between">
+							<p className="text-muted-foreground truncate font-mono text-xs">
+								{snapshot.user.email}
+							</p>
+						</div>
+						<Field>
+							<FieldLabel htmlFor="job-picker">Active job</FieldLabel>
+							<NativeSelect
+								id="job-picker"
+								value={selectedJobId ?? ""}
+								className="w-full"
+								onChange={(event) => {
+									const val = event.currentTarget.value;
+									onSelectedJobChange(val === "" ? null : val);
+								}}
+							>
+								<NativeSelectOption value="">No job (set wage manually)</NativeSelectOption>
+								{snapshot.jobs.map((job) => (
+									<NativeSelectOption key={job.id} value={job.id}>
+										{job.name} — {formatRate(job)}
+									</NativeSelectOption>
+								))}
+							</NativeSelect>
+						</Field>
+						<button
+							type="button"
+							onClick={() => void browser.tabs.create({ url: manageJobsUrl() })}
+							className="text-muted-foreground hover:text-foreground self-start text-xs transition-colors"
+						>
+							Manage on wageslav3 →
+						</button>
+					</div>
+				)}
+
 				<FieldGroup className="gap-4">
 					<FieldLabel className="block cursor-pointer">
 						<Field
@@ -175,8 +291,13 @@ export default function App() {
 					</FieldLabel>
 
 					<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-3">
-						<Field data-disabled={!ready ? true : undefined}>
+						<Field data-disabled={!ready || lockedToJob ? true : undefined}>
 							<FieldLabel htmlFor="hourly-rate">Hourly wage</FieldLabel>
+							{lockedToJob && resolved.source === "unavailable" && (
+								<div className="border-destructive/30 bg-destructive/10 text-destructive rounded-md border p-2 text-xs">
+									That job is unavailable. Pick another or set your wage manually.
+								</div>
+							)}
 							<InputGroup>
 								<InputGroupInput
 									id="hourly-rate"
@@ -184,8 +305,8 @@ export default function App() {
 									min="0.01"
 									step="0.01"
 									inputMode="decimal"
-									value={wageInput}
-									disabled={!ready}
+									value={displayedRate}
+									disabled={!ready || lockedToJob}
 									onBlur={onWageBlur}
 									onChange={(event) => onWageChange(event.currentTarget.value)}
 								/>
@@ -198,14 +319,15 @@ export default function App() {
 									<InputGroupText className="text-xs">/hr</InputGroupText>
 								</InputGroupAddon>
 							</InputGroup>
+							{lockedToJob && <p className="text-muted-foreground text-xs">Edit on wageslav3.</p>}
 						</Field>
 
-						<Field data-disabled={!ready ? true : undefined}>
+						<Field data-disabled={!ready || lockedToJob ? true : undefined}>
 							<FieldLabel htmlFor="currency-code">Currency</FieldLabel>
 							<NativeSelect
 								id="currency-code"
-								value={currencyCode}
-								disabled={!ready}
+								value={displayedCurrency}
+								disabled={!ready || lockedToJob}
 								className="w-full"
 								onChange={(event) => onCurrencyChange(event.currentTarget.value)}
 							>
