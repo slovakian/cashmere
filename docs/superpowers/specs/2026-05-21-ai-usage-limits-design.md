@@ -76,7 +76,7 @@ Middleware (`createAiUsageMiddleware`):
 
 `getAiUsageSummary` server function returns `{ used, limit, percent, periodKey, resetsAt, status }`.
 
-`AiUsageMeter` in chat panel footer: `12.4k / 100k today`; warn tint at 80%; refresh on `useChat` `onFinish`.
+`AiUsageMeter` in chat panel footer: hidden below 80% usage; at 80%+ shows a subtle amber warning (`approaching daily limit · 82k / 100k`); at 100% shows `daily limit reached · resets midnight utc`. Refresh on `useChat` `onFinish`.
 
 ## Error contract
 

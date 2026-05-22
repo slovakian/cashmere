@@ -21,21 +21,28 @@ export function AiUsageMeter() {
 		staleTime: 30_000,
 	});
 
-	if (!data) return null;
+	if (!data || data.status === "ok") return null;
 
 	const usedLabel = formatTokenCount(data.used);
 	const limitLabel = formatTokenCount(data.limit);
 
-	const className =
-		data.status === "exceeded"
-			? "text-destructive/80"
-			: data.status === "warn"
-				? "text-muted-foreground"
-				: "text-muted-foreground/50";
+	if (data.status === "exceeded") {
+		return (
+			<p
+				className="text-destructive/75 px-4 py-1.5 text-center font-mono text-[10px] tracking-wide"
+				role="status"
+			>
+				daily limit reached · resets midnight utc
+			</p>
+		);
+	}
 
 	return (
-		<p className={`px-4 py-1.5 text-center font-mono text-[10px] tracking-wide ${className}`}>
-			{usedLabel} / {limitLabel} today
+		<p
+			className="text-amber-600/70 dark:text-amber-500/55 px-4 py-1.5 text-center font-mono text-[10px] tracking-wide"
+			role="status"
+		>
+			approaching daily limit · {usedLabel} / {limitLabel}
 		</p>
 	);
 }
