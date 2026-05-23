@@ -49,3 +49,9 @@ coverage
 .cache
 tmp
 temp
+
+# Git worktrees (superpowers isolation)
+.worktrees
+
+# Vite+ (hook payloads; `core.hooksPath` is set by `vp config` via `prepare`)
+.vite-hooks

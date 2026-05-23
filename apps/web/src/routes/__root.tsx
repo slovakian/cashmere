@@ -1,11 +1,9 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { Toaster } from "@wageslav3/ui/components/sonner";
-
-import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
+import { prefetchAuth } from "~/features/auth/query";
+import { useEmitExtensionAuthChange } from "~/features/extension-bridge/notify";
 
 import appCss from "../index.css?url";
 
@@ -14,6 +12,9 @@ export interface RouterAppContext {
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
+	beforeLoad: async ({ context }) => {
+		await prefetchAuth(context.queryClient);
+	},
 	head: () => ({
 		meta: [
 			{
@@ -39,6 +40,8 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootDocument() {
+	useEmitExtensionAuthChange();
+
 	return (
 		<html lang="en" className="dark">
 			<head>
@@ -47,7 +50,8 @@ function RootDocument() {
 			<body>
 				<Outlet />
 				<Toaster richColors />
-				<TanStackDevtools
+				{/* DevTools temporarily disabled */}
+				{/* <TanStackDevtools
 					config={{
 						position: "bottom-right",
 					}}
@@ -58,7 +62,7 @@ function RootDocument() {
 						},
 						TanStackQueryDevtools,
 					]}
-				/>
+				/> */}
 				<Scripts />
 			</body>
 		</html>

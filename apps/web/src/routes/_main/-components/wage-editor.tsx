@@ -11,13 +11,26 @@ import {
 import { Input } from "@wageslav3/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
 import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
-
-import { useTimer } from "./timer-context";
+import { useHomeCountry, useSelectedJob, useTimerField, useUsesManualWage } from "~/features/timer";
+import { formatJobWage } from "~/lib/format-job-wage";
 
 export function WageEditor() {
 	const isMobile = useIsMobile();
 	const [open, setOpen] = useState(false);
-	const { hourlyWage, setHourlyWage, homeCountry } = useTimer();
+	const hourlyWage = useTimerField.hourlyWage();
+	const setHourlyWage = useTimerField.setHourlyWage();
+	const homeCountry = useHomeCountry();
+	const usesManualWage = useUsesManualWage();
+	const selectedJob = useSelectedJob();
+
+	if (!usesManualWage && selectedJob) {
+		return (
+			<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
+				<span>Wage</span>
+				<span className="text-primary">{formatJobWage(selectedJob)}</span>
+			</span>
+		);
+	}
 
 	const trigger = (
 		<button
@@ -25,13 +38,14 @@ export function WageEditor() {
 			className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
 		>
 			<span>Wage</span>
-			<span className="text-foreground/70">{homeCountry.currency}</span>
-			<span className="text-foreground/80 tabular-nums">{hourlyWage || "—"}</span>
+			<span className="text-primary">{homeCountry.currency}</span>
+			<span className="text-primary tabular-nums">{hourlyWage || "—"}</span>
 		</button>
 	);
 
 	const input = (
 		<Input
+			// oxlint-disable-next-line jsx-a11y/no-autofocus -- focus field when wage editor opens
 			autoFocus
 			inputMode="decimal"
 			min="0"

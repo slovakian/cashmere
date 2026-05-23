@@ -6,7 +6,7 @@
 		"dev": "alchemy dev",
 		"deploy": "alchemy deploy",
 		"destroy": "alchemy destroy",
-		"test": "vitest run --root ../.. --project @wageslav3/infra --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wageslav3/infra --passWithNoTests"
 	},
 	"dependencies": {
 		"dotenv": "catalog:",

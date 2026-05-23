@@ -1,6 +1,6 @@
-import { defineProject } from "vitest/config";
+import { defineProject } from "vite-plus/test/config";
 
-import { sharedTest } from "../../vitest.shared";
+import { sharedTest } from "./vitest.shared";
 
 export default defineProject({
 	test: {

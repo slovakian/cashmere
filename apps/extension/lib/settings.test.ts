@@ -1,5 +1,5 @@
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach } from "vite-plus/test";
 
 import {
 	DEFAULT_EXTENSION_SETTINGS,
@@ -52,5 +52,24 @@ describe("extensionSettings", () => {
 		expect(normalizeExtensionSettings({ themeMode: "bogus" as never })).toEqual(
 			DEFAULT_EXTENSION_SETTINGS,
 		);
+	});
+
+	it("preserves selectedJobId and firstSyncCompleted", () => {
+		const out = normalizeExtensionSettings({
+			selectedJobId: "job_123",
+			firstSyncCompleted: true,
+		});
+		expect(out.selectedJobId).toBe("job_123");
+		expect(out.firstSyncCompleted).toBe(true);
+	});
+
+	it("defaults the new fields when absent", () => {
+		const out = normalizeExtensionSettings({});
+		expect(out.selectedJobId).toBeNull();
+		expect(out.firstSyncCompleted).toBe(false);
+	});
+
+	it("treats empty selectedJobId as null", () => {
+		expect(normalizeExtensionSettings({ selectedJobId: "" }).selectedJobId).toBeNull();
 	});
 });

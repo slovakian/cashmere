@@ -1,0 +1,59 @@
+enum WageType {
+  HOURLY
+  SALARY
+}
+
+model Job {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  wageType          WageType
+  hourlyRateMinor   Int?
+  annualSalaryMinor Int?
+  annualHours       Int?
+  currency          String
+  isActive          Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  workSessions      WorkSession[]
+
+  @@index([userId])
+  @@map("job")
+}
+
+model WorkSession {
+  id                      String             @id @default(cuid())
+  userId                  String
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId                   String
+  job                     Job                @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  startedAt               DateTime
+  endedAt                 DateTime?
+  note                    String?
+  wageTypeSnapshot        WageType
+  hourlyRateMinorSnapshot Int
+  currencySnapshot        String
+  homeCountrySnapshot     String?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+  breaks                  WorkSessionBreak[]
+
+  @@index([userId])
+  @@index([jobId])
+  @@index([userId, startedAt])
+  @@map("work_session")
+}
+
+model WorkSessionBreak {
+  id            String      @id @default(cuid())
+  workSessionId String
+  workSession   WorkSession @relation(fields: [workSessionId], references: [id], onDelete: Cascade)
+  startedAt     DateTime
+  endedAt       DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([workSessionId])
+  @@map("work_session_break")
+}

@@ -1,0 +1,56 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { createPrismaClient } from "@wageslav3/db";
+import { protectedMiddleware } from "~/data/middleware/protected";
+import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+
+const updateJobSchema = z.object({
+	jobId: z.string().min(1),
+	name: z.string().trim().min(1).max(100).optional(),
+	hourlyRateMinor: z.number().int().positive().optional(),
+	annualSalaryMinor: z.number().int().positive().optional(),
+	annualHours: z.number().int().positive().optional(),
+	currency: z.string().length(3).optional(),
+});
+
+export const updateJob = createServerFn({ method: "POST" })
+	.inputValidator(updateJobSchema)
+	.middleware([protectedMiddleware])
+	.handler(async ({ data, context }): Promise<TimerSnapshotJob> => {
+		const userId = context.session.user.id;
+		const prisma = createPrismaClient();
+
+		const existing = await prisma.job.findFirst({
+			where: { id: data.jobId, userId },
+		});
+		if (!existing) {
+			throw new Error("Job not found");
+		}
+
+		const updates: Record<string, unknown> = {};
+		if (data.name !== undefined) updates.name = data.name;
+		if (data.currency !== undefined) updates.currency = data.currency;
+		if (existing.wageType === "HOURLY") {
+			if (data.hourlyRateMinor !== undefined) updates.hourlyRateMinor = data.hourlyRateMinor;
+		} else {
+			if (data.annualSalaryMinor !== undefined) updates.annualSalaryMinor = data.annualSalaryMinor;
+			if (data.annualHours !== undefined) updates.annualHours = data.annualHours;
+		}
+
+		const job = await prisma.job.update({
+			where: { id: existing.id },
+			data: updates,
+		});
+
+		return {
+			id: job.id,
+			name: job.name,
+			wageType: job.wageType,
+			hourlyRateMinor: job.hourlyRateMinor,
+			annualSalaryMinor: job.annualSalaryMinor,
+			annualHours: job.annualHours,
+			currency: job.currency,
+			isActive: job.isActive,
+		};
+	});

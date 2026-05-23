@@ -4,8 +4,8 @@
 
 Before substantial work:
 
-- Skill check: run `npx @tanstack/intent@latest list`, or use skills already listed in context.
-- Skill guidance: if one local skill clearly matches the task, run `npx @tanstack/intent@latest load <package>#<skill>` and follow the returned `SKILL.md`.
+- Skill check: run `bunx @tanstack/intent@latest list`, or use skills already listed in context.
+- Skill guidance: if one local skill clearly matches the task, run `bunx @tanstack/intent@latest load <package>#<skill>` and follow the returned `SKILL.md`.
 - Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
@@ -26,7 +26,8 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 - `apps/extension`: Browser extension experience.
 - `packages/ui`: Shared UI components and styles.
 - `packages/auth`: Shared authentication logic.
-- `packages/db`: Shared database schema and access code.
+- `packages/db`: Shared database schema and access code. See `packages/db/AGENTS.md` for the model layout (auth models, work-tracking models: `Job` / `WorkSession` / `WorkSessionBreak`) and money/snapshot conventions.
+- `packages/schemas`: Zod 4 validation schemas mirroring the Prisma models. See `packages/schemas/src/db/AGENTS.md` for the full/Input/Result schema convention.
 
 ## Product principles
 
@@ -89,11 +90,12 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 
 ## Common commands
 
-- Install deps: `bun install`
+- Install deps: `vp install` (or `bun install`, which runs `vp config` via `prepare`)
 - Run web app: `bun run dev` (same as `bun run dev:web`)
 - Run extension dev: `bun run dev:extension` or `cd apps/extension && bun run dev`
 - Run infra dev: `bun run dev:infra`
 - Typecheck: `bun run check-types`
-- Lint/format fix: `bun run check` (Oxfmt + Oxlint `--fix`). Use `bun run fmt:check` and `bun run lint` for check-only CI-style runs.
+- Lint/format/type hygiene: `vp check` (use `vp check --fix` to apply safe fixes). Scripts `bun run fmt`, `bun run lint`, and `bun run check` delegate to `vp fmt`, `vp lint`, and `vp check` respectively.
+- Full monorepo build (web + extension, etc.): `bun run build` / `vp run build` (Turbo). To build only the web app from the repo root with correct cwd, use `vp run web#build` (no separate package script required).
 - Create migration: `bun run db:migrate`
 - Generate Prisma client: `bun run db:generate`

@@ -1,120 +1,176 @@
 import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { useCallback, useMemo, useRef } from "react";
 
 import {
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
 	SidebarGroup,
+	SidebarHeader,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarProvider,
 } from "@wageslav3/ui/components/sidebar";
-import { Page, PageHeaderOutlet, PageHeaderProvider } from "~/components/page";
 import UserMenu from "~/components/user-menu";
+import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
+import { ChatPanel } from "~/features/ai";
+import { useAuth } from "~/features/auth/query";
+import {
+	TimerStoreProvider,
+	createServerPersistence,
+	noopPersistence,
+	type TimerStoreApi,
+} from "~/features/timer";
 import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
 
-import { RightSidebarContent } from "./-components/right-sidebar-content";
-import { TimerProvider } from "./-components/timer-context";
+import { ExtensionNavItem } from "./-components/extension-nav-item";
+import { GlitchSymbol } from "./-components/glitch-symbol";
 
-const links = [
-	{ to: "/", label: "Home" },
-	{ to: "/extension", label: "Extension" },
+const baseLinks = [{ to: "/", label: "Home", match: "/" }] as const;
+
+const signedInLinks = [
+	{ to: "/jobs", label: "Jobs", match: "/jobs" },
+	{ to: "/sessions", label: "Sessions", match: "/sessions" },
+	{ to: "/settings/account", label: "Settings", match: "/settings" },
 ] as const;
 
+type NavLink = { to: string; label: string; match: string };
+
 export const Route = createFileRoute("/_main")({
+	loader: () => getTimerSnapshot(),
 	component: MainLayout,
 });
 
 function MainLayout() {
+	const snapshot = Route.useLoaderData();
+	const storeRef = useRef<TimerStoreApi | null>(null);
+
+	const handleStoreReady = useCallback((store: TimerStoreApi) => {
+		storeRef.current = store;
+	}, []);
+
+	const persistence = useMemo(
+		() =>
+			snapshot.signedIn
+				? createServerPersistence(() => storeRef.current?.getState().selectedJobId ?? null)
+				: noopPersistence,
+		[snapshot.signedIn],
+	);
+
 	return (
-		<TimerProvider>
-			<PageHeaderProvider>
-				<SidebarProvider>
-					<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
-						<div className="relative grid flex-1 grid-cols-[16rem_1fr_20rem] grid-rows-[3.5rem_1fr] overflow-hidden">
-							{/* Vertical separator lines spanning the full grid height */}
-							<div
-								aria-hidden
-								className="bg-border pointer-events-none absolute inset-y-0 left-[16rem] z-10 w-px"
-							/>
-							<div
-								aria-hidden
-								className="bg-border pointer-events-none absolute inset-y-0 right-[20rem] z-10 w-px"
-							/>
+		<TimerStoreProvider
+			initialState={snapshot}
+			persistence={persistence}
+			onStoreReady={handleStoreReady}
+		>
+			<SidebarProvider>
+				<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
+					<div className="relative grid flex-1 grid-cols-[16rem_1fr_20rem] overflow-hidden">
+						{/* Vertical separator lines spanning the full grid height */}
+						<div
+							aria-hidden
+							className="bg-border pointer-events-none absolute inset-y-0 left-[16rem] z-10 w-px"
+						/>
+						<div
+							aria-hidden
+							className="bg-border pointer-events-none absolute inset-y-0 right-[20rem] z-10 w-px"
+						/>
 
-							{/* Top row */}
-							<div className="border-border flex flex-col justify-center border-b px-4">
-								<WageSlav3Wordmark className="text-base" />
-								<p className="text-muted-foreground font-mono text-xs">money == time</p>
-							</div>
-							<div className="border-border flex min-w-0 border-b">
-								<PageHeaderOutlet
-									fallback={
-										<Page.HeaderItem>
-											<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
-												Earnings Clock
-											</p>
-										</Page.HeaderItem>
-									}
-								/>
-							</div>
-							<div className="border-border flex items-center border-b px-4">
-								<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
-									Conversions
-								</p>
-							</div>
-
-							{/* Bottom row */}
-							<div className="flex flex-col overflow-y-auto">
-								<LeftSidebarContent />
-							</div>
-
-							<div className="relative flex flex-col overflow-y-auto">
-								<div className="flex min-h-full flex-col">
-									<Outlet />
-								</div>
-								<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
-							</div>
-
-							<div className="flex flex-col overflow-y-auto px-4 pt-4">
-								<RightSidebarContent />
-							</div>
+						{/* Left column */}
+						<div className="flex flex-col overflow-y-auto">
+							<LeftSidebarContent />
 						</div>
+
+						{/* Center column */}
+						<div className="relative flex flex-col overflow-y-auto">
+							<div className="flex min-h-full flex-col">
+								<Outlet />
+							</div>
+							<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
+						</div>
+
+						{/* Right column */}
+						<RightSidebarContent />
 					</div>
-				</SidebarProvider>
-			</PageHeaderProvider>
-		</TimerProvider>
+				</div>
+			</SidebarProvider>
+		</TimerStoreProvider>
+	);
+}
+
+function RightSidebarContent() {
+	const { data: session } = useAuth();
+	return (
+		<div className="flex min-h-0 flex-col overflow-hidden">
+			<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
+				Insights
+			</div>
+			{session ? (
+				<ChatPanel />
+			) : (
+				<div className="text-muted-foreground p-4 font-mono text-xs">
+					Sign in to chat with the WageSlav3 assistant.
+				</div>
+			)}
+		</div>
 	);
 }
 
 function LeftSidebarContent() {
 	const { location } = useRouterState();
+	const { data: session } = useAuth();
+
+	const links: readonly NavLink[] = session ? [...baseLinks, ...signedInLinks] : baseLinks;
 
 	return (
 		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
-			<SidebarContent className="px-2 py-3">
+			<SidebarHeader className="p-0">
+				<div className="border-border flex h-14 shrink-0 flex-col justify-center border-b px-2">
+					<WageSlav3Wordmark className="text-base" />
+					<p className="text-muted-foreground font-mono text-xs">money == time</p>
+				</div>
+			</SidebarHeader>
+			<SidebarContent className="flex flex-1 flex-col px-2 py-3">
 				<SidebarGroup className="p-0">
 					<SidebarMenu>
-						{links.map(({ to, label }) => {
-							const isActive = location.pathname === to;
+						{links.map(({ to, label, match }) => {
+							const isActive =
+								match === "/"
+									? location.pathname === "/"
+									: location.pathname === match || location.pathname.startsWith(`${match}/`);
 							return (
 								<SidebarMenuItem key={to}>
-								<SidebarMenuButton
-									isActive={isActive}
-									render={
-										<Link to={to}>
-											<span className="font-mono">{label}</span>
-										</Link>
-									}
-								/>
-							</SidebarMenuItem>
+									<SidebarMenuButton
+										isActive={isActive}
+										render={
+											<Link to={to} className="group">
+												<span
+													aria-hidden
+													className="inline-flex w-3 justify-center font-mono leading-none"
+												>
+													{isActive ? (
+														<GlitchSymbol className="text-primary" />
+													) : (
+														<span className="opacity-0 transition-opacity group-hover:opacity-100">
+															→
+														</span>
+													)}
+												</span>
+												<span className="font-mono">{label}</span>
+											</Link>
+										}
+									/>
+								</SidebarMenuItem>
 							);
-					})}
+						})}
 					</SidebarMenu>
 				</SidebarGroup>
+				<div className="mt-auto pt-3">
+					<ExtensionNavItem />
+				</div>
 			</SidebarContent>
-			<SidebarFooter className="p-3">
+			<SidebarFooter className="border-border border-t p-3">
 				<UserMenu />
 			</SidebarFooter>
 		</Sidebar>

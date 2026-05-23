@@ -1,0 +1,80 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { createPrismaClient } from "@wageslav3/db";
+import { protectedMiddleware } from "~/data/middleware/protected";
+import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+
+const createJobSchema = z.discriminatedUnion("wageType", [
+	z.object({
+		name: z.string().trim().min(1).max(100),
+		wageType: z.literal("HOURLY"),
+		hourlyRateMinor: z.number().int().positive(),
+		currency: z.string().length(3),
+		setActive: z.boolean().optional(),
+	}),
+	z.object({
+		name: z.string().trim().min(1).max(100),
+		wageType: z.literal("SALARY"),
+		annualSalaryMinor: z.number().int().positive(),
+		annualHours: z.number().int().positive(),
+		currency: z.string().length(3),
+		setActive: z.boolean().optional(),
+	}),
+]);
+
+export type CreateJobInput = z.infer<typeof createJobSchema>;
+
+export const createJob = createServerFn({ method: "POST" })
+	.inputValidator(createJobSchema)
+	.middleware([protectedMiddleware])
+	.handler(async ({ data, context }): Promise<TimerSnapshotJob> => {
+		const userId = context.session.user.id;
+		const prisma = createPrismaClient();
+
+		const existingCount = await prisma.job.count({ where: { userId } });
+		const shouldActivate = data.setActive ?? existingCount === 0;
+
+		const createPayload = {
+			userId,
+			name: data.name,
+			wageType: data.wageType,
+			currency: data.currency,
+			isActive: shouldActivate,
+			...(data.wageType === "HOURLY"
+				? {
+						hourlyRateMinor: data.hourlyRateMinor,
+						annualSalaryMinor: null,
+						annualHours: null,
+					}
+				: {
+						hourlyRateMinor: null,
+						annualSalaryMinor: data.annualSalaryMinor,
+						annualHours: data.annualHours,
+					}),
+		} as const;
+
+		// D1: interactive `$transaction(fn)` is unsupported — use batch form only.
+		const job = shouldActivate
+			? (
+					await prisma.$transaction([
+						prisma.job.updateMany({
+							where: { userId, isActive: true },
+							data: { isActive: false },
+						}),
+						prisma.job.create({ data: createPayload }),
+					])
+				)[1]
+			: await prisma.job.create({ data: createPayload });
+
+		return {
+			id: job.id,
+			name: job.name,
+			wageType: job.wageType,
+			hourlyRateMinor: job.hourlyRateMinor,
+			annualSalaryMinor: job.annualSalaryMinor,
+			annualHours: job.annualHours,
+			currency: job.currency,
+			isActive: job.isActive,
+		};
+	});

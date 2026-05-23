@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { convertPpp } from "./convert";
 import { COUNTRIES } from "./data";
@@ -42,7 +42,7 @@ describe("country dataset", () => {
 	});
 
 	it("rejects non-positive pppFactor", () => {
-		expect(() => countrySchema.parse({ ...US, pppFactor: 0 })).toThrow();
-		expect(() => countrySchema.parse({ ...US, pppFactor: -1 })).toThrow();
+		expect(() => countrySchema.parse({ ...US, pppFactor: 0 })).toThrow(expect.any(Error));
+		expect(() => countrySchema.parse({ ...US, pppFactor: -1 })).toThrow(expect.any(Error));
 	});
 });

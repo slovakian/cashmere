@@ -14,7 +14,7 @@
 		"db:generate": "prisma generate",
 		"db:migrate": "prisma migrate dev",
 		"postinstall": "prisma generate",
-		"test": "vitest run --root ../.. --project @wageslav3/db --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wageslav3/db --passWithNoTests"
 	},
 	"dependencies": {
 		"@prisma/adapter-d1": "^7.7.0",

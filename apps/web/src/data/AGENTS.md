@@ -47,7 +47,7 @@ import { protectedMiddleware } from "~/data/middleware/protected";
 import { z } from "zod";
 
 export const createShift = createServerFn({ method: "POST" })
-	.validator(z.object({ name: z.string().min(1), hourlyRate: z.number().positive() }))
+	.inputValidator(z.object({ name: z.string().min(1), hourlyRate: z.number().positive() }))
 	.middleware([protectedMiddleware])
 	.handler(async ({ data, context }) => {
 		// data is fully typed and validated
@@ -104,6 +104,6 @@ Middleware can be chained: `.middleware([protectedMiddleware, myMiddleware])`. O
 
 1. **One exported server function per file.** Name the export the same as the file (camelCased).
 2. **Always use `protectedMiddleware` for user-scoped data.** Only omit it for genuinely public endpoints.
-3. **Use `.validator()` with Zod** for any function that accepts input. Never trust raw client data.
+3. **Use `.inputValidator()` with Zod** for any function that accepts input. Never trust raw client data.
 4. **Never import route-level code** (components, hooks, routers) from data layer files.
 5. **Never access `request.headers` directly** for auth — use the middleware-provided `context.session` instead.

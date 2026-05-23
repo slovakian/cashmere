@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { LIFE_COST_ANNOTATION_CLASS, annotatePage, cleanupLifeCostAnnotations } from "./annotate";
 import { WAGE_PER_HOUR } from "./wage";

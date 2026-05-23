@@ -1,8 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
-import { defineProject } from "vitest/config";
+import { defineProject } from "vite-plus/test/config";
 
-import { sharedTest } from "../../vitest.shared";
+import { sharedTest } from "@wageslav3/config/vitest.shared";
 
 export default defineProject({
 	plugins: [tailwindcss(), viteReact()],

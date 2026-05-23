@@ -1,16 +1,21 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 
-import { authClient } from "./client";
+import { getSession } from "~/data/auth/get-session";
 
 export const AUTH_QUERY_KEY = "auth";
 
+const AUTH_STALE_TIME_MS = 60_000;
+
 export const authQueryOptions = queryOptions({
 	queryKey: [AUTH_QUERY_KEY],
-	queryFn: async () => {
-		const { data } = await authClient.getSession();
-		return data;
-	},
+	queryFn: () => getSession(),
+	staleTime: AUTH_STALE_TIME_MS,
 });
+
+export function prefetchAuth(queryClient: QueryClient) {
+	return queryClient.ensureQueryData(authQueryOptions);
+}
 
 export function useAuth() {
 	return useQuery(authQueryOptions);

@@ -7,7 +7,7 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"test": "vitest run --root ../.. --project @wageslav3/ppp --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wageslav3/ppp --passWithNoTests"
 	},
 	"dependencies": {
 		"zod": "catalog:"
