@@ -58,10 +58,13 @@ export function SessionListItem({
 			>
 				<ItemContent className="min-w-0 flex-1 shrink flex-col gap-1">
 					<div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-mono">
-						<span className="text-foreground text-sm leading-snug">
+						<span className="text-foreground text-sm leading-snug" suppressHydrationWarning>
 							{formatSessionDate(startedAt)}
 						</span>
-						<span className="text-muted-foreground text-xs leading-snug tabular-nums">
+						<span
+							className="text-muted-foreground text-xs leading-snug tabular-nums"
+							suppressHydrationWarning
+						>
 							{formatSessionTime(startedAt)} → {formatSessionTime(endedAt)}
 						</span>
 					</div>
@@ -83,7 +86,10 @@ export function SessionListItem({
 					) : null}
 				</ItemContent>
 				<ItemContent className="flex-none shrink-0 justify-center self-center px-3 text-end">
-					<span className="text-chart-2 font-mono text-lg leading-snug font-semibold tracking-tight tabular-nums">
+					<span
+						className="text-chart-2 font-mono text-lg leading-snug font-semibold tracking-tight tabular-nums"
+						suppressHydrationWarning
+					>
 						{formatEarnings(billableMs, session.hourlyRateMinorSnapshot, session.currencySnapshot)}
 					</span>
 				</ItemContent>
