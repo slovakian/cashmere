@@ -1,18 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 
 import { createPrismaClient } from "@wageslav3/db";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
-const updateJobSchema = z.object({
-	jobId: z.string().min(1),
-	name: z.string().trim().min(1).max(100).optional(),
-	hourlyRateMinor: z.number().int().positive().optional(),
-	annualSalaryMinor: z.number().int().positive().optional(),
-	annualHours: z.number().int().positive().optional(),
-	currency: z.string().length(3).optional(),
-});
+import { updateJobSchema } from "./update-job-schema";
 
 export const updateJob = createServerFn({ method: "POST" })
 	.inputValidator(updateJobSchema)
@@ -37,6 +29,9 @@ export const updateJob = createServerFn({ method: "POST" })
 			if (data.annualSalaryMinor !== undefined) updates.annualSalaryMinor = data.annualSalaryMinor;
 			if (data.annualHours !== undefined) updates.annualHours = data.annualHours;
 		}
+		if (data.notes !== undefined) {
+			updates.notes = data.notes.length > 0 ? data.notes : null;
+		}
 
 		const job = await prisma.job.update({
 			where: { id: existing.id },
@@ -52,5 +47,6 @@ export const updateJob = createServerFn({ method: "POST" })
 			annualHours: job.annualHours,
 			currency: job.currency,
 			isActive: job.isActive,
+			notes: job.notes,
 		};
 	});

@@ -12,6 +12,7 @@ export type TimerSnapshotJob = {
 	annualHours: number | null;
 	currency: string;
 	isActive: boolean;
+	notes: string | null;
 };
 
 export type TimerSnapshotBreak = {
@@ -75,6 +76,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			annualHours: job.annualHours,
 			currency: job.currency,
 			isActive: job.isActive,
+			notes: job.notes,
 		}));
 
 		const activeJob = mappedJobs.find((job) => job.isActive) ?? null;

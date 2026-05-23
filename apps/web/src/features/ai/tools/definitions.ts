@@ -10,7 +10,23 @@ const jobShape = z.object({
 	annualHours: z.number().int().nullable(),
 	currency: z.string(),
 	isActive: z.boolean(),
+	notes: z
+		.string()
+		.nullable()
+		.meta({
+			description:
+				"Freeform AI-authored rationale for annualHours and related wage assumptions. Read this before revising annualHours so prior assumptions are preserved.",
+		}),
 });
+
+const notesField = z
+	.string()
+	.max(2000)
+	.optional()
+	.meta({
+		description:
+			"AI-authored rationale for annualHours, ~200-400 chars. Must reference the inputs and the user's lunch framing. Only writable in the same call that sets annualHours.",
+	});
 
 const sessionShape = z.object({
 	id: z.string(),
@@ -38,7 +54,7 @@ export const listJobsDef = toolDefinition({
 export const createJobDef = toolDefinition({
 	name: "create_job",
 	description:
-		"Create a new job. For HOURLY pass hourlyRateMinor (cents). For SALARY pass annualSalaryMinor (cents) and annualHours. Set setActive=true to make it the active job; otherwise the first job is auto-activated.",
+		"Create a new job. For HOURLY pass hourlyRateMinor (cents). For SALARY pass annualSalaryMinor (cents) and annualHours, and pair annualHours with a notes string summarizing how you arrived at it (inputs + the user's lunch framing). Set setActive=true to make it the active job; otherwise the first job is auto-activated.",
 	inputSchema: z.object({
 		name: z.string().min(1).max(100),
 		wageType: z.enum(["HOURLY", "SALARY"]),
@@ -47,6 +63,7 @@ export const createJobDef = toolDefinition({
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),
 		setActive: z.boolean().optional(),
+		notes: notesField,
 	}),
 	outputSchema: z.object({ job: jobShape }),
 });
@@ -54,7 +71,7 @@ export const createJobDef = toolDefinition({
 export const updateJobDef = toolDefinition({
 	name: "update_job",
 	description:
-		"Update a job. Only the fields valid for the job's wageType are applied. To switch wageType, create a new job instead.",
+		"Update a job. Only the fields valid for the job's wageType are applied. To switch wageType, create a new job instead. notes may only be passed together with annualHours — to revise the rationale, recompute annualHours and pass both fields. Calls that pass notes without annualHours are rejected.",
 	inputSchema: z.object({
 		jobId: z.string().min(1),
 		name: z.string().min(1).max(100).optional(),
@@ -62,6 +79,7 @@ export const updateJobDef = toolDefinition({
 		hourlyRateMinor: z.number().int().positive().optional(),
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),
+		notes: notesField,
 	}),
 	outputSchema: z.object({ job: jobShape }),
 });
