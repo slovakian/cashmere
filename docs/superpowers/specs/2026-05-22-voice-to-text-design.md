@@ -56,13 +56,13 @@ The OpenRouter API key never leaves the Worker. Same rule as `apps/web/src/lib/a
 
 **Errors** (toast + return to idle):
 
-| Case | Toast |
-|---|---|
-| Permission denied | "Microphone access denied." |
-| No mic device | "No microphone found." |
-| 429 limit reached | Existing `AI_USAGE_LIMIT` handler (usage meter refresh + toast). |
-| OpenRouter failure | "Couldn't transcribe — try again." |
-| Empty result (silent audio) | "No speech detected." |
+| Case                        | Toast                                                            |
+| --------------------------- | ---------------------------------------------------------------- |
+| Permission denied           | "Microphone access denied."                                      |
+| No mic device               | "No microphone found."                                           |
+| 429 limit reached           | Existing `AI_USAGE_LIMIT` handler (usage meter refresh + toast). |
+| OpenRouter failure          | "Couldn't transcribe — try again."                               |
+| Empty result (silent audio) | "No speech detected."                                            |
 
 ## Wallet protection — model pricing
 
@@ -73,10 +73,10 @@ Different models cost different amounts. The current usage system tracks raw tok
 ```ts
 // apps/web/src/lib/ai/usage/model-pricing.ts
 export const MODEL_WEIGHTS = {
-  "mistralai/mistral-nemo": 1.0,                  // baseline chat
-  "qwen/qwen3-asr-flash-2026-02-10": 2.0,         // ASR — conservative
+	"mistralai/mistral-nemo": 1.0, // baseline chat
+	"qwen/qwen3-asr-flash-2026-02-10": 2.0, // ASR — conservative
 } as const;
-export const DEFAULT_WEIGHT = 2.0;                // unknown → assume expensive
+export const DEFAULT_WEIGHT = 2.0; // unknown → assume expensive
 ```
 
 **Why weights, not USD-cents:**
@@ -97,25 +97,25 @@ export const DEFAULT_WEIGHT = 2.0;                // unknown → assume expensiv
 
 ### New
 
-| Path | Purpose |
-|---|---|
+| Path                                                   | Purpose                                                                                                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web/src/features/ai/voice/use-voice-recorder.ts` | Hook: `MediaRecorder` lifecycle (`idle \| requesting \| recording \| stopping \| uploading \| error`), 60s hard cap, exposes `MediaStream` for the analyser. |
-| `apps/web/src/features/ai/voice/live-waveform.tsx` | Canvas + AnalyserNode visualizer. Adapted from the shadcn snippet; static mode only; mono/`text-primary` colors; receives `MediaStream` as a prop. |
-| `apps/web/src/features/ai/voice/voice-input-row.tsx` | The recording-state UI (timer, waveform, cancel, stop). |
-| `apps/web/src/features/ai/voice/transcribe.ts` | Client wrapper: `transcribeAudio(blob, signal): Promise<string>`. |
-| `apps/web/src/routes/api/ai/transcribe.ts` | `POST /api/ai/transcribe`. Session check → usage check → forward to OpenRouter → record usage → `{ text }`. |
-| `apps/web/src/lib/ai/transcribe.ts` | Server helper: `transcribeWithOpenRouter(blob, model) → { text, usage }`. |
-| `apps/web/src/lib/ai/usage/model-pricing.ts` | `MODEL_WEIGHTS`, `DEFAULT_WEIGHT`, `weightFor(model)`. |
+| `apps/web/src/features/ai/voice/live-waveform.tsx`     | Canvas + AnalyserNode visualizer. Adapted from the shadcn snippet; static mode only; mono/`text-primary` colors; receives `MediaStream` as a prop.           |
+| `apps/web/src/features/ai/voice/voice-input-row.tsx`   | The recording-state UI (timer, waveform, cancel, stop).                                                                                                      |
+| `apps/web/src/features/ai/voice/transcribe.ts`         | Client wrapper: `transcribeAudio(blob, signal): Promise<string>`.                                                                                            |
+| `apps/web/src/routes/api/ai/transcribe.ts`             | `POST /api/ai/transcribe`. Session check → usage check → forward to OpenRouter → record usage → `{ text }`.                                                  |
+| `apps/web/src/lib/ai/transcribe.ts`                    | Server helper: `transcribeWithOpenRouter(blob, model) → { text, usage }`.                                                                                    |
+| `apps/web/src/lib/ai/usage/model-pricing.ts`           | `MODEL_WEIGHTS`, `DEFAULT_WEIGHT`, `weightFor(model)`.                                                                                                       |
 
 ### Modified
 
-| Path | Change |
-|---|---|
-| `apps/web/src/features/ai/chat-panel.tsx` | Add mic button to `InputGroupAddon`; conditionally render `VoiceInputRow` in place of textarea when recording; merge transcript into `input` state. |
-| `apps/web/src/routes/_main/route.tsx` | Sidebar `20rem → 24rem` in grid template + matching divider offset. |
-| `apps/web/src/lib/ai/usage/record-usage.ts` | Multiply `usage.*` by `weightFor(model)` before incrementing `AiChatUsageDaily`. Keep raw values on `AiChatUsageEvent`. |
-| `apps/web/src/lib/ai/constants.ts` | Add `OPENROUTER_TRANSCRIBE_MODEL`. |
-| `apps/web/src/lib/ai/AGENTS.md` | New "Pricing model" + "Swapping models" + "Transcription" sections. |
+| Path                                        | Change                                                                                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src/features/ai/chat-panel.tsx`   | Add mic button to `InputGroupAddon`; conditionally render `VoiceInputRow` in place of textarea when recording; merge transcript into `input` state. |
+| `apps/web/src/routes/_main/route.tsx`       | Sidebar `20rem → 24rem` in grid template + matching divider offset.                                                                                 |
+| `apps/web/src/lib/ai/usage/record-usage.ts` | Multiply `usage.*` by `weightFor(model)` before incrementing `AiChatUsageDaily`. Keep raw values on `AiChatUsageEvent`.                             |
+| `apps/web/src/lib/ai/constants.ts`          | Add `OPENROUTER_TRANSCRIBE_MODEL`.                                                                                                                  |
+| `apps/web/src/lib/ai/AGENTS.md`             | New "Pricing model" + "Swapping models" + "Transcription" sections.                                                                                 |
 
 ## API contract
 
