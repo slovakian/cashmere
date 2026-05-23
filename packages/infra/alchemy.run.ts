@@ -26,6 +26,8 @@ const db = await D1Database("database", {
 
 export const web = await TanStackStart("web", {
 	cwd: "../../apps/web",
+	build: "bun run build",
+	dev: "bun run dev",
 	bindings: {
 		DB: db,
 		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
