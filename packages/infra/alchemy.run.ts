@@ -16,12 +16,15 @@ const PROD_CHROME_EXTENSION_ORIGIN = "chrome-extension://anhkcmapjhiiofpcgglfljp
 
 const app = await alchemy("wageslav3", {
 	stateStore: (scope) =>
-		scope.stage === "prod" ? new CloudflareStateStore(scope) : new FileSystemStateStore(scope),
+		scope.stage === "prod" || scope.stage.startsWith("pr-")
+			? new CloudflareStateStore(scope)
+			: new FileSystemStateStore(scope),
 	password: process.env.ALCHEMY_PASSWORD!,
 });
 
 const db = await D1Database("database", {
 	migrationsDir: "../../packages/db/prisma/migrations",
+	adopt: true,
 });
 
 export const web = await TanStackStart("web", {
