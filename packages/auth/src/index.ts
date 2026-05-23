@@ -14,7 +14,8 @@ export function createAuth() {
 		}),
 		trustedOrigins: [
 			env.CORS_ORIGIN,
-			...env.EXTENSION_ALLOWED_ORIGINS.split(",")
+			...(env.EXTENSION_ALLOWED_ORIGINS ?? "")
+				.split(",")
 				.map((s) => s.trim())
 				.filter(Boolean),
 		],

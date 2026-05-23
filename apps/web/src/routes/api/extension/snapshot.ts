@@ -13,7 +13,8 @@ function corsHeaders(request: Request): Headers {
 		vary: "origin",
 	});
 	const origin = request.headers.get("origin");
-	const allowed = env.EXTENSION_ALLOWED_ORIGINS.split(",")
+	const allowed = (env.EXTENSION_ALLOWED_ORIGINS ?? "")
+		.split(",")
 		.map((s: string) => s.trim())
 		.filter(Boolean);
 	if (origin && allowed.includes(origin)) {

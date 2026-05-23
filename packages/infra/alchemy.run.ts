@@ -9,6 +9,10 @@ config({ path: "../../apps/web/.env" });
 
 const prodDomain = "wageslav3.procka.org";
 const prodUrl = `https://${prodDomain}`;
+/** Published Chrome Web Store extension — stable in prod. */
+// Ex: with Firefox extension id:
+//  EXTENSION_ALLOWED_ORIGINS=chrome-extension://abc...,moz-extension://uuid...
+const PROD_CHROME_EXTENSION_ORIGIN = "chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof";
 
 const app = await alchemy("wageslav3", {
 	stateStore: (scope) =>
@@ -34,7 +38,10 @@ export const web = await TanStackStart("web", {
 				: app.stage.startsWith("pr-")
 					? Worker.DevUrl
 					: "http://localhost:3000",
-		EXTENSION_ALLOWED_ORIGINS: "chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof",
+		EXTENSION_ALLOWED_ORIGINS:
+			app.stage === "prod"
+				? PROD_CHROME_EXTENSION_ORIGIN
+				: (process.env.EXTENSION_ALLOWED_ORIGINS ?? ""),
 		BETTER_AUTH_URL:
 			app.stage === "prod"
 				? prodUrl
