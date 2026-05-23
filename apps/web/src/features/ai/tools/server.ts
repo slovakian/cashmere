@@ -28,6 +28,11 @@ const createJobTool = createJobDef.server(async (input) => {
 		if (!input.hourlyRateMinor) {
 			throw new Error("hourlyRateMinor is required for HOURLY jobs");
 		}
+		if (input.notes !== undefined) {
+			throw new Error(
+				"notes is only valid on SALARY jobs (it documents the annualHours rationale). Omit notes for HOURLY.",
+			);
+		}
 		const job = await createJob({
 			data: {
 				name: input.name,
@@ -50,12 +55,18 @@ const createJobTool = createJobDef.server(async (input) => {
 			annualSalaryMinor: input.annualSalaryMinor,
 			annualHours: input.annualHours,
 			setActive: input.setActive,
+			notes: input.notes,
 		},
 	});
 	return { job };
 });
 
 const updateJobTool = updateJobDef.server(async (input) => {
+	if (input.notes !== undefined && input.annualHours === undefined) {
+		throw new Error(
+			"notes may only be written together with annualHours. Recompute annualHours and pass both fields, or omit notes.",
+		);
+	}
 	const job = await updateJob({ data: input });
 	return { job };
 });

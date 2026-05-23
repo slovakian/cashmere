@@ -12,6 +12,7 @@ const createJobSchema = z.discriminatedUnion("wageType", [
 		hourlyRateMinor: z.number().int().positive(),
 		currency: z.string().length(3),
 		setActive: z.boolean().optional(),
+		notes: z.string().trim().max(2000).optional(),
 	}),
 	z.object({
 		name: z.string().trim().min(1).max(100),
@@ -20,6 +21,7 @@ const createJobSchema = z.discriminatedUnion("wageType", [
 		annualHours: z.number().int().positive(),
 		currency: z.string().length(3),
 		setActive: z.boolean().optional(),
+		notes: z.string().trim().max(2000).optional(),
 	}),
 ]);
 
@@ -41,6 +43,7 @@ export const createJob = createServerFn({ method: "POST" })
 			wageType: data.wageType,
 			currency: data.currency,
 			isActive: shouldActivate,
+			notes: data.notes && data.notes.length > 0 ? data.notes : null,
 			...(data.wageType === "HOURLY"
 				? {
 						hourlyRateMinor: data.hourlyRateMinor,
@@ -76,5 +79,6 @@ export const createJob = createServerFn({ method: "POST" })
 			annualHours: job.annualHours,
 			currency: job.currency,
 			isActive: job.isActive,
+			notes: job.notes,
 		};
 	});

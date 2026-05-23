@@ -24,5 +24,6 @@ export const getJobs = createServerFn({ method: "GET" })
 			annualHours: job.annualHours,
 			currency: job.currency,
 			isActive: job.isActive,
+			notes: job.notes,
 		}));
 	});

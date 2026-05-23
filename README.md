@@ -1,123 +1,95 @@
-# wageslav3
+# WageSlav3
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Start, Self, and more.
+Monorepo for the WageSlav3 product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
 
-## Features
+## Stack (high level)
 
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Start** - SSR framework with TanStack Router
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Prisma** - TypeScript-first ORM
-- **SQLite/Turso** - Database engine
-- **Authentication** - Better-Auth
-- **Oxlint** and **Oxfmt** - Linting and formatting
-- **Turborepo** - Optimized monorepo build system
+- **Runtime & tooling**: [Bun](https://bun.sh/), [Turborepo](https://turbo.build/repo), Oxlint/Oxfmt and dev/build CLI via **vite-plus** (`vp`)
+- **Web app** (`apps/web`): React 19, [TanStack Start](https://tanstack.com/start) + Router, Vite-class dev/build via vite-plus
+- **Extension** (`apps/extension`): [WXT](https://wxt.dev/)
+- **API / hosting**: Cloudflare Workers, D1 (SQLite), [Alchemy](https://alchemy.run/) for infra as code
+- **Data**: Prisma (`packages/db`), Zod schemas (`packages/schemas`)
+- **Auth**: [Better Auth](https://better-auth.com/) (`packages/auth`)
 
-## Getting Started
+## Prerequisites
 
-First, install the dependencies:
+- **Bun** (see root `packageManager` in `package.json` for the pinned version).
+- **`apps/web` env**: Copy `apps/web/.env.example` → `apps/web/.env` and fill in values for local OAuth, auth secret, DB URL as needed for your setup.
+- **Deploy / preview (optional)**: For `bun run deploy` / `bun run destroy` from your machine you also need `packages/infra/.env` (see `packages/infra/.env.example`). CI uses repository secrets instead.
+
+## Getting started
 
 ```bash
 bun install
-```
-
-## Database Setup
-
-This project uses SQLite with Prisma.
-
-1. Start the local SQLite database (optional):
-   D1 local development and migrations are handled automatically by Alchemy during dev and deploy.
-
-2. Update your `.env` file in the `apps/web` directory with the appropriate connection details if needed.
-
-3. Apply the schema to your database:
-
-```bash
-bun run db:push
-```
-
-Then, run the development server:
-
-```bash
 bun run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the fullstack application.
+Then open the URL printed by the dev server (the web app listens on port **3000** by default).
 
-## UI Customization
+`bun install` runs `prepare` (Vite-plus / monorepo config). You can use `vp install` from the repo root if you prefer that entrypoint.
 
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
+## Local development notes
 
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
+- **Turbo** delegates to workspaces; common commands live in root `package.json` (`dev`, `dev:web`, `dev:extension`, `dev:infra`, `build`, `check-types`, etc.).
+- **Database**: Production and previews use **Cloudflare D1** (SQLite). Local dev wires a Miniflare-backed D1 and applies Prisma migrations from `packages/db/prisma/migrations` when the Alchemy-backed dev stack runs—restart dev after adding a migration if schema changes don’t show up (see `AGENTS.md` in the repo for the full migration story).
+- **Schema changes**: Use migrations, not ad-hoc push, when you intend to merge: `bun run db:migrate -- --name <short-description>`. **`db:push`** exists but is easy to misuse for this workflow; prefer migrate + committed SQL for anything that ships.
 
-### Add more shared components
+## Deployment & CI
 
-Run this from the project root to add more primitives to the shared UI package:
+GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
 
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
+| Trigger | What happens |
+|--------|----------------|
+| **Push to `main`** | Deploy production (`STAGE`: `prod`). |
+| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`). |
+| **PR closed** | Destroy that preview (`cleanup` job; never targets prod). |
+
+The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare, Alchemy state, auth/OAuth/API keys used at build/deploy time) must be configured on the repo; forks and outside contributors typically **won’t** have access to those—local development and MR review still work without them.
+
+Maintainers run the same deploy/destroy scripts locally when needed (`bun run deploy`, `bun run destroy` from the repo root).
+
+## Lint & format
+
+- `bun run check` — format + lint with fixes (preferred before pushing)
+- `bun run fmt` / `bun run fmt:check` — Oxfmt
+- `bun run lint` / `bun run lint:fix` — Oxlint  
+- Typecheck: `bun run check-types`
+
+## Project layout
+
+```
+wageslav3/
+├── apps/
+│   ├── web/          # TanStack Start site
+│   └── extension/    # WXT extension
+├── packages/
+│   ├── infra/       # Alchemy / Cloudflare deploy
+│   ├── ui/           # Shared shadcn-based UI (prefer shadcn CLI for new primitives)
+│   ├── auth/
+│   ├── db/
+│   └── schemas/
 ```
 
-Import shared components like this:
+Detailed conventions for AI/human contributors: **`AGENTS.md`** (repo root); package-specific **`AGENTS.md`** files where present.
+
+## UI (shared package)
+
+Shared components and tokens live under `packages/ui`. Add primitives with the **shadcn CLI** targeting that package (see `packages/ui/components.json`), then import from `@wageslav3/ui` in apps. Prefer changing global tokens in `packages/ui/src/styles/globals.css` over one-off duplication in apps.
+
+Example (from repo root; adjust components to taste):
+
+```bash
+npx shadcn@latest add accordion dialog -c packages/ui
+```
 
 ```tsx
 import { Button } from "@wageslav3/ui/components/button";
 ```
 
-### Add app-specific blocks
-
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
-## Deployment (Cloudflare via Alchemy)
-
-- Dev: cd apps/web && bun run alchemy dev
-- Deploy: cd apps/web && bun run deploy
-- Destroy: cd apps/web && bun run destroy
-
-For more details, see the guide on [Deploying to Cloudflare with Alchemy](https://www.better-t-stack.dev/docs/guides/cloudflare-alchemy).
-
-## Git Hooks and Formatting
-
-- Format (write): `bun run fmt`
-- Format (check only): `bun run fmt:check`
-- Lint: `bun run lint`
-- Lint with fixes: `bun run lint:fix`
-- Format + lint fixes: `bun run check`
-
-## Project Structure
-
-```
-wageslav3/
-├── apps/
-│   ├── web/         # Fullstack application (React + TanStack Start)
-│   └── extension/   # Browser extension (WXT): price → “life time” overlays
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── auth/        # Authentication configuration & logic
-│   └── db/          # Database schema & queries
-```
-
 ## Browser extension (Safari)
 
-The extension lives in `apps/extension` (WXT). Chrome and Firefox builds only need **Bun** and repo dependencies.
+Chrome/Firefox: Bun + repo install is enough. **Safari** also needs macOS with **Xcode** or Command Line Tools for Apple’s converter. See `apps/extension/README.md`.
 
-**Safari** additionally requires **macOS** with **Xcode** or **Xcode Command Line Tools** (`xcrun`), because Apple’s `safari-web-extension-converter` wraps the built web extension for Xcode. That step does not run on Linux or Windows. See `apps/extension/README.md` for scripts (`build:safari`, `safari:convert`, `safari:package`) and the full workflow.
+## Contributing
 
-## Available Scripts
-
-- `bun run dev` / `bun run dev:web`: Start the web application (TanStack Start / Vite)
-- `bun run dev:extension`: Start the browser extension (WXT) dev server
-- `bun run dev:infra`: Start Alchemy infra dev (IaC preview)
-- `bun run build`: Build all applications
-- `bun run check-types`: Check TypeScript types across all apps
-- `bun run db:push`: Push schema changes to database
-- `bun run db:generate`: Generate database client/types
-- `bun run db:migrate`: Run database migrations
-- `bun run fmt`: Format the repo with Oxfmt
-- `bun run fmt:check`: Check formatting without writing
-- `bun run lint`: Run Oxlint
-- `bun run lint:fix`: Run Oxlint with safe fixes
-- `bun run check`: Run Oxfmt then Oxlint with fixes
+Open issues or PRs against this repo. For anything that touches the DB, include a **Prisma migration** and run `check-types` plus `check` on touched surfaces. Full migration and D1 nuance lives in **`AGENTS.md`**—read that once before substantive backend work.

@@ -12,6 +12,7 @@ export const jobSchema = z.object({
 	annualHours: z.number().int().nullable(),
 	currency: z.string(),
 	isActive: z.boolean(),
+	notes: z.string().nullable(),
 	createdAt: z.date(),
 	updatedAt: z.date(),
 });
@@ -25,6 +26,7 @@ export const jobInputSchema = jobSchema.pick({
 	annualHours: true,
 	currency: true,
 	isActive: true,
+	notes: true,
 });
 
 export const jobResultSchema = jobSchema.pick({
@@ -37,6 +39,7 @@ export const jobResultSchema = jobSchema.pick({
 	annualHours: true,
 	currency: true,
 	isActive: true,
+	notes: true,
 	createdAt: true,
 	updatedAt: true,
 });

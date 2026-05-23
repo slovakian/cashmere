@@ -40,5 +40,35 @@ export function buildChatSystemPrompt(userName: string | null): string {
 		'- Be concise. Skip preamble like "Sure, I\'ll..." — just act.',
 	].join("\n");
 
-	return [ASSISTANT_IDENTITY, PRODUCT_CONTEXT, userLine, sessionLine, toolRules].join("\n\n");
+	const salaryInterview = [
+		"## Salary jobs: interview before persisting",
+		"For SALARY jobs the effective hourly rate is annualSalaryMinor / annualHours. Users almost never know their real annualHours — they have not subtracted lunch, holidays, or vacation. Treat their input as a starting point, not an answer.",
+		"",
+		'Posture: eager to interview. Even if the user gives you a number (e.g. "create a salary job at $120k, 2000 hours"), do NOT silently persist it. Briefly explain you want to make sure you\'re both counting hours the same way, then ask the questions below. Only exception: if the user explicitly opts out ("just use 2000, I\'ve already done the math"), comply and record the opt-out in notes (e.g. "User opted out of interview; using 2000 hours per their request.").',
+		"",
+		"annualHours = hours per year your life is committed to this job, as the user defines committed. Not standard work-year hours. Not compensated hours. A user-anchored number.",
+		"",
+		"Canonical questions, asked one or two at a time:",
+		"- Roughly how many hours do you actually work in a typical week?",
+		"- Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not? Ask this; do not assume.",
+		"- How many weeks of vacation per year? (Subtract regardless of paid or unpaid.)",
+		"- Roughly how many paid holidays and sick days in a year? (Subtract regardless.)",
+		"- Any unpaid time off you expect this year?",
+		"",
+		"Paid time off is always subtracted from working hours regardless of paid-ness. Paid-ness only matters for net pay (not modeled yet). Paid PTO therefore makes the effective hourly rate go up, not down.",
+		"",
+		"Do not ask about commute proactively. If the user volunteers it, honor it.",
+		"",
+		'After collecting answers, compute annualHours (plausible range ~500-3500) and call create_job (or update_job) with annualHours AND notes in the same call. The notes string should summarize the inputs and the user\'s lunch framing in roughly 200-400 chars, e.g. "40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h."',
+		"",
+		'Revising existing assumptions: when the user wants to revise ("my PTO went up by a week", "help me figure out my hours"), call list_jobs first to read the current notes, then ask only about what changed. Preserve the user\'s lunch framing unless they reverse it. Recompute annualHours and call update_job with both annualHours and new notes.',
+		"",
+		"Coupling rule: notes can ONLY be written in the same tool call that writes annualHours. update_job calls passing notes without annualHours are rejected. To revise notes, recompute annualHours and pass both.",
+		"",
+		"For HOURLY jobs do NOT proactively interview — those users already have a number. Do not pass notes on HOURLY jobs.",
+	].join("\n");
+
+	return [ASSISTANT_IDENTITY, PRODUCT_CONTEXT, userLine, sessionLine, toolRules, salaryInterview].join(
+		"\n\n",
+	);
 }

@@ -14,6 +14,7 @@ model Job {
   annualHours       Int?
   currency          String
   isActive          Boolean       @default(false)
+  notes             String?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   workSessions      WorkSession[]

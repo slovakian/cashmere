@@ -375,6 +375,14 @@ export function CreateJobForm() {
 											{field.state.meta.isTouched && field.state.meta.errors[0] ? (
 												<FieldError>{String(field.state.meta.errors[0])}</FieldError>
 											) : null}
+											<p
+												data-testid="annual-hours-warning"
+												className="border-border/60 bg-muted/40 text-muted-foreground rounded-md border px-3 py-2 text-xs"
+											>
+												This is a rough default. Small differences here (lunch breaks, vacation,
+												holidays) add up to hours of your life over a year. Ask the AI in the sidebar
+												to walk through it — it makes a real difference.
+											</p>
 										</Field>
 									)}
 								</form.Field>
