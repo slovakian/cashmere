@@ -18,14 +18,11 @@ export type TranscribeResult = {
 	requestId: string;
 };
 
-type OpenRouterChatResponse = {
-	id?: string;
-	choices?: Array<{
-		message?: { content?: string | Array<{ type?: string; text?: string }> };
-	}>;
+type OpenRouterSttResponse = {
+	text?: string;
 	usage?: {
-		prompt_tokens?: number;
-		completion_tokens?: number;
+		input_tokens?: number;
+		output_tokens?: number;
 		total_tokens?: number;
 	};
 };
@@ -52,22 +49,10 @@ async function blobToBase64(blob: Blob): Promise<string> {
 	return btoa(binary);
 }
 
-function extractText(
-	content: OpenRouterChatResponse["choices"][number]["message"]["content"],
-): string {
-	if (typeof content === "string") return content.trim();
-	if (Array.isArray(content)) {
-		return content
-			.map((p) => (p.type === "text" && typeof p.text === "string" ? p.text : ""))
-			.join("")
-			.trim();
-	}
-	return "";
-}
-
 /**
  * Sends an audio blob to OpenRouter for transcription using the configured ASR model.
- * The OPENROUTER_API_KEY never leaves the Worker — callers receive only text + usage.
+ * Uses the dedicated STT endpoint (not chat completions). The OPENROUTER_API_KEY never
+ * leaves the Worker — callers receive only text + usage.
  */
 export async function transcribeWithOpenRouter(
 	blob: Blob,
@@ -77,7 +62,7 @@ export async function transcribeWithOpenRouter(
 	const format = audioFormatFromMime(blob.type);
 	const data = await blobToBase64(blob);
 
-	const res = await fetch(`${OPENROUTER_BASE_URL}/chat/completions`, {
+	const res = await fetch(`${OPENROUTER_BASE_URL}/audio/transcriptions`, {
 		method: "POST",
 		signal: options.signal,
 		headers: {
@@ -88,18 +73,8 @@ export async function transcribeWithOpenRouter(
 		},
 		body: JSON.stringify({
 			model,
-			messages: [
-				{
-					role: "user",
-					content: [
-						{ type: "input_audio", input_audio: { data, format } },
-						{
-							type: "text",
-							text: "Transcribe this audio verbatim. Output only the spoken text, with no extra commentary.",
-						},
-					],
-				},
-			],
+			input_audio: { data, format },
+			language: "en",
 		}),
 	});
 
@@ -108,12 +83,15 @@ export async function transcribeWithOpenRouter(
 		throw new Error(`OpenRouter transcribe failed (${res.status}): ${detail.slice(0, 200)}`);
 	}
 
-	const json = (await res.json()) as OpenRouterChatResponse;
-	const text = extractText(json.choices?.[0]?.message?.content);
+	const json = (await res.json()) as OpenRouterSttResponse;
 	const usage: TranscribeUsage = {
-		promptTokens: json.usage?.prompt_tokens ?? 0,
-		completionTokens: json.usage?.completion_tokens ?? 0,
+		promptTokens: json.usage?.input_tokens ?? 0,
+		completionTokens: json.usage?.output_tokens ?? 0,
 		totalTokens: json.usage?.total_tokens ?? 0,
 	};
-	return { text, usage, requestId: json.id ?? crypto.randomUUID() };
+	return {
+		text: (json.text ?? "").trim(),
+		usage,
+		requestId: res.headers.get("x-generation-id") ?? crypto.randomUUID(),
+	};
 }

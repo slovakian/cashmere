@@ -41,7 +41,7 @@ const stream = chat({
 - `multipart/form-data` with a single `audio` field (audio blob)
 - Returns `{ text: string }` on success
 - Constraints: ≤ `TRANSCRIBE_MAX_SECONDS` (60s) of audio, ≤ `TRANSCRIBE_MAX_BYTES` (25 MB), `webm/opus` is the default the client sends
-- Audio is forwarded to OpenRouter's chat-completions endpoint with an `input_audio` content part. No audio is persisted on our side.
+- Audio is forwarded to OpenRouter's dedicated `/audio/transcriptions` STT endpoint. No audio is persisted on our side.
 - Token usage is recorded against the same daily budget as chat (see "Pricing model" below).
 
 Client wrapper: `apps/web/src/features/ai/voice/transcribe.ts` (`transcribeAudio(blob, signal)`).

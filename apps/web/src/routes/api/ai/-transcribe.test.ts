@@ -56,19 +56,22 @@ const fetchSpy = vi.spyOn(globalThis, "fetch");
 function mockOpenRouter(
 	body: {
 		text?: string;
-		usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
-		id?: string;
+		usage?: { input_tokens: number; output_tokens: number; total_tokens: number };
+		generationId?: string;
 	},
 	init: ResponseInit = { status: 200 },
 ) {
+	const headers = new Headers(init.headers);
+	if (body.generationId) {
+		headers.set("x-generation-id", body.generationId);
+	}
 	fetchSpy.mockResolvedValueOnce(
 		new Response(
 			JSON.stringify({
-				id: body.id ?? "req-1",
-				choices: [{ message: { content: body.text ?? "" } }],
+				text: body.text ?? "",
 				usage: body.usage,
 			}),
-			init,
+			{ ...init, headers },
 		),
 	);
 }
@@ -127,8 +130,8 @@ describe("POST /api/ai/transcribe", () => {
 		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
 		mockOpenRouter({
 			text: "hello world",
-			usage: { prompt_tokens: 50, completion_tokens: 5, total_tokens: 55 },
-			id: "req-1",
+			usage: { input_tokens: 50, output_tokens: 5, total_tokens: 55 },
+			generationId: "req-1",
 		});
 
 		const res = await handler({ request: audioRequest() });
@@ -137,9 +140,16 @@ describe("POST /api/ai/transcribe", () => {
 		expect(body).toEqual({ text: "hello world" });
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		const [url, init] = fetchSpy.mock.calls[0]!;
-		expect(String(url)).toContain("/chat/completions");
+		expect(String(url)).toContain("/audio/transcriptions");
 		const headers = (init?.headers ?? {}) as Record<string, string>;
 		expect(headers.authorization).toBe("Bearer test-key");
+		const payload = JSON.parse(String(init?.body));
+		expect(payload).toMatchObject({
+			model: "qwen/qwen3-asr-flash-2026-02-10",
+			input_audio: { format: "webm" },
+			language: "en",
+		});
+		expect(typeof payload.input_audio.data).toBe("string");
 		expect(mocks.recordAiUsage).toHaveBeenCalledWith({
 			userId: "u1",
 			requestId: "req-1",
@@ -163,7 +173,7 @@ describe("POST /api/ai/transcribe", () => {
 		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
 		mockOpenRouter({
 			text: "",
-			usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+			usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0 },
 		});
 
 		const res = await handler({ request: audioRequest() });

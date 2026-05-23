@@ -26,6 +26,7 @@ import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 import { Route as ApiExtensionSnapshotRouteImport } from './routes/api/extension/snapshot'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 
 const ExtensionRoute = ExtensionRouteImport.update({
@@ -112,6 +113,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
+  id: '/api/ai/transcribe',
+  path: '/api/ai/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiChatRoute = ApiAiChatRouteImport.update({
   id: '/api/ai/chat',
   path: '/api/ai/chat',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/extension': typeof ExtensionIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/extension/'
     | '/settings/'
     | '/api/ai/chat'
+    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/extension'
     | '/settings'
     | '/api/ai/chat'
+    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/extension/'
     | '/settings/'
     | '/api/ai/chat'
+    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   ExtensionRoute: typeof ExtensionRouteWithChildren
   ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiAiTranscribeRoute: typeof ApiAiTranscribeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiExtensionSnapshotRoute: typeof ApiExtensionSnapshotRoute
 }
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai/transcribe': {
+      id: '/api/ai/transcribe'
+      path: '/api/ai/transcribe'
+      fullPath: '/api/ai/transcribe'
+      preLoaderRoute: typeof ApiAiTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai/chat': {
       id: '/api/ai/chat'
       path: '/api/ai/chat'
@@ -452,6 +472,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   ExtensionRoute: ExtensionRouteWithChildren,
   ApiAiChatRoute: ApiAiChatRoute,
+  ApiAiTranscribeRoute: ApiAiTranscribeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiExtensionSnapshotRoute: ApiExtensionSnapshotRoute,
 }

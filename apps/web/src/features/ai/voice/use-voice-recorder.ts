@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { TRANSCRIBE_MAX_SECONDS } from "~/lib/ai";
+import { TRANSCRIBE_MAX_SECONDS } from "~/lib/ai/constants";
 
 export type RecorderState =
 	| "idle"

@@ -1,3 +1,4 @@
+/** Server-only — import from `./adapter` in API routes, not from client code. */
 export { createOpenRouterAdapter } from "./adapter";
 export {
 	OPENROUTER_APP_TITLE,
@@ -7,4 +8,3 @@ export {
 	TRANSCRIBE_MAX_BYTES,
 	TRANSCRIBE_MAX_SECONDS,
 } from "./constants";
-export { transcribeWithOpenRouter } from "./transcribe";
