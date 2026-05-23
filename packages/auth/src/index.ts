@@ -1,9 +1,12 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { oAuthProxy } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { createPrismaClient } from "@wageslav3/db";
 import { env } from "@wageslav3/env/server";
+
+const PRODUCTION_URL = "https://wageslav3.procka.org";
 
 export function createAuth() {
 	const prisma = createPrismaClient();
@@ -12,9 +15,17 @@ export function createAuth() {
 		database: prismaAdapter(prisma, {
 			provider: "sqlite",
 		}),
-		trustedOrigins: [env.CORS_ORIGIN],
+		trustedOrigins: [
+			env.APP_URL,
+			PRODUCTION_URL,
+			"https://pr-*.wageslav3.procka.org",
+			...(env.EXTENSION_ALLOWED_ORIGINS ?? "")
+				.split(",")
+				.map((s) => s.trim())
+				.filter(Boolean),
+		],
 		secret: env.BETTER_AUTH_SECRET,
-		baseURL: env.BETTER_AUTH_URL,
+		baseURL: env.APP_URL,
 		socialProviders: {
 			google: {
 				clientId: env.GOOGLE_CLIENT_ID,
@@ -26,6 +37,11 @@ export function createAuth() {
 				enabled: true,
 			},
 		},
-		plugins: [tanstackStartCookies()],
+		plugins: [
+			oAuthProxy({
+				productionURL: PRODUCTION_URL,
+			}),
+			tanstackStartCookies(),
+		],
 	});
 }

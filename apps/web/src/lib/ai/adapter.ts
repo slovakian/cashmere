@@ -6,7 +6,7 @@ import { OPENROUTER_APP_TITLE, OPENROUTER_DEFAULT_MODEL } from "./constants";
 
 export function createOpenRouterAdapter(model = OPENROUTER_DEFAULT_MODEL) {
 	return createOpenRouterText(model, env.OPENROUTER_API_KEY, {
-		httpReferer: env.BETTER_AUTH_URL,
+		httpReferer: env.APP_URL,
 		appTitle: OPENROUTER_APP_TITLE,
 	});
 }

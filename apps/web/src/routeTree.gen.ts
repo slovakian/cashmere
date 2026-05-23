@@ -24,6 +24,7 @@ import { Route as MainJobsRouteRouteImport } from './routes/_main/jobs/route'
 import { Route as MainSessionsIndexRouteImport } from './routes/_main/sessions/index'
 import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
+import { Route as ApiExtensionSnapshotRouteImport } from './routes/api/extension/snapshot'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 
@@ -101,6 +102,11 @@ const ExtensionLegalPrivacyPolicyRoute =
     path: '/legal/privacy-policy',
     getParentRoute: () => ExtensionRoute,
   } as any)
+const ApiExtensionSnapshotRoute = ApiExtensionSnapshotRouteImport.update({
+  id: '/api/extension/snapshot',
+  path: '/api/extension/snapshot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/jobs/': typeof MainJobsIndexRoute
   '/sessions/': typeof MainSessionsIndexRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/jobs': typeof MainJobsIndexRoute
   '/sessions': typeof MainSessionsIndexRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
   '/_main/jobs/': typeof MainJobsIndexRoute
   '/_main/sessions/': typeof MainSessionsIndexRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/ai/chat'
     | '/api/auth/$'
+    | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
     | '/jobs/'
     | '/sessions/'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/ai/chat'
     | '/api/auth/$'
+    | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
     | '/jobs'
     | '/sessions'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/ai/chat'
     | '/api/auth/$'
+    | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
     | '/_main/jobs/'
     | '/_main/sessions/'
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRouteWithChildren
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiExtensionSnapshotRoute: typeof ApiExtensionSnapshotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionLegalPrivacyPolicyRouteImport
       parentRoute: typeof ExtensionRoute
     }
+    '/api/extension/snapshot': {
+      id: '/api/extension/snapshot'
+      path: '/api/extension/snapshot'
+      fullPath: '/api/extension/snapshot'
+      preLoaderRoute: typeof ApiExtensionSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -433,6 +453,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRouteWithChildren,
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiExtensionSnapshotRoute: ApiExtensionSnapshotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

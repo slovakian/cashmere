@@ -23,6 +23,7 @@ import {
 	SelectValue,
 } from "@wageslav3/ui/components/select";
 import { createJob } from "~/data/job/create-job";
+import { notifyExtension } from "~/features/extension-bridge/notify";
 import { useHomeCountry } from "~/features/timer";
 import { majorToMinor } from "~/lib/money";
 import { isSupportedCurrency, SUPPORTED_CURRENCY_CODES } from "~/lib/unique-currencies";
@@ -127,6 +128,7 @@ export function CreateJobForm() {
 					});
 				}
 
+				notifyExtension("jobChange");
 				toast.success("Job created");
 				form.reset();
 				await router.invalidate();
