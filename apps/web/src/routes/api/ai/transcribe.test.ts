@@ -1,0 +1,173 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+	getSession: vi.fn<() => Promise<unknown>>(),
+	assertAiUsageAllowed: vi.fn<(userId: string) => Promise<unknown>>(),
+	recordAiUsage: vi.fn<(input: unknown) => Promise<void>>(),
+}));
+
+vi.mock("@wageslav3/auth", () => ({
+	createAuth: () => ({ api: { getSession: mocks.getSession } }),
+}));
+vi.mock("@wageslav3/env/server", () => ({
+	env: { OPENROUTER_API_KEY: "test-key", APP_URL: "https://wageslav3.test" },
+}));
+vi.mock("@tanstack/react-start/server", () => ({
+	getRequestHeaders: () => new Headers(),
+}));
+vi.mock("~/lib/ai/usage/check-usage", () => ({
+	assertAiUsageAllowed: mocks.assertAiUsageAllowed,
+}));
+vi.mock("~/lib/ai/usage/record-usage", () => ({
+	recordAiUsage: mocks.recordAiUsage,
+}));
+
+import { Route } from "./transcribe";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const handler = (Route.options as any).server.handlers.POST as (ctx: {
+	request: Request;
+}) => Promise<Response>;
+
+function audioForm(blob = new Blob(["fake-audio-bytes"], { type: "audio/webm" })) {
+	const fd = new FormData();
+	fd.append("audio", blob, "recording.webm");
+	return fd;
+}
+
+// jsdom's Request body doesn't round-trip FormData via request.formData(),
+// and a Proxy breaks fetch's private #signal slot. Build a plain object that
+// looks enough like a Request for the route handler.
+function audioRequest(form: FormData = audioForm()): Request {
+	const signal = new AbortController().signal;
+	const fake = {
+		method: "POST",
+		url: "https://wageslav3.local/api/ai/transcribe",
+		headers: new Headers(),
+		signal,
+		formData: async () => form,
+		clone: () => fake,
+	};
+	return fake as unknown as Request;
+}
+
+const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+function mockOpenRouter(
+	body: {
+		text?: string;
+		usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+		id?: string;
+	},
+	init: ResponseInit = { status: 200 },
+) {
+	fetchSpy.mockResolvedValueOnce(
+		new Response(
+			JSON.stringify({
+				id: body.id ?? "req-1",
+				choices: [{ message: { content: body.text ?? "" } }],
+				usage: body.usage,
+			}),
+			init,
+		),
+	);
+}
+
+beforeEach(() => {
+	mocks.getSession.mockReset();
+	mocks.assertAiUsageAllowed.mockReset();
+	mocks.recordAiUsage.mockReset();
+	fetchSpy.mockReset();
+});
+
+afterEach(() => {
+	fetchSpy.mockReset();
+});
+
+describe("POST /api/ai/transcribe", () => {
+	it("returns 401 without a session", async () => {
+		mocks.getSession.mockResolvedValue(null);
+		const res = await handler({ request: audioRequest() });
+		expect(res.status).toBe(401);
+	});
+
+	it("returns 429 when the usage limit is exceeded", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		const limitErr = Object.assign(new Error("limit"), {
+			code: "AI_USAGE_LIMIT",
+			summary: { used: 100_000, limit: 100_000 },
+		});
+		mocks.assertAiUsageAllowed.mockRejectedValue(limitErr);
+		const res = await handler({ request: audioRequest() });
+		expect(res.status).toBe(429);
+		const body = await res.json();
+		expect(body.code).toBe("AI_USAGE_LIMIT");
+	});
+
+	it("returns 400 when the audio field is missing", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
+		const fd = new FormData();
+		fd.append("notaudio", "hello");
+		const res = await handler({ request: audioRequest(fd) });
+		expect(res.status).toBe(400);
+	});
+
+	it("returns 400 when the audio blob is empty", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
+		const res = await handler({
+			request: audioRequest(audioForm(new Blob([], { type: "audio/webm" }))),
+		});
+		expect(res.status).toBe(400);
+	});
+
+	it("transcribes, records usage, and returns text on success", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
+		mockOpenRouter({
+			text: "hello world",
+			usage: { prompt_tokens: 50, completion_tokens: 5, total_tokens: 55 },
+			id: "req-1",
+		});
+
+		const res = await handler({ request: audioRequest() });
+		expect(res.status).toBe(200);
+		const body = await res.json();
+		expect(body).toEqual({ text: "hello world" });
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchSpy.mock.calls[0]!;
+		expect(String(url)).toContain("/chat/completions");
+		const headers = (init?.headers ?? {}) as Record<string, string>;
+		expect(headers.authorization).toBe("Bearer test-key");
+		expect(mocks.recordAiUsage).toHaveBeenCalledWith({
+			userId: "u1",
+			requestId: "req-1",
+			model: "qwen/qwen3-asr-flash-2026-02-10",
+			finishReason: "stop",
+			usage: { promptTokens: 50, completionTokens: 5, totalTokens: 55 },
+		});
+	});
+
+	it("returns 502 when OpenRouter responds with an error", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
+		fetchSpy.mockResolvedValueOnce(new Response("upstream boom", { status: 500 }));
+		const res = await handler({ request: audioRequest() });
+		expect(res.status).toBe(502);
+		expect(mocks.recordAiUsage).not.toHaveBeenCalled();
+	});
+
+	it("skips recording usage when totalTokens is zero", async () => {
+		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
+		mocks.assertAiUsageAllowed.mockResolvedValue({ status: "ok" });
+		mockOpenRouter({
+			text: "",
+			usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+		});
+
+		const res = await handler({ request: audioRequest() });
+		expect(res.status).toBe(200);
+		expect(mocks.recordAiUsage).not.toHaveBeenCalled();
+	});
+});
