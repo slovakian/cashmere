@@ -78,7 +78,7 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 
 ### How migrations get applied
 
-- **Local runtime (`bun run dev`)**: the `alchemy()` Vite plugin in `apps/web/vite.config.ts` runs `packages/infra/alchemy.run.ts`, which provisions a miniflare D1 with `migrationsDir: "../../packages/db/prisma/migrations"`. On startup Alchemy diffs the migrations dir against D1's `d1_migrations` table and applies any pending files. So restarting `bun run dev` after authoring a migration is enough — no manual apply step.
+- **Local runtime (`bun run dev`)**: runs `alchemy dev` from `packages/infra`, which executes `alchemy.run.ts`, writes `apps/web/.alchemy/local/wrangler.jsonc`, provisions miniflare D1 with `migrationsDir: "../../packages/db/prisma/migrations"`, then starts the web Vite dev server. The `alchemy()` Vite plugin in `apps/web/vite.config.ts` consumes that Wrangler config — it does not provision infra on its own. On startup Alchemy diffs the migrations dir against D1's `d1_migrations` table and applies any pending files. So restarting `bun run dev` after authoring a migration is enough — no manual apply step.
   - Caveat: Alchemy snapshots the migrations file list in `packages/infra/.alchemy/wageslav3/<stage>/database.json`. If that state was captured when the dir was empty (or otherwise gets stale) and a new migration isn't picked up, delete `.alchemy/miniflare/v3/d1` at the repo root and restart.
 - **Production / preview**: `alchemy deploy` (locally via `bun run deploy`, or in GitHub Actions on PR/merge) applies pending migrations to real D1 via the Cloudflare API. Same migration files, same flow. **No separate prod migration command — committing the migration is sufficient.**
 
@@ -91,9 +91,9 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 ## Common commands
 
 - Install deps: `vp install` (or `bun install`, which runs `vp config` via `prepare`)
-- Run web app: `bun run dev` (same as `bun run dev:web`)
+- Run web app (Alchemy + D1 + Vite): `bun run dev` (same as `bun run dev:infra`)
+- Run web Vite only (requires existing `apps/web/.alchemy/local/wrangler.jsonc` from a prior `bun run dev`): `bun run dev:web`
 - Run extension dev: `bun run dev:extension` or `cd apps/extension && bun run dev`
-- Run infra dev: `bun run dev:infra`
 - Typecheck: `bun run check-types`
 - Lint/format/type hygiene: `vp check` (use `vp check --fix` to apply safe fixes). Scripts `bun run fmt`, `bun run lint`, and `bun run check` delegate to `vp fmt`, `vp lint`, and `vp check` respectively.
 - Full monorepo build (web + extension, etc.): `bun run build` / `vp run build` (Turbo). To build only the web app from the repo root with correct cwd, use `vp run web#build` (no separate package script required).

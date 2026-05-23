@@ -39,7 +39,7 @@ export function AiUsageMeter() {
 
 	return (
 		<p
-			className="text-amber-600/70 dark:text-amber-500/55 px-4 py-1.5 text-center font-mono text-[10px] tracking-wide"
+			className="px-4 py-1.5 text-center font-mono text-[10px] tracking-wide text-amber-600/70 dark:text-amber-500/55"
 			role="status"
 		>
 			approaching daily limit · {usedLabel} / {limitLabel}

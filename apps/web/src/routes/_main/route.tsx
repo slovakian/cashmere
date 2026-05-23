@@ -66,7 +66,7 @@ function MainLayout() {
 		>
 			<SidebarProvider>
 				<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
-					<div className="relative grid flex-1 grid-cols-[16rem_1fr_20rem] overflow-hidden">
+					<div className="relative grid flex-1 grid-cols-[16rem_1fr_24rem] overflow-hidden">
 						{/* Vertical separator lines spanning the full grid height */}
 						<div
 							aria-hidden
@@ -74,7 +74,7 @@ function MainLayout() {
 						/>
 						<div
 							aria-hidden
-							className="bg-border pointer-events-none absolute inset-y-0 right-[20rem] z-10 w-px"
+							className="bg-border pointer-events-none absolute inset-y-0 right-[24rem] z-10 w-px"
 						/>
 
 						{/* Left column */}

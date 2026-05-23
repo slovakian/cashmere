@@ -8,6 +8,10 @@ import { env } from "@wageslav3/env/server";
 
 const PRODUCTION_URL = "https://wageslav3.procka.org";
 
+function isPullRequestDeploy(appUrl: string) {
+	return appUrl.includes("pr-");
+}
+
 export function createAuth() {
 	const prisma = createPrismaClient();
 
@@ -38,9 +42,9 @@ export function createAuth() {
 			},
 		},
 		plugins: [
-			oAuthProxy({
-				productionURL: PRODUCTION_URL,
-			}),
+			...(isPullRequestDeploy(env.APP_URL)
+				? [oAuthProxy({ productionURL: PRODUCTION_URL })]
+				: []),
 			tanstackStartCookies(),
 		],
 	});

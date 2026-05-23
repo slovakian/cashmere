@@ -1,9 +1,10 @@
-import { ArrowUp01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp01Icon, Mic01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@wageslav3/ui/components/button";
 import {
@@ -18,6 +19,7 @@ import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
 
 import { mutationToolNames } from "./tools/definitions";
 import { AiUsageMeter } from "./usage-meter";
+import { TranscribeLimitError, VoiceInputRow, transcribeAudio, useVoiceRecorder } from "./voice";
 
 export function ChatPanel() {
 	const router = useRouter();
@@ -33,6 +35,49 @@ export function ChatPanel() {
 	});
 	const [input, setInput] = useState("");
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+
+	const handleTranscribed = useCallback((text: string) => {
+		const trimmed = text.trim();
+		if (!trimmed) {
+			toast.info("No speech detected.");
+			return;
+		}
+		setInput((prev) => {
+			if (!prev) return trimmed;
+			const sep = /\s$/.test(prev) ? "" : " ";
+			return `${prev}${sep}${trimmed}`;
+		});
+	}, []);
+
+	const transcribeWithLimitMap = useCallback(
+		async (blob: Blob, signal: AbortSignal) => {
+			try {
+				return await transcribeAudio(blob, signal);
+			} catch (err) {
+				if (err instanceof TranscribeLimitError) {
+					void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
+				}
+				throw err;
+			}
+		},
+		[queryClient],
+	);
+
+	const recorder = useVoiceRecorder({
+		onTranscribed: handleTranscribed,
+		transcribe: transcribeWithLimitMap,
+	});
+
+	useEffect(() => {
+		if (recorder.state !== "error" || !recorder.error) return;
+		const e = recorder.error;
+		if (e.kind === "permission") toast.error("Microphone access denied.");
+		else if (e.kind === "no-device") toast.error("No microphone found.");
+		else if (e.kind === "limit") toast.error(e.message || "Daily AI usage limit reached.");
+		else if (e.kind === "network") toast.error("Couldn't transcribe — try again.");
+		else toast.error(e.message || "Microphone error.");
+		recorder.reset();
+	}, [recorder]);
 
 	const mutationResultCount = useMemo(() => {
 		let n = 0;
@@ -108,59 +153,86 @@ export function ChatPanel() {
 					</div>
 				</ScrollArea>
 			</div>
-			<form onSubmit={onSubmit} className="border-border shrink-0 border-t">
-				<InputGroup
-					className={
-						"rounded-none border-0 !bg-transparent shadow-none dark:!bg-transparent " +
-						"has-[[data-slot=input-group-control]:focus-visible]:border-0 " +
-						"has-[[data-slot=input-group-control]:focus-visible]:ring-0 " +
-						"has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent " +
-						"dark:has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent"
-					}
-				>
-					<InputGroupTextarea
-						value={input}
-						onChange={(e) => setInput(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter" && !e.shiftKey) {
-								e.preventDefault();
-								onSubmit(e as unknown as FormEvent);
-							}
-						}}
-						placeholder="Ask me to log a shift, add a job..."
-						rows={2}
-						className={
-							"px-3 py-3 font-mono text-xs shadow-none ring-0 focus-visible:ring-0 " +
-							"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent dark:!bg-transparent"
-						}
+			<div className="border-border shrink-0 border-t">
+				{recorder.state === "recording" ||
+				recorder.state === "stopping" ||
+				recorder.state === "uploading" ||
+				recorder.state === "requesting" ? (
+					<VoiceInputRow
+						state={recorder.state}
+						stream={recorder.stream}
+						elapsedMs={recorder.elapsedMs}
+						maxSeconds={recorder.maxSeconds}
+						onStop={recorder.stop}
+						onCancel={recorder.cancel}
 					/>
-					<InputGroupAddon align="block-end" className="justify-end px-2 pb-2">
-						{isLoading ? (
-							<InputGroupButton
-								type="button"
-								variant="default"
-								size="icon-sm"
-								onClick={stop}
-								aria-label="Stop"
-								className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
-							>
-								<HugeiconsIcon icon={StopCircleIcon} />
-							</InputGroupButton>
-						) : (
-							<InputGroupButton
-								type="submit"
-								variant="default"
-								size="icon-sm"
-								disabled={!input.trim()}
-								aria-label="Send"
-								className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
-							>
-								<HugeiconsIcon icon={ArrowUp01Icon} />
-							</InputGroupButton>
-						)}
-					</InputGroupAddon>
-				</InputGroup>
-			</form>
+				) : (
+					<form onSubmit={onSubmit}>
+						<InputGroup
+							className={
+								"rounded-none border-0 !bg-transparent shadow-none dark:!bg-transparent " +
+								"has-[[data-slot=input-group-control]:focus-visible]:border-0 " +
+								"has-[[data-slot=input-group-control]:focus-visible]:ring-0 " +
+								"has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent " +
+								"dark:has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent"
+							}
+						>
+							<InputGroupTextarea
+								value={input}
+								onChange={(e) => setInput(e.target.value)}
+								onKeyDown={(e) => {
+									if (e.key === "Enter" && !e.shiftKey) {
+										e.preventDefault();
+										onSubmit(e as unknown as FormEvent);
+									}
+								}}
+								placeholder="Ask me to log a shift, add a job..."
+								rows={2}
+								className={
+									"px-3 py-3 font-mono text-xs shadow-none ring-0 focus-visible:ring-0 " +
+									"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent dark:!bg-transparent"
+								}
+							/>
+							<InputGroupAddon align="block-end" className="justify-end gap-1.5 px-2 pb-2">
+								<InputGroupButton
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={() => void recorder.start()}
+									disabled={isLoading}
+									aria-label="Record voice message"
+									className="text-muted-foreground hover:text-foreground size-7 rounded-full"
+								>
+									<HugeiconsIcon icon={Mic01Icon} />
+								</InputGroupButton>
+								{isLoading ? (
+									<InputGroupButton
+										type="button"
+										variant="default"
+										size="icon-sm"
+										onClick={stop}
+										aria-label="Stop"
+										className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
+									>
+										<HugeiconsIcon icon={StopCircleIcon} />
+									</InputGroupButton>
+								) : (
+									<InputGroupButton
+										type="submit"
+										variant="default"
+										size="icon-sm"
+										disabled={!input.trim()}
+										aria-label="Send"
+										className="bg-primary text-primary-foreground hover:bg-primary/90 size-7 rounded-full"
+									>
+										<HugeiconsIcon icon={ArrowUp01Icon} />
+									</InputGroupButton>
+								)}
+							</InputGroupAddon>
+						</InputGroup>
+					</form>
+				)}
+			</div>
 			<AiUsageMeter />
 		</div>
 	);

@@ -23,7 +23,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"dev": "turbo -F web dev",
+		"dev": "turbo -F @wageslav3/infra dev",
 		"dev:web": "turbo -F web dev",
 		"dev:extension": "turbo -F extension dev",
 		"dev:infra": "turbo -F @wageslav3/infra dev",

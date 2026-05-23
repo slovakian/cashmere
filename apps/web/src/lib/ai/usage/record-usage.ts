@@ -1,5 +1,6 @@
 import { createPrismaClient } from "@wageslav3/db";
 
+import { weightFor } from "./model-pricing";
 import { getUtcPeriodDate } from "./period";
 import type { RecordAiUsageInput } from "./types";
 
@@ -9,6 +10,12 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<void> {
 
 	const prisma = createPrismaClient();
 	const periodDate = getUtcPeriodDate();
+	const weight = weightFor(model);
+	const weighted = {
+		promptTokens: Math.round(usage.promptTokens * weight),
+		completionTokens: Math.round(usage.completionTokens * weight),
+		totalTokens: Math.round(usage.totalTokens * weight),
+	};
 
 	await prisma.$transaction([
 		prisma.aiChatUsageEvent.create({
@@ -29,14 +36,14 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<void> {
 			create: {
 				userId,
 				periodDate,
-				promptTokens: usage.promptTokens,
-				completionTokens: usage.completionTokens,
-				totalTokens: usage.totalTokens,
+				promptTokens: weighted.promptTokens,
+				completionTokens: weighted.completionTokens,
+				totalTokens: weighted.totalTokens,
 			},
 			update: {
-				promptTokens: { increment: usage.promptTokens },
-				completionTokens: { increment: usage.completionTokens },
-				totalTokens: { increment: usage.totalTokens },
+				promptTokens: { increment: weighted.promptTokens },
+				completionTokens: { increment: weighted.completionTokens },
+				totalTokens: { increment: weighted.totalTokens },
 			},
 		}),
 	]);
