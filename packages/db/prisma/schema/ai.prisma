@@ -1,0 +1,31 @@
+model AiChatUsageDaily {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodDate        String
+  promptTokens      Int      @default(0)
+  completionTokens  Int      @default(0)
+  totalTokens       Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, periodDate])
+  @@index([userId])
+  @@map("ai_chat_usage_daily")
+}
+
+model AiChatUsageEvent {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestId        String
+  model            String?
+  promptTokens     Int
+  completionTokens Int
+  totalTokens      Int
+  finishReason     String?
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([requestId])
+  @@map("ai_chat_usage_event")
+}

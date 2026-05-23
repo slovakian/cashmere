@@ -8,8 +8,10 @@ model User {
   updatedAt     DateTime      @updatedAt
   sessions      Session[]
   accounts      Account[]
-  jobs          Job[]
-  workSessions  WorkSession[]
+  jobs              Job[]
+  workSessions      WorkSession[]
+  aiChatUsageDaily  AiChatUsageDaily[]
+  aiChatUsageEvents AiChatUsageEvent[]
 
   @@unique([email])
   @@map("user")

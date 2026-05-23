@@ -53,5 +53,8 @@ temp
 # Git worktrees (superpowers isolation)
 .worktrees
 
+# Prisma local authoring DB (not runtime D1)
+packages/db/dev.db
+
 # Vite+ (hook payloads; `core.hooksPath` is set by `vp config` via `prepare`)
 .vite-hooks
