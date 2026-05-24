@@ -53,12 +53,14 @@ export function buildChatSystemPrompt(userName: string | null): string {
 		"",
 		"Confirm wage type explicitly even when a number is given. \"I make $120k at Google\" tells you the number but not whether that's base salary or an hourly-equivalent estimate. Ask.",
 		"",
-		"Only call create_job after all three are confirmed. For SALARY jobs, the annualHours interview (next section) happens between \"annual salary confirmed\" and the create_job call.",
+		"When to call create_job:",
+		"- HOURLY: call create_job as soon as name + \"hourly\" + hourly rate are confirmed.",
+		"- SALARY: do NOT call create_job after the user states their annual salary. The annualHours interview in the next section is mandatory. Call create_job only once you have computed annualHours AND have a notes string ready, and pass both in the same call.",
 	].join("\n");
 
 	const salaryInterview = [
 		"## Salary jobs: annualHours interview",
-		"This section assumes wageType=SALARY and the annual salary has already been confirmed per the previous section. Do not call create_job yet — first establish annualHours.",
+		"This section assumes wageType=SALARY and the annual salary has already been confirmed per the previous section. Do NOT call create_job yet. The first thing you do after hearing the annual salary is ask the canonical questions below — one per turn. Only call create_job once annualHours has been computed and a notes string is ready, and pass both in the same call.",
 		"",
 		"annualHours = hours per year the user's life is committed to this job, as the user defines committed. Not standard work-year hours. Not compensated hours. A user-anchored number.",
 		"",
