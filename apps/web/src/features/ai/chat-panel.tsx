@@ -87,7 +87,7 @@ export function ChatPanel() {
 				if (p.type === "tool-call") callIdToName.set(p.id, p.name);
 			}
 			for (const p of m.parts) {
-				if (p.type === "tool-result" && p.state === "complete") {
+				if (p.type === "tool-result" && p.state === "complete" && !isErrorResult(p)) {
 					const name = callIdToName.get(p.toolCallId);
 					if (name && mutationToolNames.has(name)) n++;
 				}
@@ -142,6 +142,7 @@ export function ChatPanel() {
 											message={m}
 											showHeader={showHeader}
 											isLatestAssistant={i === lastAssistantIdx}
+											isLoading={isLoading}
 											onApprove={(id, approved) => void addToolApprovalResponse({ id, approved })}
 										/>
 									);
@@ -321,20 +322,28 @@ function MessageView({
 	message,
 	showHeader,
 	isLatestAssistant,
+	isLoading,
 	onApprove,
 }: {
 	message: MessageType;
 	showHeader: boolean;
 	isLatestAssistant: boolean;
+	isLoading: boolean;
 	onApprove: (id: string, approved: boolean) => void;
 }) {
 	const isUser = message.role === "user";
-	const completedToolIds = useMemo(() => {
-		const s = new Set<string>();
+	const { completedToolIds, failedToolIds } = useMemo(() => {
+		const completed = new Set<string>();
+		const failed = new Set<string>();
 		for (const p of message.parts) {
-			if (p.type === "tool-result" && p.state === "complete") s.add(p.toolCallId);
+			if (p.type !== "tool-result") continue;
+			if (p.state === "error" || isErrorResult(p)) {
+				failed.add(p.toolCallId);
+			} else if (p.state === "complete") {
+				completed.add(p.toolCallId);
+			}
 		}
-		return s;
+		return { completedToolIds: completed, failedToolIds: failed };
 	}, [message.parts]);
 	return (
 		<div className={isUser ? "text-foreground" : "text-foreground/90"}>
@@ -370,7 +379,13 @@ function MessageView({
 							);
 						}
 						return (
-							<ToolCallItem key={part.id} name={part.name} done={completedToolIds.has(part.id)} />
+							<ToolCallItem
+								key={part.id}
+								name={part.name}
+								done={completedToolIds.has(part.id)}
+								failed={failedToolIds.has(part.id)}
+								inFlight={isLatestAssistant && isLoading}
+							/>
 						);
 					}
 					return null;
@@ -380,16 +395,48 @@ function MessageView({
 	);
 }
 
-const TOOL_LABELS: Record<string, { active: string; done: string }> = {
-	list_jobs: { active: "Reading jobs", done: "Read jobs" },
-	create_job: { active: "Creating job", done: "Created job" },
-	update_job: { active: "Updating job", done: "Updated job" },
-	set_active_job: { active: "Switching active job", done: "Switched active job" },
-	list_sessions: { active: "Reading sessions", done: "Read sessions" },
-	create_session: { active: "Logging session", done: "Logged session" },
-	update_session: { active: "Editing session", done: "Edited session" },
-	delete_session: { active: "Deleting session", done: "Deleted session" },
+const TOOL_LABELS: Record<string, { active: string; done: string; failed: string }> = {
+	list_jobs: { active: "Reading jobs", done: "Read jobs", failed: "Couldn't read jobs" },
+	create_job: { active: "Creating job", done: "Created job", failed: "Couldn't create job" },
+	update_job: { active: "Updating job", done: "Updated job", failed: "Couldn't update job" },
+	delete_job: { active: "Deleting job", done: "Deleted job", failed: "Couldn't delete job" },
+	set_active_job: {
+		active: "Switching active job",
+		done: "Switched active job",
+		failed: "Couldn't switch active job",
+	},
+	list_sessions: {
+		active: "Reading sessions",
+		done: "Read sessions",
+		failed: "Couldn't read sessions",
+	},
+	create_session: { active: "Logging session", done: "Logged session", failed: "Couldn't log session" },
+	update_session: { active: "Editing session", done: "Edited session", failed: "Couldn't edit session" },
+	delete_session: {
+		active: "Deleting session",
+		done: "Deleted session",
+		failed: "Couldn't delete session",
+	},
 };
+
+function isErrorResult(part: { content?: string; error?: string }): boolean {
+	if (part.error) return true;
+	if (typeof part.content !== "string") return false;
+	// Legacy path: ToolCallManager.executeTools wraps thrown errors in this prefix.
+	if (part.content.startsWith("Error executing tool:")) return true;
+	// Current path: executeServerTool serializes errors as JSON { error: string }, then
+	// stream/processor.js forces state="complete" regardless, so the only signal is the payload shape.
+	try {
+		const parsed = JSON.parse(part.content);
+		return (
+			parsed != null &&
+			typeof parsed === "object" &&
+			typeof (parsed as { error?: unknown }).error === "string"
+		);
+	} catch {
+		return false;
+	}
+}
 
 const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
@@ -415,32 +462,59 @@ function Dots() {
 	);
 }
 
-function ToolCallItem({ name, done }: { name: string; done: boolean }) {
-	const label = TOOL_LABELS[name] ?? { active: name, done: name };
+function ToolCallItem({
+	name,
+	done,
+	failed,
+	inFlight,
+}: {
+	name: string;
+	done: boolean;
+	failed: boolean;
+	inFlight: boolean;
+}) {
+	const label = TOOL_LABELS[name] ?? { active: name, done: name, failed: name };
+	// Tool-results can be lost (e.g. an approved tool whose result arrives in a continuation
+	// stream — @tanstack/ai-client clears its toolCallId→messageId map on resetStreamState,
+	// so handleToolCallResultEvent silently drops the result). Don't keep spinning forever:
+	// once the run is no longer live, render an orphaned tool-call statically.
+	const isActive = !done && !failed && inFlight;
+	const containerClass = failed
+		? "border-destructive/30 bg-destructive/[0.06] text-destructive/90"
+		: done
+			? "border-primary/15 bg-primary/[0.04] text-primary/60"
+			: isActive
+				? "border-primary/15 bg-primary/[0.04] text-primary/80"
+				: "border-primary/15 bg-primary/[0.04] text-primary/50";
 	return (
 		<Item
 			size="xs"
-			className={
-				"border-primary/15 bg-primary/[0.04] rounded-md border py-1 font-mono " +
-				(done ? "text-primary/60" : "text-primary/80")
-			}
+			className={`${containerClass} rounded-md border py-1 font-mono`}
 		>
-			<ItemMedia variant="icon" className="text-primary/70">
-				{done ? (
+			<ItemMedia variant="icon" className={failed ? "text-destructive/80" : "text-primary/70"}>
+				{failed ? (
+					<span className="inline-block w-[1ch] text-center text-[11px]">✕</span>
+				) : done ? (
 					<span className="inline-block w-[1ch] text-center text-[11px]">✓</span>
-				) : (
+				) : isActive ? (
 					<Spinner />
+				) : (
+					<span className="inline-block w-[1ch] text-center text-[11px]">·</span>
 				)}
 			</ItemMedia>
 			<ItemContent>
 				<ItemTitle className="text-[11px] font-normal tracking-tight">
-					{done ? (
+					{failed ? (
+						label.failed
+					) : done ? (
 						label.done
-					) : (
+					) : isActive ? (
 						<>
 							{label.active}
 							<Dots />
 						</>
+					) : (
+						label.active
 					)}
 				</ItemTitle>
 			</ItemContent>
