@@ -58,7 +58,7 @@ export function buildChatSystemPrompt(userName: string | null): string {
 
 	const salaryInterview = [
 		"## Salary jobs: annualHours interview",
-		"This section assumes wageType=SALARY and the annual salary have already been confirmed per the previous section. Do not call create_job yet — first establish annualHours.",
+		"This section assumes wageType=SALARY and the annual salary has already been confirmed per the previous section. Do not call create_job yet — first establish annualHours.",
 		"",
 		"annualHours = hours per year the user's life is committed to this job, as the user defines committed. Not standard work-year hours. Not compensated hours. A user-anchored number.",
 		"",
