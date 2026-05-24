@@ -1,4 +1,5 @@
 import { createJob } from "~/data/job/create-job";
+import { deleteJob } from "~/data/job/delete-job";
 import { getJobs } from "~/data/job/get-jobs";
 import { setActiveJob } from "~/data/job/set-active-job";
 import { updateJob } from "~/data/job/update-job";
@@ -10,6 +11,7 @@ import { updateWorkSession } from "~/data/work-session/update-work-session";
 import {
 	createJobDef,
 	createSessionDef,
+	deleteJobDef,
 	deleteSessionDef,
 	listJobsDef,
 	listSessionsDef,
@@ -17,6 +19,8 @@ import {
 	updateJobDef,
 	updateSessionDef,
 } from "./definitions";
+
+// ---------- Jobs ----------
 
 const listJobs = listJobsDef.server(async () => {
 	const jobs = await getJobs();
@@ -71,10 +75,17 @@ const updateJobTool = updateJobDef.server(async (input) => {
 	return { job };
 });
 
+const deleteJobTool = deleteJobDef.server(async ({ jobId }) => {
+	const deleted = await deleteJob({ data: { jobId } });
+	return { id: deleted.id };
+});
+
 const setActiveJobTool = setActiveJobDef.server(async ({ jobId }) => {
 	await setActiveJob({ data: { jobId } });
 	return { ok: true };
 });
+
+// ---------- Work sessions ----------
 
 const listSessions = listSessionsDef.server(async ({ limit }) => {
 	const rows = await getWorkSessions();
@@ -138,10 +149,13 @@ const deleteSession = deleteSessionDef.server(async ({ workSessionId }) => {
 });
 
 export const serverTools = [
+	// Jobs
 	listJobs,
 	createJobTool,
 	updateJobTool,
+	deleteJobTool,
 	setActiveJobTool,
+	// Work sessions
 	listSessions,
 	createSession,
 	updateSession,

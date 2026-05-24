@@ -44,6 +44,8 @@ const isoDate = z
 	.string()
 	.meta({ description: "ISO-8601 datetime, e.g. 2026-05-20T08:57:00-07:00" });
 
+// ---------- Jobs ----------
+
 export const listJobsDef = toolDefinition({
 	name: "list_jobs",
 	description: "List all of the user's jobs. Returns the active job first.",
@@ -84,12 +86,23 @@ export const updateJobDef = toolDefinition({
 	outputSchema: z.object({ job: jobShape }),
 });
 
+export const deleteJobDef = toolDefinition({
+	name: "delete_job",
+	description:
+		"Permanently delete a job. Fails if the job has any work sessions — delete those first or keep the job for history. Requires user approval before running.",
+	inputSchema: z.object({ jobId: z.string().min(1) }),
+	outputSchema: z.object({ id: z.string() }),
+	needsApproval: true,
+});
+
 export const setActiveJobDef = toolDefinition({
 	name: "set_active_job",
 	description: "Set which job is active. Pass jobId=null to clear the active job.",
 	inputSchema: z.object({ jobId: z.string().nullable() }),
 	outputSchema: z.object({ ok: z.boolean() }),
 });
+
+// ---------- Work sessions ----------
 
 export const listSessionsDef = toolDefinition({
 	name: "list_sessions",
@@ -136,10 +149,13 @@ export const deleteSessionDef = toolDefinition({
 });
 
 export const allToolDefs = [
+	// Jobs
 	listJobsDef,
 	createJobDef,
 	updateJobDef,
+	deleteJobDef,
 	setActiveJobDef,
+	// Work sessions
 	listSessionsDef,
 	createSessionDef,
 	updateSessionDef,
@@ -149,6 +165,7 @@ export const allToolDefs = [
 export const mutationToolNames: ReadonlySet<string> = new Set([
 	createJobDef.name,
 	updateJobDef.name,
+	deleteJobDef.name,
 	setActiveJobDef.name,
 	createSessionDef.name,
 	updateSessionDef.name,
