@@ -3,7 +3,7 @@ import { createJobDef, createSessionDef, updateJobDef } from "../definitions";
 
 describe("createJobDef.inputSchema", () => {
 	it("accepts a HOURLY job with hourlyRateMinor", () => {
-		const parsed = createJobDef.inputSchema.safeParse({
+		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "Home Depot",
 			wageType: "HOURLY",
 			currency: "USD",
@@ -13,7 +13,7 @@ describe("createJobDef.inputSchema", () => {
 	});
 
 	it("accepts a SALARY job with annualSalaryMinor + annualHours + notes", () => {
-		const parsed = createJobDef.inputSchema.safeParse({
+		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "Google",
 			wageType: "SALARY",
 			currency: "USD",
@@ -25,7 +25,7 @@ describe("createJobDef.inputSchema", () => {
 	});
 
 	it("rejects currency that is not 3 chars", () => {
-		const parsed = createJobDef.inputSchema.safeParse({
+		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "X",
 			wageType: "HOURLY",
 			currency: "US",
@@ -35,7 +35,7 @@ describe("createJobDef.inputSchema", () => {
 	});
 
 	it("rejects notes longer than 2000 chars", () => {
-		const parsed = createJobDef.inputSchema.safeParse({
+		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "X",
 			wageType: "SALARY",
 			currency: "USD",
@@ -49,14 +49,14 @@ describe("createJobDef.inputSchema", () => {
 
 describe("updateJobDef.inputSchema", () => {
 	it("requires jobId", () => {
-		const parsed = updateJobDef.inputSchema.safeParse({ name: "X" });
+		const parsed = updateJobDef.inputSchema!.safeParse({ name: "X" });
 		expect(parsed.success).toBe(false);
 	});
 });
 
 describe("createSessionDef.inputSchema", () => {
 	it("accepts ISO timestamps and optional breaks", () => {
-		const parsed = createSessionDef.inputSchema.safeParse({
+		const parsed = createSessionDef.inputSchema!.safeParse({
 			startedAt: "2026-05-20T08:00:00-07:00",
 			endedAt: "2026-05-20T14:00:00-07:00",
 			breaks: [
