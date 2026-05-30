@@ -13,6 +13,7 @@
  */
 export const MODEL_WEIGHTS: Readonly<Record<string, number>> = {
 	"mistralai/mistral-nemo": 1.0,
+	"openai/gpt-4o-mini-2024-07-18": 1.0,
 	"qwen/qwen3-asr-flash-2026-02-10": 2.0,
 } as const;
 

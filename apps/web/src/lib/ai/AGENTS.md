@@ -6,7 +6,7 @@ Server-side OpenRouter integration for the web app. Uses TanStack AI (`chat()`, 
 
 | Constant         | Value                                                             |
 | ---------------- | ----------------------------------------------------------------- |
-| Chat model       | `mistralai/mistral-nemo` (`OPENROUTER_DEFAULT_MODEL`)             |
+| Chat model       | `openai/gpt-4o-mini-2024-07-18` (`OPENROUTER_DEFAULT_MODEL`)      |
 | Transcribe model | `qwen/qwen3-asr-flash-2026-02-10` (`OPENROUTER_TRANSCRIBE_MODEL`) |
 | Chat adapter     | `createOpenRouterText` via `createOpenRouterAdapter()`            |
 | API key          | `env.OPENROUTER_API_KEY` (Cloudflare binding)                     |
@@ -60,7 +60,7 @@ Place client code under `src/features/ai/`.
 
 Different models cost very different per-token amounts. To keep the wallet safe across model swaps without forcing a schema migration every time, we use a **weighted token budget**:
 
-- The daily limit (`AI_USAGE_LIMITS.dailyTokenLimit`, currently 100k) is denominated in **weighted tokens**.
+- The daily limit (`AI_USAGE_LIMITS.dailyTokenLimit`, currently 35k) is denominated in **weighted tokens**.
 - `recordAiUsage` multiplies raw tokens by `weightFor(model)` before incrementing `AiChatUsageDaily.totalTokens`.
 - `AiChatUsageEvent` still stores raw tokens (audit trail / accurate analytics).
 - Weights live in [`usage/model-pricing.ts`](./usage/model-pricing.ts). Default weight for unknown models is `2.0` (conservative).
@@ -69,6 +69,7 @@ Approximate calibration (2026-05):
 
 | Model                             | `$/Mtok` (in / out)  | Weight |
 | --------------------------------- | -------------------- | ------ |
+| `openai/gpt-4o-mini-2024-07-18`   | ~$0.15 / $0.60       | 1.0    |
 | `mistralai/mistral-nemo`          | ~$0.04 / $0.10       | 1.0    |
 | `qwen/qwen3-asr-flash-2026-02-10` | ~$0.000035/sec audio | 2.0    |
 

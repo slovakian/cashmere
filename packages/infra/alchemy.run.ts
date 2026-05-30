@@ -46,6 +46,7 @@ export const web = await TanStackStart("web", {
 				: app.stage.startsWith("pr-")
 					? (prUrl ?? Worker.DevUrl)
 					: "http://localhost:3000",
+		APP_STAGE: app.stage,
 		EXTENSION_ALLOWED_ORIGINS:
 			app.stage === "prod"
 				? PROD_CHROME_EXTENSION_ORIGIN

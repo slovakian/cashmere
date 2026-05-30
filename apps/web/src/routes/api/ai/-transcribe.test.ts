@@ -98,7 +98,7 @@ describe("POST /api/ai/transcribe", () => {
 		mocks.getSession.mockResolvedValue({ user: { id: "u1" } });
 		const limitErr = Object.assign(new Error("limit"), {
 			code: "AI_USAGE_LIMIT",
-			summary: { used: 100_000, limit: 100_000 },
+			summary: { used: 200_000, limit: 200_000 },
 		});
 		mocks.assertAiUsageAllowed.mockRejectedValue(limitErr);
 		const res = await handler({ request: audioRequest() });
