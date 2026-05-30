@@ -6,7 +6,8 @@
 		"build": "vp build",
 		"serve": "vp preview",
 		"dev": "vp dev",
-		"test": "vp test run --root ../.. --project web --passWithNoTests"
+		"test": "vp test run --root ../.. --project web --passWithNoTests",
+		"test:evals": "RUN_AI_EVALS=1 vp test run --config vitest.evals.config.ts"
 	},
 	"dependencies": {
 		"@hugeicons/core-free-icons": "^4.1.1",
