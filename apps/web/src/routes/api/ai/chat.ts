@@ -5,7 +5,12 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { createAuth } from "@wageslav3/auth";
 import type { AiUsageSummary } from "@wageslav3/schemas";
 import { runChatTurn } from "~/features/ai/chat";
+import { attachAiDebugSink } from "~/lib/ai";
 import { assertAiUsageAllowed, createAiUsageMiddleware } from "~/lib/ai/usage";
+
+// Attach the AI debug observability sink once at module scope.
+// No-op unless AI_DEBUG=1 is set in the environment.
+attachAiDebugSink();
 
 type AiUsageLimitError = Error & { code: "AI_USAGE_LIMIT"; summary: AiUsageSummary };
 
