@@ -18,14 +18,13 @@ Assistant identity and product context live in [`system-prompt.ts`](./system-pro
 ## Chat usage
 
 ```ts
-import { chat } from "@tanstack/ai";
-import { createOpenRouterAdapter } from "~/lib/ai";
-import { buildChatSystemPrompt } from "~/lib/ai/system-prompt";
+import { runChatTurn } from "~/features/ai/chat";
 
-const stream = chat({
-	adapter: createOpenRouterAdapter(),
+const stream = runChatTurn({
 	messages,
-	systemPrompts: [buildChatSystemPrompt(userName)],
+	userName: session.user.name ?? null,
+	middleware: [createAiUsageMiddleware(session.user.id)],
+	abortController,
 });
 ```
 
@@ -34,6 +33,39 @@ const stream = chat({
 - **POST** `/api/ai/chat` — [`src/routes/api/ai/chat.ts`](../../routes/api/ai/chat.ts)
 - Requires an authenticated session (Better Auth cookie)
 - Returns SSE via `toServerSentEventsResponse()`
+
+## Orchestrator
+
+Chat orchestration lives in [`src/features/ai/chat/run-chat-turn.ts`](../../features/ai/chat/run-chat-turn.ts). The HTTP route is a thin shell: it auth-checks, asserts the daily budget, attaches the usage middleware, and pipes `runChatTurn(...)` into `toServerSentEventsResponse`. All chat behavior — system prompt, tools, default adapter — is selected inside `runChatTurn` and can be overridden via its options object (this is what the tests do).
+
+```ts
+import { runChatTurn } from "~/features/ai/chat";
+
+const stream = runChatTurn({
+	messages,
+	userName: session.user.name ?? null,
+	middleware: [createAiUsageMiddleware(session.user.id)],
+	abortController,
+});
+```
+
+## Observability
+
+[`src/lib/ai/observability.ts`](./observability.ts) attaches `@tanstack/ai-event-client` subscribers when `AI_DEBUG=1` (read from `process.env`). It logs only event names, tool names, finish reasons, token counts, and latencies — never message text or the API key. The chat route calls `attachAiDebugSink()` at import time so the subscription survives across requests in the same worker. Subscriptions use `{ withEventTarget: true }` so events fire outside the devtools panel.
+
+To trace a single turn locally:
+
+```bash
+cd apps/web && AI_DEBUG=1 bun run dev
+```
+
+## Testing
+
+Three layers, all under `apps/web/src/{lib,features}/ai/**/__tests__`:
+
+1. **Schema + guards (Layer 1)** — `features/ai/tools/__tests__/definitions.test.ts` and `server.test.ts`. Pure zod and guard tests; data layer is mocked.
+2. **Behavioral (Layer 2)** — `features/ai/chat/__tests__/run-chat-turn.test.ts`. Drives `runChatTurn` with `createScriptedAdapter` (deterministic LLM stand-in) and asserts on `aiEventClient` events (via the `collectAiEvents` helper) plus mocked data-layer side effects. Use this for any behavior you want to lock down (tool routing, the agentic tool→result→reply loop, usage middleware composition).
+3. **Real-LLM evals (Layer 3)** — `features/ai/chat/__tests__/interview.eval.ts`. Skipped by default. Run with `bun run test:evals` (sets `RUN_AI_EVALS=1`) after putting `OPENROUTER_API_KEY` in the environment. Assertions target tool-call presence/absence, not prose. Treat failures as prompt regressions, not test bugs.
 
 ## Transcription endpoint
 
