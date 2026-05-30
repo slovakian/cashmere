@@ -1,12 +1,10 @@
-import { chat, toServerSentEventsResponse } from "@tanstack/ai";
+import { toServerSentEventsResponse } from "@tanstack/ai";
 import { createFileRoute } from "@tanstack/react-router";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
 import { createAuth } from "@wageslav3/auth";
 import type { AiUsageSummary } from "@wageslav3/schemas";
-import { serverTools } from "~/features/ai/tools/server";
-import { createOpenRouterAdapter } from "~/lib/ai";
-import { buildChatSystemPrompt } from "~/lib/ai/system-prompt";
+import { runChatTurn } from "~/features/ai/chat";
 import { assertAiUsageAllowed, createAiUsageMiddleware } from "~/lib/ai/usage";
 
 type AiUsageLimitError = Error & { code: "AI_USAGE_LIMIT"; summary: AiUsageSummary };
@@ -49,11 +47,9 @@ export const Route = createFileRoute("/api/ai/chat")({
 				const abortController = new AbortController();
 				const { messages } = await request.json();
 
-				const stream = chat({
-					adapter: createOpenRouterAdapter(),
+				const stream = runChatTurn({
 					messages,
-					systemPrompts: [buildChatSystemPrompt(session.user.name ?? null)],
-					tools: serverTools,
+					userName: session.user.name ?? null,
 					abortController,
 					middleware: [createAiUsageMiddleware(session.user.id)],
 				});
