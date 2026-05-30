@@ -75,6 +75,10 @@ async function drain(stream: AsyncIterable<unknown>) {
 			});
 			return drain(stream);
 		});
+		// Guard against a vacuous pass: a failed or unauthenticated LLM call
+		// produces no completion event, which would make the create_job
+		// assertion trivially true. Require a real response first.
+		expect(events.some((e) => e.name === "text:request:completed")).toBe(true);
 		const toolCalls = events.filter(
 			(e) => e.name === "tools:call:requested" || e.name === "tools:call:completed",
 		);
@@ -92,6 +96,8 @@ async function drain(stream: AsyncIterable<unknown>) {
 			});
 			return drain(stream);
 		});
+		// Guard against a vacuous pass (see note in the first eval).
+		expect(events.some((e) => e.name === "text:request:completed")).toBe(true);
 		const calledCreateJob = events.some(
 			(e) =>
 				(e.name === "tools:call:requested" || e.name === "tools:call:completed") &&
