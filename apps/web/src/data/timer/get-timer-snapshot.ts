@@ -11,6 +11,7 @@ export type TimerSnapshotJob = {
 	annualSalaryMinor: number | null;
 	annualHours: number | null;
 	currency: string;
+	countryCode: string | null;
 	isActive: boolean;
 	notes: string | null;
 };
@@ -75,6 +76,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			countryCode: job.countryCode,
 			isActive: job.isActive,
 			notes: job.notes,
 		}));

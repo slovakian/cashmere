@@ -15,7 +15,7 @@
 			"@prisma/client": "^7.7.0",
 			"better-auth": "1.5.5",
 			"@types/react-dom": "^19.2.3",
-			"alchemy": "^0.91.2",
+			"alchemy": "^0.93.9",
 			"vite": "npm:@voidzero-dev/vite-plus-core@latest",
 			"vitest": "npm:@voidzero-dev/vite-plus-test@latest",
 			"vite-plus": "latest"
@@ -44,6 +44,7 @@
 	},
 	"dependencies": {
 		"@wageslav3/env": "workspace:*",
+		"alchemy": "^0.93.9",
 		"dotenv": "catalog:",
 		"zod": "catalog:"
 	},
@@ -54,7 +55,7 @@
 		"@wageslav3/config": "workspace:*",
 		"turbo": "^2.8.12",
 		"typescript": "catalog:",
-		"vite-plus": "catalog:"
+		"vite-plus": "^0.1.23"
 	},
 	"overrides": {
 		"vite": "catalog:",

@@ -10,6 +10,7 @@
 		"test": "vp test run --root ../.. --project @wageslav3/ppp --passWithNoTests"
 	},
 	"dependencies": {
+		"@wageslav3/schemas": "workspace:*",
 		"zod": "catalog:"
 	},
 	"devDependencies": {

@@ -13,6 +13,7 @@ model Job {
   annualSalaryMinor Int?
   annualHours       Int?
   currency          String
+  countryCode       String?
   isActive          Boolean       @default(false)
   notes             String?
   createdAt         DateTime      @default(now())

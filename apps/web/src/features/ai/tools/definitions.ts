@@ -1,5 +1,11 @@
 import { toolDefinition } from "@tanstack/ai";
+import { countryCodeEnum } from "@wageslav3/schemas";
 import { z } from "zod";
+
+const countryCodeField = countryCodeEnum.meta({
+	description:
+		"ISO 3166-1 alpha-2 country where this job's pay is economically based (e.g. US, DE, TH). Anchors PPP feels-like comparisons. Optional — omit if the user hasn't said.",
+});
 
 const jobShape = z.object({
 	id: z.string(),
@@ -9,6 +15,9 @@ const jobShape = z.object({
 	annualSalaryMinor: z.number().int().nullable(),
 	annualHours: z.number().int().nullable(),
 	currency: z.string(),
+	// Output is a loose string (trusts the DB, tolerates legacy codes); inputs
+	// below validate strictly against countryCodeField.
+	countryCode: z.string().nullable(),
 	isActive: z.boolean(),
 	notes: z
 		.string()
@@ -61,6 +70,7 @@ export const createJobDef = toolDefinition({
 		name: z.string().min(1).max(100),
 		wageType: z.enum(["HOURLY", "SALARY"]),
 		currency: z.string().length(3).meta({ description: "ISO 4217 e.g. USD" }),
+		countryCode: countryCodeField.optional(),
 		hourlyRateMinor: z.number().int().positive().optional(),
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),
@@ -78,6 +88,7 @@ export const updateJobDef = toolDefinition({
 		jobId: z.string().min(1),
 		name: z.string().min(1).max(100).optional(),
 		currency: z.string().length(3).optional(),
+		countryCode: countryCodeField.optional(),
 		hourlyRateMinor: z.number().int().positive().optional(),
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),

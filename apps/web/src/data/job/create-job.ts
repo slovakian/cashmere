@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { countryCodeEnum } from "@wageslav3/schemas";
 import { z } from "zod";
 
 import { createPrismaClient } from "@wageslav3/db";
@@ -11,6 +12,7 @@ const createJobSchema = z.discriminatedUnion("wageType", [
 		wageType: z.literal("HOURLY"),
 		hourlyRateMinor: z.number().int().positive(),
 		currency: z.string().length(3),
+		countryCode: countryCodeEnum.optional(),
 		setActive: z.boolean().optional(),
 		notes: z.string().trim().max(2000).optional(),
 	}),
@@ -20,6 +22,7 @@ const createJobSchema = z.discriminatedUnion("wageType", [
 		annualSalaryMinor: z.number().int().positive(),
 		annualHours: z.number().int().positive(),
 		currency: z.string().length(3),
+		countryCode: countryCodeEnum.optional(),
 		setActive: z.boolean().optional(),
 		notes: z.string().trim().max(2000).optional(),
 	}),
@@ -42,6 +45,7 @@ export const createJob = createServerFn({ method: "POST" })
 			name: data.name,
 			wageType: data.wageType,
 			currency: data.currency,
+			countryCode: data.countryCode ?? null,
 			isActive: shouldActivate,
 			notes: data.notes && data.notes.length > 0 ? data.notes : null,
 			...(data.wageType === "HOURLY"
@@ -78,6 +82,7 @@ export const createJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			countryCode: job.countryCode,
 			isActive: job.isActive,
 			notes: job.notes,
 		};

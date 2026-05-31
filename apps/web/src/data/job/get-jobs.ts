@@ -23,6 +23,7 @@ export const getJobs = createServerFn({ method: "GET" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			countryCode: job.countryCode,
 			isActive: job.isActive,
 			notes: job.notes,
 		}));

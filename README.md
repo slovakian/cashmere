@@ -13,25 +13,14 @@ Monorepo for the WageSlav3 product: shift earnings in the web app, a browser ext
 
 ## Prerequisites
 
-- **[mise](https://mise.jdx.dev/)** for Bun version management (this repo needs **1.3.5**; other tools on your machine may need **≥ 1.3.14**).
+- **[Bun](https://bun.sh/) 1.3.5** (see `.bun-version` and `packageManager` in `package.json`). Install or switch with:
+
+  ```bash
+  curl -fsSL https://bun.sh/install | bash -s -- bun-v1.3.5
+  ```
+
+  Newer stable Bun (1.3.14+) currently segfaults when running local Alchemy (`bun run dev`) on macOS; retry only after verifying `packages/infra` + `alchemy dev` on your machine.
 - **`apps/web` env**: Copy `apps/web/.env.example` → `apps/web/.env` and fill in values for local OAuth, auth secret, DB URL as needed for your setup.
-
-### Bun via mise (one-time)
-
-```bash
-curl https://mise.run | sh
-# Add to ~/.zshrc if the installer did not: eval "$(mise activate zsh)"
-
-mise install bun@1.3.14 bun@1.3.5
-mise use -g bun@1.3.14          # oh-my-pi and other CLIs outside this repo
-cd /path/to/wageslav3
-mise trust                      # trust this repo's mise.toml (first visit)
-mise install                    # installs bun 1.3.5 from mise.toml
-```
-
-Inside this repo, `bun --version` should be **1.3.5**. Outside, **1.3.14**. Do not use `bun upgrade` for version changes—use `mise install` / edit `mise.toml` instead.
-
-The pin matches `packageManager` in `package.json` and `.bun-version`. **1.3.14+** currently segfaults `bun run dev` here (Alchemy `bun --watch` on macOS).
 - **Deploy / preview (optional)**: For `bun run deploy` / `bun run destroy` from your machine you also need `packages/infra/.env` (see `packages/infra/.env.example`). CI uses repository secrets instead.
 
 ## Getting started

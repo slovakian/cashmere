@@ -1,7 +1,10 @@
+import { countryCodeEnum } from "@wageslav3/schemas";
 import { z } from "zod";
 
+export type { CountryCode } from "@wageslav3/schemas";
+
 export const countrySchema = z.object({
-	code: z.string().length(2),
+	code: countryCodeEnum,
 	name: z.string().min(1),
 	currency: z.string().length(3),
 	locale: z.string().min(2),
@@ -11,8 +14,6 @@ export const countrySchema = z.object({
 });
 
 export type Country = z.infer<typeof countrySchema>;
-
-export type CountryCode = string;
 
 export interface ConversionResult {
 	fromCountry: Country;

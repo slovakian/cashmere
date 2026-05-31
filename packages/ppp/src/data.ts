@@ -1,9 +1,15 @@
-import type { Country, CountryCode } from "./types";
+import { COUNTRY_CODES, type CountryCode } from "@wageslav3/schemas";
+
+import type { Country } from "./types";
+
+export { COUNTRY_CODES };
 
 // pppFactor = local currency units per international dollar.
 // Source: World Bank "PPP conversion factor, GDP (LCU per international $)" (PA.NUS.PPP),
 // 2023 vintage where available, rounded. Values are intentionally approximate — the app
 // is not a financial tool. To refresh, see https://data.worldbank.org/indicator/PA.NUS.PPP.
+// Keyed by the canonical CountryCode union — TypeScript enforces that every
+// supported country code has a corresponding PPP data row here.
 export const COUNTRIES: Record<CountryCode, Country> = {
 	US: {
 		code: "US",
@@ -187,10 +193,10 @@ export const COUNTRIES: Record<CountryCode, Country> = {
 	},
 };
 
-export const COUNTRY_CODES: CountryCode[] = Object.keys(COUNTRIES);
-
-export function getCountry(code: CountryCode): Country | undefined {
-	return COUNTRIES[code];
+// `code` is intentionally `string`: callers pass unvalidated values (localStorage
+// preferences, DB columns) and rely on the `undefined` return to detect misses.
+export function getCountry(code: string): Country | undefined {
+	return COUNTRIES[code as CountryCode];
 }
 
 // Best-effort fallback for migrating old `currency`-only preferences. Picks the most

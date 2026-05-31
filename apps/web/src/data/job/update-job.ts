@@ -23,6 +23,7 @@ export const updateJob = createServerFn({ method: "POST" })
 		const updates: Record<string, unknown> = {};
 		if (data.name !== undefined) updates.name = data.name;
 		if (data.currency !== undefined) updates.currency = data.currency;
+		if (data.countryCode !== undefined) updates.countryCode = data.countryCode;
 		if (existing.wageType === "HOURLY") {
 			if (data.hourlyRateMinor !== undefined) updates.hourlyRateMinor = data.hourlyRateMinor;
 		} else {
@@ -46,6 +47,7 @@ export const updateJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			countryCode: job.countryCode,
 			isActive: job.isActive,
 			notes: job.notes,
 		};

@@ -86,9 +86,11 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 - **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is _not_ the DB the app talks to at runtime — that's the miniflare D1 under `.alchemy/miniflare/v3/d1`. Don't conflate them.
 - **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch in production.
 
-## Bun version (mise)
+## Bun version
 
-This repo pins **Bun 1.3.5** via `mise.toml` (and `.bun-version`). Use [mise](https://mise.jdx.dev/): global default `bun@1.3.14` for other tools; `mise install` in-repo for dev. Do not bump to 1.3.14+ without re-testing `bun run dev` (Alchemy watch-mode segfault on newer Bun on macOS).
+Pin is **Bun 1.3.5** via `.bun-version` and `packageManager` in `package.json` (no mise). Install with `curl -fsSL https://bun.sh/install | bash -s -- bun-v1.3.5` if `bun --version` does not match. CI uses `oven-sh/setup-bun` with `bun-version-file: .bun-version`.
+
+Do not bump to **1.3.14+** without re-testing `bun run dev` on macOS: Bun currently segfaults when Alchemy runs `alchemy.run.ts` (with or without `--watch`). Alchemy is on **0.93.9**; the crash is in Bun, not Alchemy.
 
 ## Common commands
 

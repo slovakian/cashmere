@@ -1,3 +1,4 @@
+import { countryCodeEnum } from "@wageslav3/schemas";
 import { z } from "zod";
 
 export const updateJobSchema = z
@@ -8,6 +9,7 @@ export const updateJobSchema = z
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),
 		currency: z.string().length(3).optional(),
+		countryCode: countryCodeEnum.optional(),
 		notes: z.string().trim().max(2000).optional(),
 	})
 	.superRefine((value, ctx) => {
