@@ -45,9 +45,12 @@ export type TimerPersistence = {
 export type PreferencesSlice = {
 	hourlyWage: string;
 	homeCountryCode: string;
+	comparisonCountryCodes: string[];
 	hasLoadedPreferences: boolean;
 	setHourlyWage: (value: string) => void;
 	setHomeCountryCode: (code: string) => void;
+	addComparisonCountry: (code: string) => void;
+	removeComparisonCountry: (code: string) => void;
 	loadPreferencesFromStorage: () => void;
 };
 
