@@ -4,6 +4,9 @@ import { createPrismaClient } from "@wageslav3/db";
 import type { CountryCode } from "@wageslav3/schemas";
 import { optionalAuthMiddleware } from "~/data/middleware/optional";
 
+import { buildSsrComparisons } from "./build-ssr-comparisons";
+import type { Comparison } from "~/features/timer/lib/compute-comparisons";
+
 export type TimerSnapshotJob = {
 	id: string;
 	name: string;
@@ -50,6 +53,8 @@ export type TimerSnapshot = {
 	// Server-persisted timer preferences for signed-in users. `null` for anonymous
 	// visitors, whose preferences live in localStorage and load after hydration.
 	preferences: TimerSnapshotPreferences | null;
+	/** Loader-derived rows for SSR (signed-in users with pinned countries). */
+	ssrComparisons: Comparison[];
 };
 
 /** Tolerant decode of the JSON-encoded `comparisonCountryCodes` column. */
@@ -76,7 +81,14 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 		const userId = context.session?.user.id;
 
 		if (!userId) {
-			return { signedIn: false, jobs: [], activeJob: null, liveSession: null, preferences: null };
+			return {
+				signedIn: false,
+				jobs: [],
+				activeJob: null,
+				liveSession: null,
+				preferences: null,
+				ssrComparisons: [],
+			};
 		}
 
 		const prisma = createPrismaClient();
@@ -125,6 +137,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			jobs: mappedJobs,
 			activeJob,
 			preferences,
+			ssrComparisons: buildSsrComparisons(preferences),
 			liveSession: session
 				? {
 						id: session.id,

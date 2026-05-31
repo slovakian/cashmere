@@ -1,16 +1,9 @@
 import { useMemo } from "react";
 
-import {
-	convertFeelsLike,
-	COUNTRIES,
-	type Country,
-	countryForCurrency,
-	createMoneyFormatter,
-	type FeelsLikeResult,
-	flagEmoji,
-	getCountry,
-} from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
 
+import { computeComparisons, type Comparison } from "../lib/compute-comparisons";
+export type { Comparison } from "../lib/compute-comparisons";
 import { noopPersistence } from "../persistence/noop-persistence";
 import { useTimerStore } from "../timer-provider";
 import { createTimerStore } from "./create-timer-store";
@@ -78,33 +71,6 @@ export function selectBillableMs(s: TimerStore): number {
 export function selectEarnings(s: TimerStore): number {
 	const rateMinor = s.session?.wage.hourlyRateMinor ?? 0;
 	return (rateMinor / MINOR_PER_MAJOR) * (selectBillableMs(s) / MS_PER_HOUR);
-}
-
-export interface Comparison {
-	code: string;
-	country: Country;
-	flag: string;
-	result: FeelsLikeResult;
-}
-
-function computeComparisons(
-	homeCountryCode: string,
-	comparisonCountryCodes: string[],
-	earnings: number,
-): Comparison[] {
-	const home = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
-	return comparisonCountryCodes
-		.map((code) => {
-			const country = getCountry(code);
-			if (!country) return null; // valid ISO code we simply have no PPP/FX data for
-			return {
-				code,
-				country,
-				flag: flagEmoji(code),
-				result: convertFeelsLike(earnings, home, country),
-			};
-		})
-		.filter((c): c is Comparison => c !== null);
 }
 
 /**

@@ -7,7 +7,7 @@ import {
 	Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { COUNTRIES, countryForCurrency, SUPPORTED_COUNTRY_CODES } from "@wageslav3/ppp";
 import {
@@ -37,6 +37,8 @@ import { DEFAULT_HOME_COUNTRY } from "~/features/timer/store/slices/preferences-
 
 import { JobSelector } from "./-components/job-selector";
 import { TimerComparison } from "./-components/timer-comparison";
+
+const mainRouteApi = getRouteApi("/_main");
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
 
@@ -47,6 +49,7 @@ export const Route = createFileRoute("/_main/")({
 function HomeComponent() {
 	useTimerClock();
 	const { data: session } = useAuth();
+	const timerSnapshot = mainRouteApi.useLoaderData();
 
 	const homeCountry = useHomeCountry();
 	const homeCountryCode = useTimerField.homeCountryCode();
@@ -192,7 +195,12 @@ function HomeComponent() {
 
 				<Separator orientation="horizontal" />
 
-				<TimerComparison />
+				<TimerComparison
+					signedIn={timerSnapshot.signedIn}
+					ssrComparisons={timerSnapshot.ssrComparisons}
+					ssrHomeCountryCode={timerSnapshot.preferences?.homeCountryCode ?? null}
+					ssrComparisonCodes={timerSnapshot.preferences?.comparisonCountryCodes ?? []}
+				/>
 			</Page.Content>
 		</Page>
 	);
