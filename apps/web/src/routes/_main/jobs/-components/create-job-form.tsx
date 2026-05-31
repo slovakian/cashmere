@@ -15,7 +15,9 @@ import { Label } from "@wageslav3/ui/components/label";
 import {
 	Select,
 	SelectContent,
+	SelectGroup,
 	SelectItem,
+	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
 } from "@wageslav3/ui/components/select";
@@ -35,6 +37,21 @@ const DEFAULT_ANNUAL_HOURS = 2080;
 
 // Radix Select can't use an empty-string item value, so "no country" needs a sentinel.
 const NO_COUNTRY = "__none__";
+
+/** Shown first in the country picker — US first, then other common Western markets. */
+const PREFERRED_COUNTRY_CODES = ["US", "GB", "CA", "AU", "DE", "FR"] as const;
+
+const PREFERRED_COUNTRY_CODE_SET = new Set<string>(PREFERRED_COUNTRY_CODES);
+
+const COUNTRY_BY_CODE = new Map(COUNTRIES.map((country) => [country.code, country]));
+
+const preferredCountries = PREFERRED_COUNTRY_CODES.map(
+	(code) => COUNTRY_BY_CODE.get(code)!,
+);
+
+const otherCountries = COUNTRIES.filter(
+	(country) => !PREFERRED_COUNTRY_CODE_SET.has(country.code),
+);
 
 const formSchema = z
 	.object({
@@ -287,13 +304,26 @@ export function CreateJobForm() {
 								<SelectTrigger className="w-full font-mono" id={field.name}>
 									<SelectValue placeholder="Not specified" />
 								</SelectTrigger>
-								<SelectContent className="max-h-80">
+								<SelectContent
+									className="max-h-80"
+									alignItemWithTrigger={false}
+								>
 									<SelectItem value={NO_COUNTRY}>Not specified</SelectItem>
-									{COUNTRIES.map((country) => (
-										<SelectItem key={country.code} value={country.code}>
-											{country.name}
-										</SelectItem>
-									))}
+									<SelectGroup>
+										{preferredCountries.map((country) => (
+											<SelectItem key={country.code} value={country.code}>
+												{country.name}
+											</SelectItem>
+										))}
+									</SelectGroup>
+									<SelectSeparator />
+									<SelectGroup>
+										{otherCountries.map((country) => (
+											<SelectItem key={country.code} value={country.code}>
+												{country.name}
+											</SelectItem>
+										))}
+									</SelectGroup>
 								</SelectContent>
 							</Select>
 						</Field>
