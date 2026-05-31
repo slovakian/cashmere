@@ -54,6 +54,22 @@ export function MyRoute() {
 - The header slot is wired via React context — `Page.Header` registers its children on mount and clears them on unmount, so navigation swaps headers automatically.
 - Keep header content compact (the slot is ~3.5rem tall) and styled to match the gridline aesthetic (mono caps labels, divide-x dividers, no chunky form controls).
 
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) on the subject line:
+
+```
+type(optional-scope): short imperative summary
+```
+
+- **Types:** `feat` (user-facing change), `fix` (bug), `chore` (tooling/deps/config), `docs`, `test`, `refactor` (no behavior change).
+- **Scope** (optional): area or package when it helps scan history — e.g. `web`, `extension`, `ai`, `db`, `ui`.
+- **Subject:** imperative, lowercase, no trailing period; one line, ~72 chars or less. Say what changed, not how you changed it.
+
+Examples: `feat(web): show annual salary on job list`, `fix(ai): skip usage cap in local dev`, `chore: pin Bun to 1.3.5`.
+
+Body/footer are optional; use them only when the subject line is not enough (breaking changes, issue refs).
+
 ## Working agreement for agents
 
 - Prefer small, focused changes that preserve the current architecture.
