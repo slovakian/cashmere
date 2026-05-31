@@ -20,6 +20,7 @@ Monorepo for the WageSlav3 product: shift earnings in the web app, a browser ext
   ```
 
   Newer stable Bun (1.3.14+) currently segfaults when running local Alchemy (`bun run dev`) on macOS; retry only after verifying `packages/infra` + `alchemy dev` on your machine.
+
 - **`apps/web` env**: Copy `apps/web/.env.example` → `apps/web/.env` and fill in values for local OAuth, auth secret, DB URL as needed for your setup.
 - **Deploy / preview (optional)**: For `bun run deploy` / `bun run destroy` from your machine you also need `packages/infra/.env` (see `packages/infra/.env.example`). CI uses repository secrets instead.
 
@@ -44,11 +45,11 @@ Then open the URL printed by the dev server (the web app listens on port **3000*
 
 GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
 
-| Trigger | What happens |
-|--------|----------------|
-| **Push to `main`** | Deploy production (`STAGE`: `prod`). |
-| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`). |
-| **PR closed** | Destroy that preview (`cleanup` job; never targets prod). |
+| Trigger                 | What happens                                              |
+| ----------------------- | --------------------------------------------------------- |
+| **Push to `main`**      | Deploy production (`STAGE`: `prod`).                      |
+| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`).      |
+| **PR closed**           | Destroy that preview (`cleanup` job; never targets prod). |
 
 The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare, Alchemy state, auth/OAuth/API keys used at build/deploy time) must be configured on the repo; forks and outside contributors typically **won’t** have access to those—local development and MR review still work without them.
 
@@ -58,7 +59,7 @@ Maintainers run the same deploy/destroy scripts locally when needed (`bun run de
 
 - `bun run check` — format + lint with fixes (preferred before pushing)
 - `bun run fmt` / `bun run fmt:check` — Oxfmt
-- `bun run lint` / `bun run lint:fix` — Oxlint  
+- `bun run lint` / `bun run lint:fix` — Oxlint
 - Typecheck: `bun run check-types`
 
 ## Project layout

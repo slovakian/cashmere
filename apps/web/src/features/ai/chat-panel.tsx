@@ -410,8 +410,16 @@ const TOOL_LABELS: Record<string, { active: string; done: string; failed: string
 		done: "Read sessions",
 		failed: "Couldn't read sessions",
 	},
-	create_session: { active: "Logging session", done: "Logged session", failed: "Couldn't log session" },
-	update_session: { active: "Editing session", done: "Edited session", failed: "Couldn't edit session" },
+	create_session: {
+		active: "Logging session",
+		done: "Logged session",
+		failed: "Couldn't log session",
+	},
+	update_session: {
+		active: "Editing session",
+		done: "Edited session",
+		failed: "Couldn't edit session",
+	},
 	delete_session: {
 		active: "Deleting session",
 		done: "Deleted session",
@@ -487,10 +495,7 @@ function ToolCallItem({
 				? "border-primary/15 bg-primary/[0.04] text-primary/80"
 				: "border-primary/15 bg-primary/[0.04] text-primary/50";
 	return (
-		<Item
-			size="xs"
-			className={`${containerClass} rounded-md border py-1 font-mono`}
-		>
+		<Item size="xs" className={`${containerClass} rounded-md border py-1 font-mono`}>
 			<ItemMedia variant="icon" className={failed ? "text-destructive/80" : "text-primary/70"}>
 				{failed ? (
 					<span className="inline-block w-[1ch] text-center text-[11px]">✕</span>

@@ -1,6 +1,6 @@
 import { createPrismaClient } from "@wageslav3/db";
-import type { AiUsageSummary } from "@wageslav3/schemas";
 import { env } from "@wageslav3/env/server";
+import type { AiUsageSummary } from "@wageslav3/schemas";
 
 import { AI_USAGE_LIMITS } from "./config";
 import { shouldEnforceAiUsageLimits } from "./is-local-dev";

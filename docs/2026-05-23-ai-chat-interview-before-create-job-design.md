@@ -21,8 +21,8 @@ tells the model to ask about lunch, vacation, and holidays before persisting
 
 1. There is no generic "interview before creating a job" rule. The salary
    interview is gated on the model first deciding the job is `SALARY`.
-2. The HOURLY branch of the prompt explicitly says *"do NOT proactively
-   interview — those users already have a number."* So once the model
+2. The HOURLY branch of the prompt explicitly says _"do NOT proactively
+   interview — those users already have a number."_ So once the model
    unilaterally chooses HOURLY, the interview is bypassed by design.
 3. The prompt has no rule against inventing numeric fields, and no few-shot
    examples demonstrating the desired multi-turn pacing.
@@ -49,8 +49,8 @@ tells the model to ask about lunch, vacation, and holidays before persisting
 
 Edit `apps/web/src/lib/ai/system-prompt.ts` only. Two changes:
 
-1. **Restructure** the prompt so a new *Job creation — interview before
-   persisting* section sits above the existing salary section.
+1. **Restructure** the prompt so a new _Job creation — interview before
+   persisting_ section sits above the existing salary section.
 2. **Add few-shot dialogues** at the end of the prompt demonstrating the
    desired pacing (one question per assistant turn, no invented fields).
 
@@ -101,9 +101,9 @@ confirmed" and the create_job call.
 
 ### Section 7 — `salaryInterview` (trimmed)
 
-The current section opens with: *"For SALARY jobs the effective hourly rate
+The current section opens with: _"For SALARY jobs the effective hourly rate
 is annualSalaryMinor / annualHours. Users almost never know their real
-annualHours…"* — this preamble is now redundant because section 6 already
+annualHours…"_ — this preamble is now redundant because section 6 already
 establishes the gate.
 
 Trim to: assume `wageType=SALARY` and `annualSalaryMinor` are already
@@ -172,7 +172,7 @@ Notes on the dialogue script:
   to teach pacing; bundling questions defeats that.
 - **Tool calls rendered as `[tool: create_job(...)]`** markers, not real
   JSON. The schema lives in the tool definition; the example is teaching
-  *when* to call, not how to serialize arguments.
+  _when_ to call, not how to serialize arguments.
 - **Dialogue C is truncated** with an ellipsis after the first salary-
   interview question. The full interview is already demonstrated in
   Dialogue A; repeating it in C adds tokens without adding signal.

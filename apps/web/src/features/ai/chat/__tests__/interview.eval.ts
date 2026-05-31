@@ -54,8 +54,9 @@ vi.mock("~/data/work-session/get-work-sessions", () => ({ getWorkSessions: vi.fn
 vi.mock("~/data/work-session/update-work-session", () => ({ updateWorkSession: vi.fn() }));
 
 import { describe, expect, it } from "vitest";
-import { collectAiEvents } from "./_helpers/collect-events";
+
 import { runChatTurn } from "../run-chat-turn";
+import { collectAiEvents } from "./_helpers/collect-events";
 
 const RUN = process.env.RUN_AI_EVALS === "1";
 

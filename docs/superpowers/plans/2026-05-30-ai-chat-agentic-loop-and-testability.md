@@ -58,6 +58,7 @@ A doc-review pass was performed against the linked TanStack AI docs (`agentic-cy
 ## Task 1: Add `@tanstack/ai-event-client` as a direct dependency
 
 **Files:**
+
 - Modify: `apps/web/package.json`
 
 - [ ] **Step 1: Confirm transitive version**
@@ -99,6 +100,7 @@ git commit -m "chore(ai): promote @tanstack/ai-event-client to direct dep"
 This locks the interview prompt in place so any later edit to the script shows up as a snapshot diff in code review. We do this **first** so subsequent refactors are protected.
 
 **Files:**
+
 - Create: `apps/web/src/lib/ai/__tests__/system-prompt.test.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -160,6 +162,7 @@ git commit -m "test(ai): snapshot the chat system prompt"
 These catch drift between the prompt's example payloads and the actual zod schemas in `features/ai/tools/definitions.ts`.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/tools/__tests__/definitions.test.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -168,11 +171,7 @@ These catch drift between the prompt's example payloads and the actual zod schem
 // apps/web/src/features/ai/tools/__tests__/definitions.test.ts
 import { describe, expect, it } from "vitest";
 
-import {
-	createJobDef,
-	createSessionDef,
-	updateJobDef,
-} from "../definitions";
+import { createJobDef, createSessionDef, updateJobDef } from "../definitions";
 
 describe("createJobDef.inputSchema", () => {
 	it("accepts a HOURLY job with hourlyRateMinor", () => {
@@ -232,9 +231,7 @@ describe("createSessionDef.inputSchema", () => {
 		const parsed = createSessionDef.inputSchema.safeParse({
 			startedAt: "2026-05-20T08:00:00-07:00",
 			endedAt: "2026-05-20T14:00:00-07:00",
-			breaks: [
-				{ startedAt: "2026-05-20T11:00:00-07:00", endedAt: "2026-05-20T11:30:00-07:00" },
-			],
+			breaks: [{ startedAt: "2026-05-20T11:00:00-07:00", endedAt: "2026-05-20T11:30:00-07:00" }],
 		});
 		expect(parsed.success).toBe(true);
 	});
@@ -260,6 +257,7 @@ git commit -m "test(ai): zod schema tests for tool definitions"
 These cover the post-zod guards in `tools/server.ts` (e.g. "notes without annualHours rejected", "HOURLY requires hourlyRateMinor"). Data layer is stubbed.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/tools/__tests__/server.test.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -384,6 +382,7 @@ git commit -m "test(ai): guard tests for server tool implementations"
 Move all chat orchestration out of the route. The route keeps auth, usage gating, error mapping, and HTTP framing.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/chat/run-chat-turn.ts`
 - Create: `apps/web/src/features/ai/chat/index.ts`
 - Modify: `apps/web/src/routes/api/ai/chat.ts`
@@ -534,6 +533,7 @@ git commit -m "refactor(ai): extract runChatTurn orchestrator from chat route"
 Build the fake adapter that every Layer-2 test will use. It must be compatible with the shape `chat()` expects from a `TextAdapter`.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/chat/__tests__/_helpers/scripted-adapter.ts`
 
 - [ ] **Step 1: Inspect the real adapter's shape**
@@ -643,6 +643,7 @@ git commit -m "test(ai): scripted adapter helper for runChatTurn tests"
 Subscribe to `aiEventClient` events for the duration of one orchestrator call. Used as the assertion target by every Layer-2 test.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/chat/__tests__/_helpers/collect-events.ts`
 
 - [ ] **Step 1: Confirm the event names the client emits**
@@ -692,9 +693,12 @@ export async function collectAiEvents<T>(
 		// Some events may not exist on older versions; the .on() call should
 		// still return a cleanup function. If it throws, skip that event.
 		try {
-			const off = aiEventClient.on(name as never, ((payload: unknown) => {
-				events.push({ name, payload });
-			}) as never);
+			const off = aiEventClient.on(
+				name as never,
+				((payload: unknown) => {
+					events.push({ name, payload });
+				}) as never,
+			);
 			cleanups.push(off);
 		} catch {
 			/* event not supported on this version */
@@ -724,6 +728,7 @@ git commit -m "test(ai): collectAiEvents helper for behavioral tests"
 These are the core behavioral tests. They drive the orchestrator end-to-end with a deterministic adapter and assert on the event stream and any side effects (mocked data layer calls).
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/chat/__tests__/run-chat-turn.test.ts`
 
 - [ ] **Step 1: Write the test**
@@ -772,7 +777,12 @@ beforeEach(() => {
 describe("runChatTurn", () => {
 	it("streams a plain text reply when the adapter emits text + finish", async () => {
 		const adapter = createScriptedAdapter({
-			turns: [[{ kind: "text", content: "hello there" }, { kind: "end", finishReason: "stop" }]],
+			turns: [
+				[
+					{ kind: "text", content: "hello there" },
+					{ kind: "end", finishReason: "stop" },
+				],
+			],
 		});
 
 		const { events } = await collectAiEvents(async () => {
@@ -849,7 +859,10 @@ describe("runChatTurn", () => {
 					},
 					{ kind: "end", finishReason: "tool_calls" },
 				],
-				[{ kind: "text", content: "I hit an error." }, { kind: "end", finishReason: "stop" }],
+				[
+					{ kind: "text", content: "I hit an error." },
+					{ kind: "end", finishReason: "stop" },
+				],
 			],
 		});
 
@@ -891,6 +904,7 @@ git commit -m "test(ai): behavioral tests for runChatTurn via scripted adapter"
 Add a small subscriber that logs structured event records when `AI_DEBUG=1`. No PII, no key, no message bodies — only event names, tool names, finish reasons, token counts, latencies.
 
 **Files:**
+
 - Create: `apps/web/src/lib/ai/observability.ts`
 - Modify: `apps/web/src/lib/ai/index.ts` (export)
 - Modify: `apps/web/src/routes/api/ai/chat.ts` (wire in)
@@ -951,10 +965,13 @@ export function attachAiDebugSink(): () => void {
 	const cleanups: Array<() => void> = [];
 	for (const name of TRACKED) {
 		try {
-			const off = aiEventClient.on(name as never, ((payload: unknown) => {
-				const safe: SafeRecord = { event: name, ...project(payload) };
-				console.log("[ai-debug]", JSON.stringify(safe));
-			}) as never);
+			const off = aiEventClient.on(
+				name as never,
+				((payload: unknown) => {
+					const safe: SafeRecord = { event: name, ...project(payload) };
+					console.log("[ai-debug]", JSON.stringify(safe));
+				}) as never,
+			);
 			cleanups.push(off);
 		} catch {
 			/* event not supported on this version */
@@ -1010,6 +1027,7 @@ git commit -m "feat(ai): debug observability sink via @tanstack/ai-event-client"
 This file makes one real call to OpenRouter per test. It is **skipped by default** so CI doesn't pay for it. Run with `RUN_AI_EVALS=1` locally.
 
 **Files:**
+
 - Create: `apps/web/src/features/ai/chat/__tests__/interview.eval.ts`
 - Modify: `apps/web/package.json` (add `test:evals` script)
 
@@ -1099,13 +1117,14 @@ git commit -m "test(ai): opt-in real-LLM eval suite (RUN_AI_EVALS=1)"
 ## Task 11: Update AGENTS.md
 
 **Files:**
+
 - Modify: `apps/web/src/lib/ai/AGENTS.md`
 
 - [ ] **Step 1: Edit AGENTS.md**
 
 Replace the "Chat usage" section's code example with one that uses `runChatTurn`, and append three new sections at the bottom. Insert below the existing "Streaming endpoint" section, above "Transcription endpoint":
 
-```markdown
+````markdown
 ## Orchestrator
 
 Chat orchestration lives in [`src/features/ai/chat/run-chat-turn.ts`](../../features/ai/chat/run-chat-turn.ts). The HTTP route is a thin shell: it auth-checks, asserts the daily budget, attaches the usage middleware, and pipes `runChatTurn(...)` into `toServerSentEventsResponse`. All chat behavior — system prompt, tools, default adapter — is selected inside `runChatTurn` and can be overridden via its options object (this is what the tests do).
@@ -1120,6 +1139,7 @@ const stream = runChatTurn({
 	abortController,
 });
 ```
+````
 
 ## Observability
 
@@ -1138,14 +1158,15 @@ Three layers, all under `apps/web/src/{lib,features}/ai/**/__tests__`:
 1. **Schema + guards (Layer 1)** — `features/ai/tools/__tests__/definitions.test.ts` and `server.test.ts`. Pure zod and guard tests; data layer is mocked.
 2. **Behavioral (Layer 2)** — `features/ai/chat/__tests__/run-chat-turn.test.ts`. Drives `runChatTurn` with `createScriptedAdapter` (deterministic LLM stand-in) and asserts on `aiEventClient` events + mocked data-layer side effects. Use this for any behavior you want to lock down (tool routing, approval gates, usage middleware composition).
 3. **Real-LLM evals (Layer 3)** — `features/ai/chat/__tests__/interview.eval.ts`. Skipped by default. Run with `bun run test:evals` after putting `OPENROUTER_API_KEY` in `apps/web/.env`. Assertions target tool-call presence/absence, not prose. Treat failures as prompt regressions, not test bugs.
-```
+
+````
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add apps/web/src/lib/ai/AGENTS.md
 git commit -m "docs(ai): document runChatTurn, observability, and testing layers"
-```
+````
 
 ---
 
@@ -1164,6 +1185,7 @@ Expected: no errors.
 - [ ] **Step 3: Manual smoke**
 
 Run: `cd apps/web && bun run dev`. In the chat UI:
+
 - Send "log a 6 hour shift today with a 30 min lunch" — expect normal behavior.
 - Send "add a job called Home Depot at $18/hr" — expect the assistant to call `create_job` and confirm (this is the fully-specified HOURLY path; no interview required).
 - Send "add my Home Depot job" — expect the assistant to ask a clarifying question (per the system prompt). If it doesn't, that's the bug the follow-up plan addresses; **do not** edit assertions in this plan.
@@ -1178,13 +1200,15 @@ Expected: nothing to commit.
 ## Self-Review Checklist (performed)
 
 **Spec coverage:**
+
 - Refactor for testability → Task 5.
 - Tests for agent behavior → Tasks 2, 3, 4, 8, 10.
-- Multi-turn / observability docs → Tasks 7, 9, 10 (event client adopted; doc-review summary at top of plan explains what *did* and *did not* change as a result).
+- Multi-turn / observability docs → Tasks 7, 9, 10 (event client adopted; doc-review summary at top of plan explains what _did_ and _did not_ change as a result).
 - Feature/lib split preserved → Task 5 keeps `runChatTurn` under `features/ai/chat/` and `observability.ts` under `lib/ai/`. AGENTS.md update reflects this.
 - "Make plan discoverable by another agent" → Saved under `docs/superpowers/plans/`, matches existing naming convention, header is the standard plan header.
 
 **Placeholder scan:** No "TBD" / "add appropriate" / unspecified test code. The only conditional branches are:
+
 - Task 4 Step 2 (`byName(...).handler` access path), Task 6 Step 1 (adapter field shape), Task 7 Step 1 (event-client subscription API), Task 8 Step 2 (tool-call id round-trip). Each gives the engineer an exact command to discover the right shape and a clear instruction on how to update the helper. These are intentional — the public surface of `@tanstack/ai` varies across minor versions and the plan must let the engineer reconcile against the installed version. They are not "fill in later" placeholders.
 
 **Type consistency:** `runChatTurn(opts)` signature is identical across Task 5 (definition), Task 8 (usage), Task 9 reference, and Task 11 docs. `ScriptedAction` and `createScriptedAdapter` names are consistent between Task 6 (definition) and Task 8 (usage). `collectAiEvents` and `attachAiDebugSink` likewise.

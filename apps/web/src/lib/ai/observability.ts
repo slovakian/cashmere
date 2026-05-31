@@ -66,9 +66,10 @@ function project(payload: unknown): Omit<SafeRecord, "event"> {
 	const p = payload as Record<string, unknown>;
 
 	// Usage may be nested under `usage` or flat on the payload
-	const usage = (p.usage != null && typeof p.usage === "object"
-		? p.usage
-		: {}) as Record<string, unknown>;
+	const usage = (p.usage != null && typeof p.usage === "object" ? p.usage : {}) as Record<
+		string,
+		unknown
+	>;
 
 	return {
 		// Identity fields (safe scalars — no message text)
@@ -81,16 +82,10 @@ function project(payload: unknown): Omit<SafeRecord, "event"> {
 		// Tool call — `toolName` is the real field (confirmed empirically);
 		// fall back to `name` for future-proofing
 		toolName:
-			typeof p.toolName === "string"
-				? p.toolName
-				: typeof p.name === "string"
-					? p.name
-					: undefined,
-		toolCallId:
-			typeof p.toolCallId === "string" ? p.toolCallId : undefined,
+			typeof p.toolName === "string" ? p.toolName : typeof p.name === "string" ? p.name : undefined,
+		toolCallId: typeof p.toolCallId === "string" ? p.toolCallId : undefined,
 		// Outcome
-		finishReason:
-			typeof p.finishReason === "string" ? p.finishReason : undefined,
+		finishReason: typeof p.finishReason === "string" ? p.finishReason : undefined,
 		// Token counts (prefer nested usage object, fall back to flat fields)
 		promptTokens:
 			typeof usage.promptTokens === "number"
@@ -142,10 +137,7 @@ export function attachAiDebugSink(): () => void {
 	// arbitrary keys like AI_DEBUG, so going through it would always yield
 	// undefined.  `process.env` is available in both Node and the Workers
 	// runtime (via the Node.js compat layer), and is what the bun/node CLIs set.
-	if (
-		typeof process === "undefined" ||
-		process.env?.AI_DEBUG !== "1"
-	) {
+	if (typeof process === "undefined" || process.env?.AI_DEBUG !== "1") {
 		return () => {};
 	}
 

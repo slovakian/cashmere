@@ -47,9 +47,7 @@ describe("assertAiUsageAllowed", () => {
 		const summary = await assertAiUsageAllowed("u1");
 
 		expect(summary.status).toBe("exceeded");
-		expect(warn).toHaveBeenCalledWith(
-			expect.stringContaining("[ai-usage] daily limit exceeded"),
-		);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("[ai-usage] daily limit exceeded"));
 		warn.mockRestore();
 	});
 

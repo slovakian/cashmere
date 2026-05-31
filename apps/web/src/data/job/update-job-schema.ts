@@ -1,5 +1,6 @@
-import { countryCodeEnum } from "@wageslav3/schemas";
 import { z } from "zod";
+
+import { countryCodeEnum } from "@wageslav3/schemas";
 
 export const updateJobSchema = z
 	.object({

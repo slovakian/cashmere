@@ -58,12 +58,12 @@ Three layers, each with one responsibility, matching existing conventions:
 
   ```ts
   export interface FeelsLikeResult {
-    fromCountry: Country;
-    toCountry: Country;
-    fromAmount: number;            // amount in home currency
-    equivalentInHomeCurrency: number; // headline number, in HOME currency
-    multiplier: number;            // equivalentInHomeCurrency / fromAmount
-    dataYearMin: number;
+  	fromCountry: Country;
+  	toCountry: Country;
+  	fromAmount: number; // amount in home currency
+  	equivalentInHomeCurrency: number; // headline number, in HOME currency
+  	multiplier: number; // equivalentInHomeCurrency / fromAmount
+  	dataYearMin: number;
   }
   ```
 
@@ -75,7 +75,7 @@ Three layers, each with one responsibility, matching existing conventions:
   are approximate by design):
 
   | Code | pppFactor | marketFxRate (per USD) |
-  |------|-----------|------------------------|
+  | ---- | --------- | ---------------------- |
   | US   | 1.0       | 1.0                    |
   | CA   | 1.21      | 1.36                   |
   | MX   | 9.95      | 17.0                   |
@@ -108,21 +108,21 @@ Add a pure function (no change to `convertPpp`):
 // multiplier = priceLevel(home) / priceLevel(target)
 //   = how much further the same nominal home money goes in the target.
 export function convertFeelsLike(
-  amountHome: number,
-  home: Country,
-  target: Country,
+	amountHome: number,
+	home: Country,
+	target: Country,
 ): FeelsLikeResult {
-  const homePriceLevel = home.pppFactor / home.marketFxRate;
-  const targetPriceLevel = target.pppFactor / target.marketFxRate;
-  const multiplier = homePriceLevel / targetPriceLevel;
-  return {
-    fromCountry: home,
-    toCountry: target,
-    fromAmount: amountHome,
-    equivalentInHomeCurrency: amountHome * multiplier,
-    multiplier,
-    dataYearMin: Math.min(home.dataYear, target.dataYear),
-  };
+	const homePriceLevel = home.pppFactor / home.marketFxRate;
+	const targetPriceLevel = target.pppFactor / target.marketFxRate;
+	const multiplier = homePriceLevel / targetPriceLevel;
+	return {
+		fromCountry: home,
+		toCountry: target,
+		fromAmount: amountHome,
+		equivalentInHomeCurrency: amountHome * multiplier,
+		multiplier,
+		dataYearMin: Math.min(home.dataYear, target.dataYear),
+	};
 }
 ```
 
@@ -187,31 +187,31 @@ Add a pure selector + hook:
 
 ```ts
 export interface Comparison {
-  code: string;
-  country: Country;
-  flag: string;
-  result: FeelsLikeResult;
+	code: string;
+	country: Country;
+	flag: string;
+	result: FeelsLikeResult;
 }
 
 export function selectComparisons(s: TimerStore): Comparison[] {
-  const home = getCountry(s.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
-  const earnings = selectEarnings(s);
-  return s.comparisonCountryCodes
-    .map((code) => {
-      const country = getCountry(code);
-      if (!country) return null; // valid ISO code we simply have no PPP/FX data for
-      return {
-        code,
-        country,
-        flag: flagEmoji(code),
-        result: convertFeelsLike(earnings, home, country),
-      };
-    })
-    .filter((c): c is Comparison => c !== null);
+	const home = getCountry(s.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+	const earnings = selectEarnings(s);
+	return s.comparisonCountryCodes
+		.map((code) => {
+			const country = getCountry(code);
+			if (!country) return null; // valid ISO code we simply have no PPP/FX data for
+			return {
+				code,
+				country,
+				flag: flagEmoji(code),
+				result: convertFeelsLike(earnings, home, country),
+			};
+		})
+		.filter((c): c is Comparison => c !== null);
 }
 
 export function useComparisons(): Comparison[] {
-  return useTimerStore(selectComparisons);
+	return useTimerStore(selectComparisons);
 }
 ```
 
@@ -233,7 +233,7 @@ Rendered inside the existing `Page.Footer` in `_main/index.tsx`:
 
 ```tsx
 <Page.Footer>
-  <TimerComparisonFooter />
+	<TimerComparisonFooter />
 </Page.Footer>
 ```
 
@@ -318,10 +318,12 @@ localStorage → selector recomputes.
 ## Files touched
 
 **New**
+
 - `packages/ppp/src/flag.ts` (+ `flag.test.ts`)
 - `apps/web/src/routes/_main/-components/timer-comparison-footer.tsx`
 
 **Modified**
+
 - `packages/ppp/src/types.ts` — `marketFxRate`, `FeelsLikeResult`
 - `packages/ppp/src/data.ts` — `marketFxRate` on all rows
 - `packages/ppp/src/convert.ts` — `convertFeelsLike`
@@ -334,4 +336,7 @@ localStorage → selector recomputes.
 - `apps/web/src/features/timer/index.ts` — re-exports
 - `apps/web/src/routes/_main/index.tsx` — render the footer
 - `packages/ppp/AGENTS.md` — note `marketFxRate` now exists; feels-like shipped
+
+```
+
 ```

@@ -76,7 +76,9 @@ function JobsPage() {
 												<span className="text-muted-foreground text-[10px] tracking-[0.2em] uppercase">
 													AI assumptions
 												</span>
-												<p className="text-foreground/80 text-xs whitespace-pre-wrap">{job.notes}</p>
+												<p className="text-foreground/80 text-xs whitespace-pre-wrap">
+													{job.notes}
+												</p>
 												<span className="text-muted-foreground/80 text-[10px]">
 													Ask the AI in the sidebar to revise these assumptions.
 												</span>

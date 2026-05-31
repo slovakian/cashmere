@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { createJobDef, createSessionDef, updateJobDef } from "../definitions";
 
 describe("createJobDef.inputSchema", () => {
@@ -84,9 +85,7 @@ describe("createSessionDef.inputSchema", () => {
 		const parsed = createSessionDef.inputSchema!.safeParse({
 			startedAt: "2026-05-20T08:00:00-07:00",
 			endedAt: "2026-05-20T14:00:00-07:00",
-			breaks: [
-				{ startedAt: "2026-05-20T11:00:00-07:00", endedAt: "2026-05-20T11:30:00-07:00" },
-			],
+			breaks: [{ startedAt: "2026-05-20T11:00:00-07:00", endedAt: "2026-05-20T11:30:00-07:00" }],
 		});
 		expect(parsed.success).toBe(true);
 	});

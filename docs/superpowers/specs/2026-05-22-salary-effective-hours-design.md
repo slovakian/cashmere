@@ -31,7 +31,7 @@ A salaried user should leave job creation with an `annualHours` integer that is 
 
 Implications baked into the AI interview:
 
-- **Paid time off (vacation, holidays, sick) is always subtracted from working hours regardless of whether it's paid.** Paid-ness only matters for net pay (future scope). Time off is time the job has no claim on your life. Paid PTO therefore makes the effective hourly rate go *up*, not down.
+- **Paid time off (vacation, holidays, sick) is always subtracted from working hours regardless of whether it's paid.** Paid-ness only matters for net pay (future scope). Time off is time the job has no claim on your life. Paid PTO therefore makes the effective hourly rate go _up_, not down.
 - **Lunch breaks are ambiguous and must be asked.** Some users count an unpaid lunch as job-time ("I'm tied up, I can't be home"). Some don't ("I'm not working"). The AI does not impose a doctrine. It asks, records the user's framing, and respects it.
 - **Commute is not asked proactively** in v1, to keep the interview short. If a user volunteers commute time, the AI honors it.
 
@@ -52,11 +52,11 @@ model Job {
 - `annualHours` stays `Int?`. No JSON, no structured schedule, no new tables.
 - `WorkSession`'s snapshot contract is **unchanged**. Sessions still freeze `hourlyRateMinorSnapshot` derived from `annualSalaryMinor / annualHours`. No migration ripple beyond the column add.
 
-Why not structured JSON: we don't yet know the right vocabulary (paid vs unpaid PTO, holidays, sick, on-call, partial-pay leave, etc.). Committing to a schema now would lock us into guesses. Freeform notes preserve the *story* of the estimate cheaply; when deductions / PTO / goals arrive and reveal the fields that actually matter, we add structured columns alongside `notes` then. Old jobs keep working; neither `annualHours` nor `notes` has to change shape.
+Why not structured JSON: we don't yet know the right vocabulary (paid vs unpaid PTO, holidays, sick, on-call, partial-pay leave, etc.). Committing to a schema now would lock us into guesses. Freeform notes preserve the _story_ of the estimate cheaply; when deductions / PTO / goals arrive and reveal the fields that actually matter, we add structured columns alongside `notes` then. Old jobs keep working; neither `annualHours` nor `notes` has to change shape.
 
 ## Coupling invariant — `annualHours` is canonical
 
-The integer is always the source of truth for the rate computation. `notes` is explanatory prose *about* the integer. To prevent prose/integer drift across model versions, prompt regressions, and partial edits:
+The integer is always the source of truth for the rate computation. `notes` is explanatory prose _about_ the integer. To prevent prose/integer drift across model versions, prompt regressions, and partial edits:
 
 - **`notes` may only be written in the same tool call that writes `annualHours`.** The AI tool layer (`createJob`, `updateJob`) enforces this: a call passing `notes` without `annualHours` is rejected.
 - Writing `annualHours` without `notes` is permitted but discouraged. The AI is prompted to always pair them.
@@ -74,22 +74,22 @@ Two entry points, one playbook.
 The AI's posture is **eager to interview**, regardless of how much information the user has already provided. Users typically don't know their real annual hours; even users who type a number have usually not subtracted lunch, holidays, etc. The AI's job is to surface the assumptions, not to defer to user input.
 
 - If the user provides `annualHours` explicitly ("create a job at $120k, 2000 hours"), the AI does **not** silently honor it. It starts the interview anyway, framed as "let me make sure we're counting that the same way," and confirms the assumptions before persisting.
-- If the user explicitly opts out of the interview ("just use 2000, I've already done the math"), the AI complies and writes `notes` recording that the user opted out: *"User opted out of interview; using 2000 hours per their request."*
+- If the user explicitly opts out of the interview ("just use 2000, I've already done the math"), the AI complies and writes `notes` recording that the user opted out: _"User opted out of interview; using 2000 hours per their request."_
 
 ### Primary: chat-driven job creation
 
 When the user creates a job through the sidebar chat and the model determines `wageType=SALARY` (either user said "salary" or the description implies it), the system prompt directs the model to interview before calling `createJob`. Canonical questions:
 
 - Roughly how many hours do you actually work in a typical week?
-- Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not? *(No default; ask the user.)*
-- How many weeks of vacation per year? *(Subtract regardless of paid/unpaid.)*
-- Roughly how many paid holidays and sick days do you take in a year? *(Subtract regardless.)*
+- Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not? _(No default; ask the user.)_
+- How many weeks of vacation per year? _(Subtract regardless of paid/unpaid.)_
+- Roughly how many paid holidays and sick days do you take in a year? _(Subtract regardless.)_
 - Any unpaid time off you expect this year?
 
 Model then:
 
 1. Computes `annualHours` from the collected inputs using the user's lunch framing.
-2. Writes a short `notes` rationale that includes the user's framing decision (e.g. *"40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h."*).
+2. Writes a short `notes` rationale that includes the user's framing decision (e.g. _"40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h."_).
 3. Calls `createJob` with `{ wageType: "SALARY", annualSalaryMinor, annualHours, notes }`.
 
 ### Secondary: ad-hoc revision from anywhere
@@ -118,7 +118,7 @@ User says "help me figure out my hours" or "my PTO went up by a week" from any c
 ## Form behavior
 
 - **Create-job form**: structure unchanged. `annualHours` default stays `2080` when `wageType=SALARY` so users who genuinely want to type a number aren't blocked.
-- **Visible warning under the `annualHours` field on the SALARY path**: copy along the lines of *"This is a rough default. Small differences here (lunch breaks, vacation, holidays) accumulate to hours of your life over a year. Ask the AI in the sidebar to walk through it — it makes a real difference."* The warning is always shown on the SALARY path, not gated on whether the user has edited the field.
+- **Visible warning under the `annualHours` field on the SALARY path**: copy along the lines of _"This is a rough default. Small differences here (lunch breaks, vacation, holidays) accumulate to hours of your life over a year. Ask the AI in the sidebar to walk through it — it makes a real difference."_ The warning is always shown on the SALARY path, not gated on whether the user has edited the field.
 - **Job detail / edit page**: when `notes` is non-null, render it as a read-only block labeled "AI assumptions" (or similar copy). Not directly editable. CTA next to the block: "Ask the AI to revise" — opens the sidebar chat with a prefilled prompt referencing this job.
 - The notes block is rendered for any job that has notes, not just SALARY.
 
@@ -136,7 +136,7 @@ Rationale for read-only-in-form: per the coupling invariant, only the AI writes 
 - Prisma migration applies cleanly to a fresh DB.
 - AI tool tests for `createJob` and `updateJob`:
   - `notes` round-trips when passed alongside `annualHours`.
-  - `notes` passed *without* `annualHours` is rejected at the tool layer.
+  - `notes` passed _without_ `annualHours` is rejected at the tool layer.
   - Notes is optional.
 - `list_jobs` tool returns `notes` in its job shape.
 - Form tests:

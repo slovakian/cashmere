@@ -1,6 +1,5 @@
 export const OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4-flash" as const;
-export const OPENROUTER_TRANSCRIBE_MODEL =
-  "qwen/qwen3-asr-flash-2026-02-10" as const;
+export const OPENROUTER_TRANSCRIBE_MODEL = "qwen/qwen3-asr-flash-2026-02-10" as const;
 export const OPENROUTER_APP_TITLE = "WageSlav3";
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1" as const;
 

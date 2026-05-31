@@ -26,10 +26,7 @@ const PRODUCT_CONTEXT = [
 	"- PPP feels-like means how much home-currency money feels worth in another place.",
 ].join("\n");
 
-export function buildChatSystemPrompt(
-	userName: string | null,
-	options?: { now?: Date },
-): string {
+export function buildChatSystemPrompt(userName: string | null, options?: { now?: Date }): string {
 	const now = (options?.now ?? new Date()).toISOString();
 	const userLine = `The signed-in user's display name is ${userName ?? "unknown"}.`;
 	const sessionLine = `Current server time (UTC): ${now}. Assume times in user messages are local unless they say otherwise.`;
@@ -46,18 +43,18 @@ export function buildChatSystemPrompt(
 	const jobCreationInterview = [
 		"## Job creation: interview before persisting",
 		"Before calling create_job you must have heard, in the user's own words:",
-		"- The job name (e.g. \"Google\", \"Home Depot\").",
+		'- The job name (e.g. "Google", "Home Depot").',
 		"- Whether they are paid hourly or by salary.",
 		"- The hourly rate (for HOURLY) or the annual salary (for SALARY).",
 		"- The country where this pay is economically based (countryCode, ISO 3166-1 alpha-2).",
 		"",
 		"Never invent numeric or categorical fields. If any of these is missing, ask — one short question per turn. Do not bundle questions.",
 		"",
-		"Casual openers like \"I work at google\" give you only the name. Do not infer the wage type from the employer. Ask.",
+		'Casual openers like "I work at google" give you only the name. Do not infer the wage type from the employer. Ask.',
 		"",
-		"Confirm wage type explicitly even when a number is given. \"I make $120k at Google\" tells you the number but not whether that's base salary or an hourly-equivalent estimate. Ask.",
+		'Confirm wage type explicitly even when a number is given. "I make $120k at Google" tells you the number but not whether that\'s base salary or an hourly-equivalent estimate. Ask.',
 		"",
-		"Country (countryCode): REQUIRED on every create_job call — no exceptions. The country where this pay is economically based; it anchors PPP feels-like comparisons. You must have a confirmed ISO 3166-1 alpha-2 code (US, DE, TH, …) before calling create_job. Ask once if missing (e.g. \"Which country is this pay based in? Helps me show what it's worth elsewhere.\"). Accept natural answers (\"united states\" → US, \"germany\" → DE). Do NOT guess from currency alone — one currency (e.g. EUR) spans several countries. If the user refuses, explain country is required to save the job and ask again; never call create_job without countryCode.",
+		'Country (countryCode): REQUIRED on every create_job call — no exceptions. The country where this pay is economically based; it anchors PPP feels-like comparisons. You must have a confirmed ISO 3166-1 alpha-2 code (US, DE, TH, …) before calling create_job. Ask once if missing (e.g. "Which country is this pay based in? Helps me show what it\'s worth elsewhere."). Accept natural answers ("united states" → US, "germany" → DE). Do NOT guess from currency alone — one currency (e.g. EUR) spans several countries. If the user refuses, explain country is required to save the job and ask again; never call create_job without countryCode.',
 		"",
 		"When to call create_job:",
 		"- HOURLY: call create_job only once name, hourly wage type, hourly rate, and countryCode are confirmed.",
@@ -81,9 +78,9 @@ export function buildChatSystemPrompt(
 		"",
 		"Do not ask about commute proactively. If the user volunteers it, honor it.",
 		"",
-		"After collecting answers, compute annualHours (plausible range ~500–3500) and call create_job (or update_job) with annualHours AND notes in the same call. The notes string should summarize the inputs and the user's lunch framing in roughly 200–400 chars, e.g. \"40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h.\"",
+		'After collecting answers, compute annualHours (plausible range ~500–3500) and call create_job (or update_job) with annualHours AND notes in the same call. The notes string should summarize the inputs and the user\'s lunch framing in roughly 200–400 chars, e.g. "40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h."',
 		"",
-		"Revising existing assumptions: when the user wants to revise (\"my PTO went up by a week\", \"help me figure out my hours\"), call list_jobs first to read the current notes, then ask only about what changed. Preserve the user's lunch framing unless they reverse it. Recompute annualHours and call update_job with both annualHours and new notes.",
+		'Revising existing assumptions: when the user wants to revise ("my PTO went up by a week", "help me figure out my hours"), call list_jobs first to read the current notes, then ask only about what changed. Preserve the user\'s lunch framing unless they reverse it. Recompute annualHours and call update_job with both annualHours and new notes.',
 		"",
 		"Coupling rule: notes can ONLY be written in the same tool call that writes annualHours. update_job calls passing notes without annualHours are rejected. To revise notes, recompute annualHours and pass both.",
 	].join("\n");
@@ -110,19 +107,19 @@ export function buildChatSystemPrompt(
 		"User: nope",
 		"Assistant: Last thing — which country is this pay based in? Helps me show what it's worth elsewhere.",
 		"User: united states",
-		"Assistant: [tool: create_job(name=\"Google\", wageType=\"SALARY\", currency=\"USD\", countryCode=\"US\", annualSalaryMinor=25000000, annualHours=1932, notes=\"45h/week × (52 − 4 weeks vacation) − ~12 holidays/sick; user counts lunch as job-time. ≈ 1932h.\")]",
+		'Assistant: [tool: create_job(name="Google", wageType="SALARY", currency="USD", countryCode="US", annualSalaryMinor=25000000, annualHours=1932, notes="45h/week × (52 − 4 weeks vacation) − ~12 holidays/sick; user counts lunch as job-time. ≈ 1932h.")]',
 		"Assistant: Done — Google saved at $250k with 1,932 effective annual hours.",
 		"",
 		"--- Example B: hourly opener missing country ---",
 		"User: add a job called Home Depot at $18/hr",
 		"Assistant: Which country is this pay based in? Helps me show what it's worth elsewhere.",
 		"User: US",
-		"Assistant: [tool: create_job(name=\"Home Depot\", wageType=\"HOURLY\", currency=\"USD\", countryCode=\"US\", hourlyRateMinor=1800)]",
+		'Assistant: [tool: create_job(name="Home Depot", wageType="HOURLY", currency="USD", countryCode="US", hourlyRateMinor=1800)]',
 		"Assistant: Added Home Depot at $18/hr.",
 		"",
 		"--- Example B2: fully specified hourly opener ---",
 		"User: add Home Depot at $18/hr in the US",
-		"Assistant: [tool: create_job(name=\"Home Depot\", wageType=\"HOURLY\", currency=\"USD\", countryCode=\"US\", hourlyRateMinor=1800)]",
+		'Assistant: [tool: create_job(name="Home Depot", wageType="HOURLY", currency="USD", countryCode="US", hourlyRateMinor=1800)]',
 		"Assistant: Added Home Depot at $18/hr.",
 		"",
 		"--- Example C: salary number given, wage type ambiguous ---",

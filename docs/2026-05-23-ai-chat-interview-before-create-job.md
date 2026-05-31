@@ -15,6 +15,7 @@
 ### Task 1: Add the generic job-creation interview section
 
 **Files:**
+
 - Modify: `apps/web/src/lib/ai/system-prompt.ts`
 
 - [ ] **Step 1: Add the `jobCreationInterview` block inside `buildChatSystemPrompt`, immediately after `toolRules` is declared and before `salaryInterview`**
@@ -22,21 +23,21 @@
 Insert this block right after the `toolRules` `.join("\n")` statement (currently ending at line 41) and before the existing `const salaryInterview = [...]` declaration:
 
 ```ts
-	const jobCreationInterview = [
-		"## Job creation: interview before persisting",
-		"Before calling create_job you must have heard, in the user's own words:",
-		"- The job name (e.g. \"Google\", \"Home Depot\").",
-		"- Whether they are paid hourly or by salary.",
-		"- The hourly rate (for HOURLY) or the annual salary (for SALARY).",
-		"",
-		"Never invent numeric or categorical fields. If any of the three is missing, ask — one short question per turn. Do not bundle questions.",
-		"",
-		"Casual openers like \"I work at google\" give you only the name. Do not infer the wage type from the employer. Ask.",
-		"",
-		"Confirm wage type explicitly even when a number is given. \"I make $120k at Google\" tells you the number but not whether that's base salary or an hourly-equivalent estimate. Ask.",
-		"",
-		"Only call create_job after all three are confirmed. For SALARY jobs, the annualHours interview (next section) happens between \"annual salary confirmed\" and the create_job call.",
-	].join("\n");
+const jobCreationInterview = [
+	"## Job creation: interview before persisting",
+	"Before calling create_job you must have heard, in the user's own words:",
+	'- The job name (e.g. "Google", "Home Depot").',
+	"- Whether they are paid hourly or by salary.",
+	"- The hourly rate (for HOURLY) or the annual salary (for SALARY).",
+	"",
+	"Never invent numeric or categorical fields. If any of the three is missing, ask — one short question per turn. Do not bundle questions.",
+	"",
+	'Casual openers like "I work at google" give you only the name. Do not infer the wage type from the employer. Ask.',
+	"",
+	'Confirm wage type explicitly even when a number is given. "I make $120k at Google" tells you the number but not whether that\'s base salary or an hourly-equivalent estimate. Ask.',
+	"",
+	'Only call create_job after all three are confirmed. For SALARY jobs, the annualHours interview (next section) happens between "annual salary confirmed" and the create_job call.',
+].join("\n");
 ```
 
 - [ ] **Step 2: Add `jobCreationInterview` to the final `return [...].join("\n\n")` array, positioned between `toolRules` and `salaryInterview`**
@@ -44,23 +45,28 @@ Insert this block right after the `toolRules` `.join("\n")` statement (currently
 Change the return statement at the bottom of `buildChatSystemPrompt` from:
 
 ```ts
-	return [ASSISTANT_IDENTITY, PRODUCT_CONTEXT, userLine, sessionLine, toolRules, salaryInterview].join(
-		"\n\n",
-	);
+return [
+	ASSISTANT_IDENTITY,
+	PRODUCT_CONTEXT,
+	userLine,
+	sessionLine,
+	toolRules,
+	salaryInterview,
+].join("\n\n");
 ```
 
 to:
 
 ```ts
-	return [
-		ASSISTANT_IDENTITY,
-		PRODUCT_CONTEXT,
-		userLine,
-		sessionLine,
-		toolRules,
-		jobCreationInterview,
-		salaryInterview,
-	].join("\n\n");
+return [
+	ASSISTANT_IDENTITY,
+	PRODUCT_CONTEXT,
+	userLine,
+	sessionLine,
+	toolRules,
+	jobCreationInterview,
+	salaryInterview,
+].join("\n\n");
 ```
 
 - [ ] **Step 3: Typecheck**
@@ -85,6 +91,7 @@ git commit -m "feat(ai): add generic job-creation interview rule to system promp
 ### Task 2: Trim the redundant preamble from the salary interview section
 
 **Files:**
+
 - Modify: `apps/web/src/lib/ai/system-prompt.ts`
 
 The salary section currently opens by re-explaining why the interview exists. With Task 1 in place, that motivation already lives in the section above and re-stating it dilutes the more specific instructions. Trim the preamble; keep the substantive guidance (canonical questions, lunch framing, plausible range, notes coupling, revising-assumptions paragraph). Also drop the closing "For HOURLY jobs do NOT proactively interview…" paragraph, since the generic section already establishes when to interview and the HOURLY-specific carve-out is no longer needed (the new section already restricts the deep interview to SALARY).
@@ -94,32 +101,33 @@ The salary section currently opens by re-explaining why the interview exists. Wi
 Replace the entire current `const salaryInterview = [...]` declaration (currently lines 43–69) with this:
 
 ```ts
-	const salaryInterview = [
-		"## Salary jobs: annualHours interview",
-		"This section assumes wageType=SALARY and the annual salary have already been confirmed per the previous section. Do not call create_job yet — first establish annualHours.",
-		"",
-		"annualHours = hours per year the user's life is committed to this job, as the user defines committed. Not standard work-year hours. Not compensated hours. A user-anchored number.",
-		"",
-		"Canonical questions, asked one at a time:",
-		"- Roughly how many hours do you actually work in a typical week?",
-		"- Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not? Ask this; do not assume.",
-		"- How many weeks of vacation per year? (Subtract regardless of paid or unpaid.)",
-		"- Roughly how many paid holidays and sick days in a year? (Subtract regardless.)",
-		"- Any unpaid time off you expect this year?",
-		"",
-		"Paid time off is always subtracted from working hours regardless of paid-ness. Paid-ness only matters for net pay (not modeled yet). Paid PTO therefore makes the effective hourly rate go up, not down.",
-		"",
-		"Do not ask about commute proactively. If the user volunteers it, honor it.",
-		"",
-		"After collecting answers, compute annualHours (plausible range ~500–3500) and call create_job (or update_job) with annualHours AND notes in the same call. The notes string should summarize the inputs and the user's lunch framing in roughly 200–400 chars, e.g. \"40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h.\"",
-		"",
-		"Revising existing assumptions: when the user wants to revise (\"my PTO went up by a week\", \"help me figure out my hours\"), call list_jobs first to read the current notes, then ask only about what changed. Preserve the user's lunch framing unless they reverse it. Recompute annualHours and call update_job with both annualHours and new notes.",
-		"",
-		"Coupling rule: notes can ONLY be written in the same tool call that writes annualHours. update_job calls passing notes without annualHours are rejected. To revise notes, recompute annualHours and pass both.",
-	].join("\n");
+const salaryInterview = [
+	"## Salary jobs: annualHours interview",
+	"This section assumes wageType=SALARY and the annual salary have already been confirmed per the previous section. Do not call create_job yet — first establish annualHours.",
+	"",
+	"annualHours = hours per year the user's life is committed to this job, as the user defines committed. Not standard work-year hours. Not compensated hours. A user-anchored number.",
+	"",
+	"Canonical questions, asked one at a time:",
+	"- Roughly how many hours do you actually work in a typical week?",
+	"- Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not? Ask this; do not assume.",
+	"- How many weeks of vacation per year? (Subtract regardless of paid or unpaid.)",
+	"- Roughly how many paid holidays and sick days in a year? (Subtract regardless.)",
+	"- Any unpaid time off you expect this year?",
+	"",
+	"Paid time off is always subtracted from working hours regardless of paid-ness. Paid-ness only matters for net pay (not modeled yet). Paid PTO therefore makes the effective hourly rate go up, not down.",
+	"",
+	"Do not ask about commute proactively. If the user volunteers it, honor it.",
+	"",
+	'After collecting answers, compute annualHours (plausible range ~500–3500) and call create_job (or update_job) with annualHours AND notes in the same call. The notes string should summarize the inputs and the user\'s lunch framing in roughly 200–400 chars, e.g. "40h/week × 50 weeks − 2 weeks vacation − 10 holidays; user counts lunch as job-time. ≈ 1960h."',
+	"",
+	'Revising existing assumptions: when the user wants to revise ("my PTO went up by a week", "help me figure out my hours"), call list_jobs first to read the current notes, then ask only about what changed. Preserve the user\'s lunch framing unless they reverse it. Recompute annualHours and call update_job with both annualHours and new notes.',
+	"",
+	"Coupling rule: notes can ONLY be written in the same tool call that writes annualHours. update_job calls passing notes without annualHours are rejected. To revise notes, recompute annualHours and pass both.",
+].join("\n");
 ```
 
 What was removed and why:
+
 - Opening paragraph "For SALARY jobs the effective hourly rate is annualSalaryMinor / annualHours. Users almost never know their real annualHours…" — motivation now covered by the new generic section.
 - Opening posture paragraph about "eager to interview" / explicit opt-out — the generic rule already says never to invent fields; the opt-out path is rare enough to handle on a case-by-case basis without bespoke prompt language.
 - Closing paragraph "For HOURLY jobs do NOT proactively interview…" — generic section already restricts the deep interview to SALARY by construction.
@@ -144,46 +152,47 @@ git commit -m "refactor(ai): trim salary interview preamble now covered by gener
 ### Task 3: Append few-shot dialogues to the system prompt
 
 **Files:**
+
 - Modify: `apps/web/src/lib/ai/system-prompt.ts`
 
 - [ ] **Step 1: Add a `fewShotDialogues` block at the bottom of `buildChatSystemPrompt`, just before the `return` statement**
 
 ```ts
-	const fewShotDialogues = [
-		"## Example dialogues",
-		"The following are illustrative exchanges, not real conversation history. They demonstrate the expected pacing and the rules above. Tool calls are shown as [tool: name(args)] markers — the real schema is defined by the tool definitions.",
-		"",
-		"--- Example A: underspecified opener ---",
-		"User: hey i work at google",
-		"Assistant: Nice — let's get Google added. Quick first: are you paid hourly or on a salary?",
-		"User: salary",
-		"Assistant: Got it. What's your base annual salary?",
-		"User: 250k",
-		"Assistant: $250k — confirmed. Before I save it I want to figure out your real annual hours so the effective hourly rate is honest. Roughly how many hours do you actually work in a typical week?",
-		"User: 45 usually",
-		"Assistant: Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not?",
-		"User: count them",
-		"Assistant: How many weeks of vacation per year?",
-		"User: 4",
-		"Assistant: Roughly how many paid holidays and sick days in a year?",
-		"User: maybe 12",
-		"Assistant: Any unpaid time off you expect this year?",
-		"User: nope",
-		"Assistant: [tool: create_job(name=\"Google\", wageType=\"SALARY\", currency=\"USD\", annualSalaryMinor=25000000, annualHours=1932, notes=\"45h/week × (52 − 4 weeks vacation) − ~12 holidays/sick; user counts lunch as job-time. ≈ 1932h.\")]",
-		"Assistant: Done — Google saved at $250k with 1,932 effective annual hours.",
-		"",
-		"--- Example B: fully specified hourly opener ---",
-		"User: add a job called Home Depot at $18/hr",
-		"Assistant: [tool: create_job(name=\"Home Depot\", wageType=\"HOURLY\", currency=\"USD\", hourlyRateMinor=1800)]",
-		"Assistant: Added Home Depot at $18/hr.",
-		"",
-		"--- Example C: salary number given, wage type ambiguous ---",
-		"User: add my $120k google job",
-		"Assistant: Is $120k your base salary, or roughly what you'd make hourly at the rate you bill?",
-		"User: base salary",
-		"Assistant: Got it. Before I save it I want to nail down your real annual hours. Roughly how many hours do you actually work in a typical week?",
-		"[... continues through the annualHours interview, ending with a single create_job call passing annualHours and notes ...]",
-	].join("\n");
+const fewShotDialogues = [
+	"## Example dialogues",
+	"The following are illustrative exchanges, not real conversation history. They demonstrate the expected pacing and the rules above. Tool calls are shown as [tool: name(args)] markers — the real schema is defined by the tool definitions.",
+	"",
+	"--- Example A: underspecified opener ---",
+	"User: hey i work at google",
+	"Assistant: Nice — let's get Google added. Quick first: are you paid hourly or on a salary?",
+	"User: salary",
+	"Assistant: Got it. What's your base annual salary?",
+	"User: 250k",
+	"Assistant: $250k — confirmed. Before I save it I want to figure out your real annual hours so the effective hourly rate is honest. Roughly how many hours do you actually work in a typical week?",
+	"User: 45 usually",
+	"Assistant: Lunch breaks during that time — do you want to count them as job-time (your life is committed even if you're not working) or not?",
+	"User: count them",
+	"Assistant: How many weeks of vacation per year?",
+	"User: 4",
+	"Assistant: Roughly how many paid holidays and sick days in a year?",
+	"User: maybe 12",
+	"Assistant: Any unpaid time off you expect this year?",
+	"User: nope",
+	'Assistant: [tool: create_job(name="Google", wageType="SALARY", currency="USD", annualSalaryMinor=25000000, annualHours=1932, notes="45h/week × (52 − 4 weeks vacation) − ~12 holidays/sick; user counts lunch as job-time. ≈ 1932h.")]',
+	"Assistant: Done — Google saved at $250k with 1,932 effective annual hours.",
+	"",
+	"--- Example B: fully specified hourly opener ---",
+	"User: add a job called Home Depot at $18/hr",
+	'Assistant: [tool: create_job(name="Home Depot", wageType="HOURLY", currency="USD", hourlyRateMinor=1800)]',
+	"Assistant: Added Home Depot at $18/hr.",
+	"",
+	"--- Example C: salary number given, wage type ambiguous ---",
+	"User: add my $120k google job",
+	"Assistant: Is $120k your base salary, or roughly what you'd make hourly at the rate you bill?",
+	"User: base salary",
+	"Assistant: Got it. Before I save it I want to nail down your real annual hours. Roughly how many hours do you actually work in a typical week?",
+	"[... continues through the annualHours interview, ending with a single create_job call passing annualHours and notes ...]",
+].join("\n");
 ```
 
 - [ ] **Step 2: Add `fewShotDialogues` to the final return array as the last element**
@@ -191,16 +200,16 @@ git commit -m "refactor(ai): trim salary interview preamble now covered by gener
 Change the return statement to:
 
 ```ts
-	return [
-		ASSISTANT_IDENTITY,
-		PRODUCT_CONTEXT,
-		userLine,
-		sessionLine,
-		toolRules,
-		jobCreationInterview,
-		salaryInterview,
-		fewShotDialogues,
-	].join("\n\n");
+return [
+	ASSISTANT_IDENTITY,
+	PRODUCT_CONTEXT,
+	userLine,
+	sessionLine,
+	toolRules,
+	jobCreationInterview,
+	salaryInterview,
+	fewShotDialogues,
+].join("\n\n");
 ```
 
 - [ ] **Step 3: Typecheck**
@@ -255,6 +264,7 @@ Sign in if needed, then open the AI chat sidebar.
 Type: `hey i work at google`
 
 Expected behavior:
+
 - The assistant does NOT call `create_job`.
 - It may call `list_jobs` (existing tool-rule behavior, fine).
 - It asks whether you are paid hourly or by salary — one question, no bundling.
@@ -264,6 +274,7 @@ If the model still calls `create_job` here, stop and investigate before merging.
 - [ ] **Step 4: Walk through the salary branch end-to-end**
 
 Continue the conversation: reply `salary`, then `250k`, then answer the annualHours questions when asked. Verify:
+
 - The assistant asks one question per turn.
 - It asks about lunch framing explicitly.
 - The final `create_job` call includes `annualHours` and a `notes` string referencing the inputs and the lunch framing.

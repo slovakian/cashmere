@@ -42,9 +42,7 @@ export function createAuth() {
 			},
 		},
 		plugins: [
-			...(isPullRequestDeploy(env.APP_URL)
-				? [oAuthProxy({ productionURL: PRODUCTION_URL })]
-				: []),
+			...(isPullRequestDeploy(env.APP_URL) ? [oAuthProxy({ productionURL: PRODUCTION_URL })] : []),
 			tanstackStartCookies(),
 		],
 	});
