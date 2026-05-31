@@ -92,7 +92,7 @@ Place client code under `src/features/ai/`.
 
 Different models cost very different per-token amounts. To keep the wallet safe across model swaps without forcing a schema migration every time, we use a **weighted token budget**:
 
-- The daily limit (`AI_USAGE_LIMITS.dailyTokenLimit`, currently 35k) is denominated in **weighted tokens**.
+- The daily limit (`AI_USAGE_LIMITS.dailyTokenLimit`, currently 100k) is denominated in **weighted tokens**.
 - `recordAiUsage` multiplies raw tokens by `weightFor(model)` before incrementing `AiChatUsageDaily.totalTokens`.
 - `AiChatUsageEvent` still stores raw tokens (audit trail / accurate analytics).
 - Weights live in [`usage/model-pricing.ts`](./usage/model-pricing.ts). Default weight for unknown models is `2.0` (conservative).
@@ -129,7 +129,7 @@ At that point: switch the daily limit to cents, change weights to `$/Mtok`, add 
 
 ## Wallet guards (defense in depth)
 
-1. **Per-user daily budget** — `assertAiUsageAllowed` checks weighted tokens before any OpenRouter call.
+1. **Per-user daily budget** — `assertAiUsageAllowed` checks weighted tokens before any OpenRouter call. Limits are **not enforced** in local Alchemy dev stages (`APP_STAGE` is not `prod` or `pr-*`); usage is still tracked and the UI meter still reflects exceeded/warn states. When a local dev request would exceed the cap, the server logs `[ai-usage] daily limit exceeded … but enforcement skipped`.
 2. **Recording cap** — client auto-stops at `TRANSCRIBE_MAX_SECONDS` (60s); server rejects payloads above `TRANSCRIBE_MAX_BYTES` (25 MB).
 3. **Server-only API key** — `OPENROUTER_API_KEY` is a Cloudflare binding; never reaches the client.
 4. **Session-gated routes** — both `/api/ai/chat` and `/api/ai/transcribe` require a Better Auth session.

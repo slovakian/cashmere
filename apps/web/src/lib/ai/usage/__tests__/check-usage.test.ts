@@ -17,8 +17,8 @@ vi.mock("@wageslav3/env/server", () => ({
 import { assertAiUsageAllowed } from "../check-usage";
 
 const exceededSummary = {
-	used: 50_000,
-	limit: 35_000,
+	used: 150_000,
+	limit: 100_000,
 	percent: 1,
 	periodKey: "2026-05-24",
 	resetsAt: "2026-05-25T00:00:00.000Z",
@@ -42,9 +42,15 @@ describe("assertAiUsageAllowed", () => {
 	});
 
 	it("allows usage when the daily limit is exceeded in a local dev stage", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
 		const summary = await assertAiUsageAllowed("u1");
 
 		expect(summary.status).toBe("exceeded");
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringContaining("[ai-usage] daily limit exceeded"),
+		);
+		warn.mockRestore();
 	});
 
 	it("throws when the daily limit is exceeded on a PR preview stage", async () => {

@@ -1,8 +1,9 @@
 import { createPrismaClient } from "@wageslav3/db";
 import type { AiUsageSummary } from "@wageslav3/schemas";
+import { env } from "@wageslav3/env/server";
 
 import { AI_USAGE_LIMITS } from "./config";
-import { isLocalAiDev } from "./is-local-dev";
+import { shouldEnforceAiUsageLimits } from "./is-local-dev";
 import { getUtcDailyResetAt, getUtcPeriodDate } from "./period";
 
 function buildSummary(used: number): AiUsageSummary {
@@ -34,11 +35,19 @@ export async function getAiUsageSummaryForUser(userId: string): Promise<AiUsageS
 
 export async function assertAiUsageAllowed(userId: string): Promise<AiUsageSummary> {
 	const summary = await getAiUsageSummaryForUser(userId);
-	if (summary.status === "exceeded" && !isLocalAiDev()) {
-		const err = new Error("Daily AI usage limit reached. Resets at midnight UTC.");
-		(err as Error & { code: string; summary: AiUsageSummary }).code = "AI_USAGE_LIMIT";
-		(err as Error & { code: string; summary: AiUsageSummary }).summary = summary;
-		throw err;
+	if (summary.status !== "exceeded") {
+		return summary;
 	}
-	return summary;
+
+	if (!shouldEnforceAiUsageLimits()) {
+		console.warn(
+			`[ai-usage] daily limit exceeded (${summary.used}/${summary.limit} weighted tokens) but enforcement skipped (APP_STAGE=${env.APP_STAGE ?? "unknown"})`,
+		);
+		return summary;
+	}
+
+	const err = new Error("Daily AI usage limit reached. Resets at midnight UTC.");
+	(err as Error & { code: string; summary: AiUsageSummary }).code = "AI_USAGE_LIMIT";
+	(err as Error & { code: string; summary: AiUsageSummary }).summary = summary;
+	throw err;
 }
