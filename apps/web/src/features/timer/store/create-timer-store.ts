@@ -16,7 +16,7 @@ export type CreateTimerStoreOptions = {
 
 export function createTimerStore({ initialState, persistence }: CreateTimerStoreOptions) {
 	const store = createStore<TimerStore>()((...a) => ({
-		...createPreferencesSlice(...a),
+		...createPreferencesSlice(persistence)(...a),
 		...createJobSlice(...a),
 		...createSessionSlice(persistence)(...a),
 		...createBreaksSlice(persistence)(...a),
@@ -53,6 +53,18 @@ export function createTimerStore({ initialState, persistence }: CreateTimerStore
 					}))
 				: [],
 		});
+
+		// Server-persisted preferences seed the store before first paint so the
+		// "feels like abroad" table renders during SSR. `null` means no row yet
+		// (or anonymous) — the provider then loads/migrates from localStorage.
+		if (initialState.preferences) {
+			store.setState({
+				hourlyWage: initialState.preferences.hourlyWage,
+				homeCountryCode: initialState.preferences.homeCountryCode,
+				comparisonCountryCodes: initialState.preferences.comparisonCountryCodes,
+				hasLoadedPreferences: true,
+			});
+		}
 	}
 
 	return store;

@@ -1,3 +1,4 @@
+import { updateUserPreferences } from "~/data/timer/update-user-preferences";
 import { endWorkSessionBreak } from "~/data/work-session-break/end-work-session-break";
 import { startWorkSessionBreak } from "~/data/work-session-break/start-work-session-break";
 import { createWorkSession } from "~/data/work-session/create-work-session";
@@ -38,6 +39,9 @@ export function createServerPersistence(getJobId: () => string | null): TimerPer
 		},
 		endBreak: async (breakId) => {
 			await endWorkSessionBreak({ data: { breakId } });
+		},
+		savePreferences: async (prefs) => {
+			await updateUserPreferences({ data: prefs });
 		},
 	};
 }

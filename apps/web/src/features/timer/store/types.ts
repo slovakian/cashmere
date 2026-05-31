@@ -40,6 +40,17 @@ export type TimerPersistence = {
 	endSession: (sessionId: string) => Promise<void>;
 	startBreak: (sessionId: string) => Promise<{ id: string; startedAt: number } | null>;
 	endBreak: (breakId: string) => Promise<void>;
+	/**
+	 * Persist preferences (home country, comparison countries, manual wage).
+	 * Present only for signed-in users (server adapter); when absent, the
+	 * preferences slice falls back to localStorage. Its presence is the signal
+	 * that writes should go to the server rather than the browser.
+	 */
+	savePreferences?: (prefs: {
+		hourlyWage: string;
+		homeCountryCode: string;
+		comparisonCountryCodes: string[];
+	}) => Promise<void>;
 };
 
 export type PreferencesSlice = {

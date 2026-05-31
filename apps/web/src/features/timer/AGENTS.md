@@ -4,7 +4,7 @@ Real-time work timer (the homepage). Zustand store, slices pattern, mounted via 
 
 ## Slices (`store/slices/`)
 
-- `preferences` — anonymous wage source (`hourlyWage`, `homeCountryCode`); rehydrated from localStorage after mount.
+- `preferences` — `hourlyWage`, `homeCountryCode`, `comparisonCountryCodes`. **Signed-in:** seeded from the `_main` loader snapshot (`getTimerSnapshot` → DB `user_preferences`) so the "feels like abroad" table renders during SSR; writes go to the server via `persistence.savePreferences` (`updateUserPreferences`). **Anonymous:** lives in localStorage, rehydrated after mount. The store picks the path by whether `persistence.savePreferences` exists. A signed-in user with no row yet (`snapshot.preferences === null`) loads from localStorage post-mount and migrates it to the DB. Comparison codes are stored raw (JSON in a `TEXT` column) and filtered on read (`getCountry`), so dropping a country from the PPP list never breaks a saved row.
 - `job` — `jobs` list + `selectedJobId` from loader (`null` ⇒ manual wage from preferences).
 - `session` — one session: `start` / `end` / `reset`; snapshots wage at start.
 - `breaks` — in-session pauses: `startBreak` / `endBreak`, at most one open.

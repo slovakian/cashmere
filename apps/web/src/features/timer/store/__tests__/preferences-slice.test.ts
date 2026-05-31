@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTimerStore } from "../create-timer-store";
 import { selectComparisons } from "../selectors";
 import { MAX_COMPARISON_COUNTRIES, PREFERENCES_STORAGE_KEY } from "../slices/preferences-slice";
+import type { TimerPersistence } from "../types";
 import { mockPersistence } from "./test-utils";
+
+type SavePreferences = NonNullable<TimerPersistence["savePreferences"]>;
 
 function fakeLocalStorage() {
 	const map = new Map<string, string>();
@@ -115,6 +118,43 @@ describe("loadPreferencesFromStorage", () => {
 		storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ comparisonCountryCodes: "TH" }));
 		const store = loadedStore();
 		expect(store.getState().comparisonCountryCodes).toEqual([]);
+	});
+});
+
+describe("server-backed preferences (signed-in)", () => {
+	it("routes writes to savePreferences instead of localStorage", () => {
+		const savePreferences = vi.fn<SavePreferences>(async () => {});
+		const store = createTimerStore({ persistence: mockPersistence({ savePreferences }) });
+		// Seed as a signed-in user would (createTimerStore does this from the snapshot).
+		store.setState({ hasLoadedPreferences: true });
+
+		store.getState().addComparisonCountry("TH");
+
+		expect(savePreferences).toHaveBeenCalledWith({
+			hourlyWage: "25",
+			homeCountryCode: "US",
+			comparisonCountryCodes: ["TH"],
+		});
+		// Nothing leaked to localStorage on the server-backed path.
+		expect(storage.getItem(PREFERENCES_STORAGE_KEY)).toBeNull();
+	});
+
+	it("migrates legacy localStorage prefs to the server on load", () => {
+		const savePreferences = vi.fn<SavePreferences>(async () => {});
+		storage.setItem(
+			PREFERENCES_STORAGE_KEY,
+			JSON.stringify({ hourlyWage: "40", homeCountry: "GB", comparisonCountryCodes: ["JP"] }),
+		);
+		const store = createTimerStore({ persistence: mockPersistence({ savePreferences }) });
+
+		store.getState().loadPreferencesFromStorage();
+
+		expect(store.getState().comparisonCountryCodes).toEqual(["JP"]);
+		expect(savePreferences).toHaveBeenCalledWith({
+			hourlyWage: "40",
+			homeCountryCode: "GB",
+			comparisonCountryCodes: ["JP"],
+		});
 	});
 });
 

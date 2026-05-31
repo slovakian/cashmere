@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+
 import { createPrismaClient } from "@wageslav3/db";
 import type { CountryCode } from "@wageslav3/schemas";
 import { optionalAuthMiddleware } from "~/data/middleware/optional";
@@ -35,12 +36,34 @@ export type TimerSnapshotSession = {
 	breaks: TimerSnapshotBreak[];
 };
 
+export type TimerSnapshotPreferences = {
+	hourlyWage: string;
+	homeCountryCode: string;
+	comparisonCountryCodes: string[];
+};
+
 export type TimerSnapshot = {
 	signedIn: boolean;
 	jobs: TimerSnapshotJob[];
 	activeJob: TimerSnapshotJob | null;
 	liveSession: TimerSnapshotSession | null;
+	// Server-persisted timer preferences for signed-in users. `null` for anonymous
+	// visitors, whose preferences live in localStorage and load after hydration.
+	preferences: TimerSnapshotPreferences | null;
 };
+
+/** Tolerant decode of the JSON-encoded `comparisonCountryCodes` column. */
+function parseComparisonCodes(raw: string): string[] {
+	try {
+		const parsed = JSON.parse(raw);
+		if (Array.isArray(parsed) && parsed.every((c) => typeof c === "string")) {
+			return parsed as string[];
+		}
+	} catch {
+		// Malformed JSON → fall back to no comparisons rather than throwing.
+	}
+	return [];
+}
 
 /**
  * Loader-callable read of everything the timer store needs to initialize:
@@ -53,12 +76,12 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 		const userId = context.session?.user.id;
 
 		if (!userId) {
-			return { signedIn: false, jobs: [], activeJob: null, liveSession: null };
+			return { signedIn: false, jobs: [], activeJob: null, liveSession: null, preferences: null };
 		}
 
 		const prisma = createPrismaClient();
 
-		const [jobs, session] = await Promise.all([
+		const [jobs, session, preferencesRow] = await Promise.all([
 			prisma.job.findMany({
 				where: { userId },
 				orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -68,7 +91,19 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 				orderBy: { startedAt: "desc" },
 				include: { breaks: { orderBy: { startedAt: "asc" } } },
 			}),
+			prisma.userPreferences.findUnique({ where: { userId } }),
 		]);
+
+		// `null` when no row exists yet — signals the store to run a one-time
+		// localStorage→DB migration for users who set preferences before this
+		// feature persisted them server-side.
+		const preferences: TimerSnapshotPreferences | null = preferencesRow
+			? {
+					hourlyWage: preferencesRow.hourlyWage,
+					homeCountryCode: preferencesRow.homeCountryCode,
+					comparisonCountryCodes: parseComparisonCodes(preferencesRow.comparisonCountryCodes),
+				}
+			: null;
 
 		const mappedJobs = jobs.map((job) => ({
 			id: job.id,
@@ -89,6 +124,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			signedIn: true,
 			jobs: mappedJobs,
 			activeJob,
+			preferences,
 			liveSession: session
 				? {
 						id: session.id,

@@ -45,11 +45,16 @@ export function TimerStoreProvider({
 		store.getState().syncJobsFromSnapshot(jobs, selectedJobId);
 	}, [initialState, store]);
 
-	// Anonymous preferences live in localStorage. Rehydrate after mount only,
-	// so the server render and first client render match (defaults).
+	// Signed-in users with a saved row get their preferences seeded server-side
+	// (in createTimerStore), so the table renders during SSR. Everyone else —
+	// anonymous visitors, or signed-in users with no row yet — rehydrates from
+	// localStorage after mount, keeping the server and first client render in
+	// sync (defaults). For signed-in users this path also migrates any legacy
+	// localStorage prefs into the DB.
 	useEffect(() => {
+		if (initialState?.preferences) return;
 		store.getState().loadPreferencesFromStorage();
-	}, [store]);
+	}, [initialState?.preferences, store]);
 
 	return <TimerStoreContext.Provider value={store}>{children}</TimerStoreContext.Provider>;
 }
