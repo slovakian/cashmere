@@ -4,7 +4,12 @@ Pure, framework-agnostic purchasing-power-parity conversions.
 
 ## Model (v1, current)
 
-One number per country: `pppFactor` = local currency units per international dollar (World Bank `PA.NUS.PPP`). All conversions pivot through international dollars:
+Two numbers per country:
+
+- `pppFactor` = local currency units per international dollar (World Bank `PA.NUS.PPP`).
+- `marketFxRate` = local currency units per USD at market exchange rate (US = 1.0). Hand-curated, approximate.
+
+PPP conversions pivot through international dollars:
 
 ```
 intlDollars = amountHome / home.pppFactor
@@ -13,10 +18,19 @@ amountTarget = intlDollars * target.pppFactor
 
 So $40 earned in the US (`pppFactor 1.0`) maps to ~฿540 of equivalent local purchasing power in Thailand (`pppFactor 13.5`). Approximate by design.
 
-- `data.ts` — hand-curated `COUNTRIES` record (~20 countries), bundled at build time.
-- `convert.ts` — `convertPpp`, `toIntlDollars`, `fromIntlDollars`. Pure.
+The **feels-like** framing ("$40 here feels like ~$107 in Thailand") comes from the gap between `pppFactor` and `marketFxRate` — the "Big Mac index" effect:
+
+```
+priceLevel(C) = pppFactor(C) / marketFxRate(C)
+multiplier    = priceLevel(home) / priceLevel(target)
+equivalentInHomeCurrency = amountHome * multiplier
+```
+
+- `data.ts` — hand-curated `COUNTRIES` record (~20 countries), bundled at build time. Each row carries `pppFactor` + `marketFxRate`.
+- `convert.ts` — `convertPpp`, `convertFeelsLike`, `toIntlDollars`, `fromIntlDollars`. Pure.
+- `flag.ts` — `flagEmoji`: ISO alpha-2 → regional-indicator emoji. Pure, data-free.
 - `format.ts` — `Intl.NumberFormat` wrapper that respects per-currency fractional-digit quirks.
-- `types.ts` — `Country`, `ConversionResult`, zod schema.
+- `types.ts` — `Country`, `ConversionResult`, `FeelsLikeResult`, zod schema.
 
 No I/O, no React, no server functions. Web app and extension both consume directly.
 
@@ -30,7 +44,7 @@ Required to ship v2:
 2. Cron-triggered Worker that fetches World Bank `PA.NUS.PPP` and upserts rows quarterly.
 3. Server functions in `apps/web/src/data/ppp-rate/`: `get-ppp-rates.ts` (public, cached) and `get-user-ppp-prefs.ts` (protected).
 4. User schema gains `homeCountryCode` + `comparisonCountryCodes`; localStorage becomes the anonymous fallback.
-5. Optional second number per country (`marketFxRate`) to enable the "feels like $80 back home" framing in addition to the v1 "฿540 in Thailand" framing.
+5. ~~Optional second number per country (`marketFxRate`) to enable the "feels like $80 back home" framing~~ — **shipped in v1.** `marketFxRate` and `convertFeelsLike` now power the live timer "feels-like" footer. The v2 D1 dataset must carry `marketFxRate` alongside `pppFactor`.
 
 `data.ts` stays as the seed / offline fallback. The package's public API (`convertPpp`, `formatAmount`, types) is stable across v1 and v2 — only the source of `Country` records changes.
 

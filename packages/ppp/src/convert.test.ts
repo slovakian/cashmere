@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { convertPpp } from "./convert";
+import { convertFeelsLike, convertPpp } from "./convert";
 import { COUNTRIES } from "./data";
 import { type Country, countrySchema } from "./types";
 
@@ -30,6 +30,38 @@ describe("convertPpp", () => {
 
 	it("reports min data year across both endpoints", () => {
 		const result = convertPpp(10, US, TH);
+		expect(result.dataYearMin).toBe(Math.min(US.dataYear, TH.dataYear));
+	});
+});
+
+describe("convertFeelsLike", () => {
+	it("gives a multiplier > 1 for a cheaper target (US → Thailand)", () => {
+		const result = convertFeelsLike(40, US, TH);
+		expect(result.multiplier).toBeGreaterThan(1);
+		// US priceLevel 1.0, TH priceLevel 13.5/36 ≈ 0.375 → ≈ 2.67×
+		expect(result.multiplier).toBeCloseTo(2.67, 1);
+		expect(result.equivalentInHomeCurrency).toBeCloseTo(40 * result.multiplier, 5);
+	});
+
+	it("gives a multiplier < 1 for a pricier target (Thailand → US)", () => {
+		const result = convertFeelsLike(40, TH, US);
+		expect(result.multiplier).toBeLessThan(1);
+		expect(result.multiplier).toBeCloseTo(0.375, 2);
+	});
+
+	it("is multiplier 1 when home and target are the same country", () => {
+		const result = convertFeelsLike(123.45, DE, DE);
+		expect(result.multiplier).toBeCloseTo(1, 10);
+		expect(result.equivalentInHomeCurrency).toBeCloseTo(123.45, 5);
+	});
+
+	it("keeps equivalentInHomeCurrency === amount * multiplier", () => {
+		const result = convertFeelsLike(57.5, GB, JP);
+		expect(result.equivalentInHomeCurrency).toBe(57.5 * result.multiplier);
+	});
+
+	it("reports min data year across both endpoints", () => {
+		const result = convertFeelsLike(10, US, TH);
 		expect(result.dataYearMin).toBe(Math.min(US.dataYear, TH.dataYear));
 	});
 });

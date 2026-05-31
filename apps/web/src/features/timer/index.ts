@@ -5,8 +5,10 @@ export { noopPersistence } from "./persistence/noop-persistence";
 export { createServerPersistence } from "./persistence/server-persistence";
 export { createTimerStore } from "./store/create-timer-store";
 export type { CreateTimerStoreOptions, TimerStoreApi } from "./store/create-timer-store";
+export type { Comparison } from "./store/selectors";
 export {
 	selectBillableMs,
+	selectComparisons,
 	selectCountryPickerLocked,
 	selectEarnings,
 	selectEarningsCurrency,
@@ -15,6 +17,7 @@ export {
 	selectIsRunning,
 	selectTotalBreakMs,
 	useBillableMs,
+	useComparisons,
 	useCountryPickerLocked,
 	useEarnings,
 	useEarningsCurrency,
@@ -28,6 +31,7 @@ export {
 	useTotalBreakMs,
 	useUsesManualWage,
 } from "./store/selectors";
+export { MAX_COMPARISON_COUNTRIES } from "./store/slices/preferences-slice";
 export type {
 	TimerBreak,
 	TimerInitState,

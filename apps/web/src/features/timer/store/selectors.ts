@@ -1,6 +1,15 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
+import {
+	convertFeelsLike,
+	COUNTRIES,
+	type Country,
+	countryForCurrency,
+	createMoneyFormatter,
+	type FeelsLikeResult,
+	flagEmoji,
+	getCountry,
+} from "@wageslav3/ppp";
 
 import { noopPersistence } from "../persistence/noop-persistence";
 import { useTimerStore } from "../timer-provider";
@@ -71,6 +80,46 @@ export function selectEarnings(s: TimerStore): number {
 	return (rateMinor / MINOR_PER_MAJOR) * (selectBillableMs(s) / MS_PER_HOUR);
 }
 
+export interface Comparison {
+	code: string;
+	country: Country;
+	flag: string;
+	result: FeelsLikeResult;
+}
+
+function computeComparisons(
+	homeCountryCode: string,
+	comparisonCountryCodes: string[],
+	earnings: number,
+): Comparison[] {
+	const home = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+	return comparisonCountryCodes
+		.map((code) => {
+			const country = getCountry(code);
+			if (!country) return null; // valid ISO code we simply have no PPP/FX data for
+			return {
+				code,
+				country,
+				flag: flagEmoji(code),
+				result: convertFeelsLike(earnings, home, country),
+			};
+		})
+		.filter((c): c is Comparison => c !== null);
+}
+
+/**
+ * Live "feels-like" conversions for each pinned comparison country, derived from
+ * current earnings. Recomputes per clock tick because it depends on
+ * `selectEarnings` (which depends on `now`). Never stored.
+ *
+ * Allocates a fresh array per call, so don't pass it straight to `useTimerStore`
+ * (the changing snapshot would loop `useSyncExternalStore`). `useComparisons`
+ * memoizes over the stable primitive inputs instead.
+ */
+export function selectComparisons(s: TimerStore): Comparison[] {
+	return computeComparisons(s.homeCountryCode, s.comparisonCountryCodes, selectEarnings(s));
+}
+
 // --- Auto-generated raw-state selectors ------------------------------------
 
 /**
@@ -116,6 +165,20 @@ export function useBillableMs(): number {
 
 export function useEarnings(): number {
 	return useTimerStore(selectEarnings);
+}
+
+export function useComparisons(): Comparison[] {
+	// Select stable inputs (earnings is a primitive; comparisonCountryCodes keeps
+	// its reference until add/remove) and derive the array with useMemo. Returning
+	// the freshly-allocated array directly from useTimerStore would change the
+	// snapshot every render and trip "Maximum update depth exceeded".
+	const earnings = useTimerStore(selectEarnings);
+	const homeCountryCode = useTimerStore((s) => s.homeCountryCode);
+	const comparisonCountryCodes = useTimerStore((s) => s.comparisonCountryCodes);
+	return useMemo(
+		() => computeComparisons(homeCountryCode, comparisonCountryCodes, earnings),
+		[homeCountryCode, comparisonCountryCodes, earnings],
+	);
 }
 
 export function useHomeCountry() {

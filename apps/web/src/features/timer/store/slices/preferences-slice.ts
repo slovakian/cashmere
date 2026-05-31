@@ -4,59 +4,104 @@ import type { PreferencesSlice, TimerSliceCreator } from "../types";
 export const PREFERENCES_STORAGE_KEY = "wageslav3.timer.preferences";
 export const DEFAULT_HOURLY_WAGE = "25";
 export const DEFAULT_HOME_COUNTRY = "US";
+export const MAX_COMPARISON_COUNTRIES = 3;
 
 type StoredPreferences = {
 	hourlyWage?: unknown;
 	homeCountry?: unknown;
+	comparisonCountryCodes?: unknown;
 };
 
-function writePreferences(hourlyWage: string, homeCountry: string) {
+/** Persist the whole preferences blob so callers can't forget a field. */
+function writePreferences(prefs: {
+	hourlyWage: string;
+	homeCountry: string;
+	comparisonCountryCodes: string[];
+}) {
 	if (typeof window === "undefined") return;
-	window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ hourlyWage, homeCountry }));
+	window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
 }
 
-export const createPreferencesSlice: TimerSliceCreator<PreferencesSlice> = (set, get) => ({
-	hourlyWage: DEFAULT_HOURLY_WAGE,
-	homeCountryCode: DEFAULT_HOME_COUNTRY,
-	hasLoadedPreferences: false,
+export const createPreferencesSlice: TimerSliceCreator<PreferencesSlice> = (set, get) => {
+	const persist = () => {
+		if (!get().hasLoadedPreferences) return;
+		writePreferences({
+			hourlyWage: get().hourlyWage,
+			homeCountry: get().homeCountryCode,
+			comparisonCountryCodes: get().comparisonCountryCodes,
+		});
+	};
 
-	setHourlyWage: (value) => {
-		set({ hourlyWage: value });
-		if (get().hasLoadedPreferences) {
-			writePreferences(value, get().homeCountryCode);
-		}
-	},
+	return {
+		hourlyWage: DEFAULT_HOURLY_WAGE,
+		homeCountryCode: DEFAULT_HOME_COUNTRY,
+		comparisonCountryCodes: [],
+		hasLoadedPreferences: false,
 
-	setHomeCountryCode: (code) => {
-		set({ homeCountryCode: code });
-		if (get().hasLoadedPreferences) {
-			writePreferences(get().hourlyWage, code);
-		}
-	},
+		setHourlyWage: (value) => {
+			set({ hourlyWage: value });
+			persist();
+		},
 
-	loadPreferencesFromStorage: () => {
-		if (typeof window === "undefined") {
-			set({ hasLoadedPreferences: true });
-			return;
-		}
+		setHomeCountryCode: (code) => {
+			// Home-country invariant: a country can't be both home and a comparison.
+			set({
+				homeCountryCode: code,
+				comparisonCountryCodes: get().comparisonCountryCodes.filter((c) => c !== code),
+			});
+			persist();
+		},
 
-		const saved = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
-		if (saved) {
-			try {
-				const prefs = JSON.parse(saved) as StoredPreferences;
-				const next: Partial<PreferencesSlice> = {};
-				if (typeof prefs.hourlyWage === "string") {
-					next.hourlyWage = prefs.hourlyWage;
-				}
-				if (typeof prefs.homeCountry === "string") {
-					next.homeCountryCode = prefs.homeCountry;
-				}
-				set(next);
-			} catch {
-				window.localStorage.removeItem(PREFERENCES_STORAGE_KEY);
+		addComparisonCountry: (code) => {
+			const current = get().comparisonCountryCodes;
+			if (
+				current.includes(code) ||
+				code === get().homeCountryCode ||
+				current.length >= MAX_COMPARISON_COUNTRIES
+			) {
+				return;
 			}
-		}
+			set({ comparisonCountryCodes: [...current, code] });
+			persist();
+		},
 
-		set({ hasLoadedPreferences: true });
-	},
-});
+		removeComparisonCountry: (code) => {
+			set({
+				comparisonCountryCodes: get().comparisonCountryCodes.filter((c) => c !== code),
+			});
+			persist();
+		},
+
+		loadPreferencesFromStorage: () => {
+			if (typeof window === "undefined") {
+				set({ hasLoadedPreferences: true });
+				return;
+			}
+
+			const saved = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
+			if (saved) {
+				try {
+					const prefs = JSON.parse(saved) as StoredPreferences;
+					const next: Partial<PreferencesSlice> = {};
+					if (typeof prefs.hourlyWage === "string") {
+						next.hourlyWage = prefs.hourlyWage;
+					}
+					if (typeof prefs.homeCountry === "string") {
+						next.homeCountryCode = prefs.homeCountry;
+					}
+					if (
+						Array.isArray(prefs.comparisonCountryCodes) &&
+						prefs.comparisonCountryCodes.every((c) => typeof c === "string")
+					) {
+						next.comparisonCountryCodes = prefs.comparisonCountryCodes as string[];
+					}
+					set(next);
+				} catch {
+					window.localStorage.removeItem(PREFERENCES_STORAGE_KEY);
+				}
+			}
+
+			set({ hasLoadedPreferences: true });
+		},
+	};
+};
