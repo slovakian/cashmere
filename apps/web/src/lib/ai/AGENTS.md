@@ -6,7 +6,7 @@ Server-side OpenRouter integration for the web app. Uses TanStack AI (`chat()`, 
 
 | Constant         | Value                                                             |
 | ---------------- | ----------------------------------------------------------------- |
-| Chat model       | `openai/gpt-4o-mini-2024-07-18` (`OPENROUTER_DEFAULT_MODEL`)      |
+| Chat model       | `deepseek/deepseek-v4-flash` (`OPENROUTER_DEFAULT_MODEL`)      |
 | Transcribe model | `qwen/qwen3-asr-flash-2026-02-10` (`OPENROUTER_TRANSCRIBE_MODEL`) |
 | Chat adapter     | `createOpenRouterText` via `createOpenRouterAdapter()`            |
 | API key          | `env.OPENROUTER_API_KEY` (Cloudflare binding)                     |
@@ -101,8 +101,8 @@ Approximate calibration (2026-05):
 
 | Model                             | `$/Mtok` (in / out)  | Weight |
 | --------------------------------- | -------------------- | ------ |
-| `openai/gpt-4o-mini-2024-07-18`   | ~$0.15 / $0.60       | 1.0    |
-| `mistralai/mistral-nemo`          | ~$0.04 / $0.10       | 1.0    |
+| `deepseek/deepseek-v4-flash`   | ~$0.059 / $0.262       | 1.0    |
+| `mistralai/mistral-nemo`          | ~$0.023 / $0.047       | 1.0    |
 | `qwen/qwen3-asr-flash-2026-02-10` | ~$0.000035/sec audio | 2.0    |
 
 If you double-check OpenRouter pricing and find a number is wildly off, update the weight. Rule of thumb: `weight ≈ ceil(model_$/Mtok / baseline_$/Mtok)`. Round up when uncertain.

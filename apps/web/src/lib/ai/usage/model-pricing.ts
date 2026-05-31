@@ -12,14 +12,14 @@
  * update this map. Missing models fall back to DEFAULT_WEIGHT.
  */
 export const MODEL_WEIGHTS: Readonly<Record<string, number>> = {
-	"mistralai/mistral-nemo": 1.0,
-	"openai/gpt-4o-mini-2024-07-18": 1.0,
-	"qwen/qwen3-asr-flash-2026-02-10": 2.0,
+  "mistralai/mistral-nemo": 1.0,
+  "deepseek/deepseek-v4-flash": 1.0,
+  "qwen/qwen3-asr-flash-2026-02-10": 2.0,
 } as const;
 
 export const DEFAULT_WEIGHT = 2.0;
 
 export function weightFor(model: string | null | undefined): number {
-	if (!model) return DEFAULT_WEIGHT;
-	return MODEL_WEIGHTS[model] ?? DEFAULT_WEIGHT;
+  if (!model) return DEFAULT_WEIGHT;
+  return MODEL_WEIGHTS[model] ?? DEFAULT_WEIGHT;
 }
