@@ -1,12 +1,17 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
 
+const PRODUCTION_ORIGIN = "https://wageslav3.procka.org";
 const WAGESLAV_ORIGIN = process.env.WXT_WAGESLAV_ORIGIN ?? "http://localhost:3000";
 
+/** Dedupe — production is always included so store zips work without extra env at config time. */
 const HOST_PATTERNS = [
-	`${WAGESLAV_ORIGIN}/*`,
-	"http://localhost:3000/*",
-	"http://127.0.0.1:3000/*",
+	...new Set([
+		`${PRODUCTION_ORIGIN}/*`,
+		`${WAGESLAV_ORIGIN}/*`,
+		"http://localhost:3000/*",
+		"http://127.0.0.1:3000/*",
+	]),
 ];
 
 export default defineConfig({
