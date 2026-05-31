@@ -1,9 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
-import { z } from "zod";
-
+import { COUNTRIES, countryCodeEnum } from "@wageslav3/schemas";
 import { Button } from "@wageslav3/ui/components/button";
 import { Checkbox } from "@wageslav3/ui/components/checkbox";
 import {
@@ -22,13 +19,22 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@wageslav3/ui/components/select";
+import { useState } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
 import { createJob } from "~/data/job/create-job";
 import { notifyExtension } from "~/features/extension-bridge/notify";
 import { useHomeCountry } from "~/features/timer";
 import { majorToMinor } from "~/lib/money";
-import { isSupportedCurrency, SUPPORTED_CURRENCY_CODES } from "~/lib/unique-currencies";
+import {
+	isSupportedCurrency,
+	SUPPORTED_CURRENCY_CODES,
+} from "~/lib/unique-currencies";
 
 const DEFAULT_ANNUAL_HOURS = 2080;
+
+// Radix Select can't use an empty-string item value, so "no country" needs a sentinel.
+const NO_COUNTRY = "__none__";
 
 const formSchema = z
 	.object({
@@ -40,6 +46,8 @@ const formSchema = z
 		currency: z.string().refine(isSupportedCurrency, {
 			message: "Pick a supported currency",
 		}),
+		// Stored as the sentinel or an ISO code; converted to a real code (or omitted) on submit.
+		countryCode: z.string(),
 		setActive: z.boolean(),
 	})
 	.superRefine((value, ctx) => {
@@ -88,6 +96,7 @@ export function CreateJobForm() {
 			annualSalary: "",
 			annualHours: String(DEFAULT_ANNUAL_HOURS),
 			currency: homeCountry.currency,
+			countryCode: homeCountry.code,
 			setActive: true,
 		} as FormValues,
 		validators: {
@@ -103,6 +112,10 @@ export function CreateJobForm() {
 			setSubmitError(null);
 
 			const parsed = formSchema.parse(value);
+			const countryCode =
+				parsed.countryCode && parsed.countryCode !== NO_COUNTRY
+					? countryCodeEnum.parse(parsed.countryCode)
+					: undefined;
 
 			try {
 				if (parsed.wageType === "HOURLY") {
@@ -110,8 +123,11 @@ export function CreateJobForm() {
 						data: {
 							name: parsed.name,
 							wageType: "HOURLY",
-							hourlyRateMinor: majorToMinor(Number.parseFloat(parsed.hourlyRate)),
+							hourlyRateMinor: majorToMinor(
+								Number.parseFloat(parsed.hourlyRate),
+							),
 							currency: parsed.currency,
+							countryCode,
 							setActive: parsed.setActive,
 						},
 					});
@@ -120,9 +136,12 @@ export function CreateJobForm() {
 						data: {
 							name: parsed.name,
 							wageType: "SALARY",
-							annualSalaryMinor: majorToMinor(Number.parseFloat(parsed.annualSalary)),
+							annualSalaryMinor: majorToMinor(
+								Number.parseFloat(parsed.annualSalary),
+							),
 							annualHours: Number.parseInt(parsed.annualHours, 10),
 							currency: parsed.currency,
+							countryCode,
 							setActive: parsed.setActive,
 						},
 					});
@@ -133,7 +152,8 @@ export function CreateJobForm() {
 				form.reset();
 				await router.invalidate();
 			} catch (error) {
-				const message = error instanceof Error ? error.message : "Failed to create job";
+				const message =
+					error instanceof Error ? error.message : "Failed to create job";
 				setSubmitError(message);
 				toast.error(message);
 			}
@@ -153,7 +173,8 @@ export function CreateJobForm() {
 				<form.Field
 					name="name"
 					validators={{
-						onBlur: ({ value }) => (value.trim().length === 0 ? "Name is required" : undefined),
+						onBlur: ({ value }) =>
+							value.trim().length === 0 ? "Name is required" : undefined,
 					}}
 				>
 					{(field) => (
@@ -210,7 +231,9 @@ export function CreateJobForm() {
 					name="currency"
 					validators={{
 						onBlur: ({ value }) =>
-							isSupportedCurrency(value) ? undefined : "Pick a supported currency",
+							isSupportedCurrency(value)
+								? undefined
+								: "Pick a supported currency",
 					}}
 				>
 					{(field) => (
@@ -245,6 +268,38 @@ export function CreateJobForm() {
 					)}
 				</form.Field>
 
+				<form.Field name="countryCode">
+					{(field) => (
+						<Field>
+							<FieldLabel className="font-mono text-xs tracking-[0.2em] uppercase">
+								Country
+							</FieldLabel>
+							<FieldDescription>
+								Where this pay is based. Used to show what it's worth elsewhere.
+								Optional.
+							</FieldDescription>
+							<Select
+								value={field.state.value}
+								onValueChange={(value) => {
+									if (value) field.handleChange(value);
+								}}
+							>
+								<SelectTrigger className="w-full font-mono" id={field.name}>
+									<SelectValue placeholder="Not specified" />
+								</SelectTrigger>
+								<SelectContent className="max-h-80">
+									<SelectItem value={NO_COUNTRY}>Not specified</SelectItem>
+									{COUNTRIES.map((country) => (
+										<SelectItem key={country.code} value={country.code}>
+											{country.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+					)}
+				</form.Field>
+
 				<form.Subscribe
 					selector={(state) => ({
 						wageType: state.values.wageType,
@@ -273,7 +328,9 @@ export function CreateJobForm() {
 										>
 											Hourly rate
 										</FieldLabel>
-										<FieldDescription>In {currency} per hour before deductions.</FieldDescription>
+										<FieldDescription>
+											In {currency} per hour before deductions.
+										</FieldDescription>
 										<Input
 											id={field.name}
 											name={field.name}
@@ -283,12 +340,17 @@ export function CreateJobForm() {
 											step="0.01"
 											value={field.state.value}
 											onBlur={field.handleBlur}
-											onChange={(event) => field.handleChange(event.target.value)}
+											onChange={(event) =>
+												field.handleChange(event.target.value)
+											}
 											placeholder="25"
 											className="font-mono tabular-nums"
 										/>
-										{field.state.meta.isTouched && field.state.meta.errors[0] ? (
-											<FieldError>{String(field.state.meta.errors[0])}</FieldError>
+										{field.state.meta.isTouched &&
+										field.state.meta.errors[0] ? (
+											<FieldError>
+												{String(field.state.meta.errors[0])}
+											</FieldError>
 										) : null}
 									</Field>
 								)}
@@ -327,12 +389,17 @@ export function CreateJobForm() {
 												step="1"
 												value={field.state.value}
 												onBlur={field.handleBlur}
-												onChange={(event) => field.handleChange(event.target.value)}
+												onChange={(event) =>
+													field.handleChange(event.target.value)
+												}
 												placeholder="80000"
 												className="font-mono tabular-nums"
 											/>
-											{field.state.meta.isTouched && field.state.meta.errors[0] ? (
-												<FieldError>{String(field.state.meta.errors[0])}</FieldError>
+											{field.state.meta.isTouched &&
+											field.state.meta.errors[0] ? (
+												<FieldError>
+													{String(field.state.meta.errors[0])}
+												</FieldError>
 											) : null}
 										</Field>
 									)}
@@ -358,7 +425,8 @@ export function CreateJobForm() {
 												Annual hours
 											</FieldLabel>
 											<FieldDescription>
-												Used to derive an effective hourly rate ({DEFAULT_ANNUAL_HOURS} is typical).
+												Used to derive an effective hourly rate (
+												{DEFAULT_ANNUAL_HOURS} is typical).
 											</FieldDescription>
 											<Input
 												id={field.name}
@@ -369,19 +437,25 @@ export function CreateJobForm() {
 												step="1"
 												value={field.state.value}
 												onBlur={field.handleBlur}
-												onChange={(event) => field.handleChange(event.target.value)}
+												onChange={(event) =>
+													field.handleChange(event.target.value)
+												}
 												className="font-mono tabular-nums"
 											/>
-											{field.state.meta.isTouched && field.state.meta.errors[0] ? (
-												<FieldError>{String(field.state.meta.errors[0])}</FieldError>
+											{field.state.meta.isTouched &&
+											field.state.meta.errors[0] ? (
+												<FieldError>
+													{String(field.state.meta.errors[0])}
+												</FieldError>
 											) : null}
 											<p
 												data-testid="annual-hours-warning"
 												className="border-border/60 bg-muted/40 text-muted-foreground rounded-md border px-3 py-2 text-xs"
 											>
-												This is a rough default. Small differences here (lunch breaks, vacation,
-												holidays) add up to hours of your life over a year. Ask the AI in the sidebar
-												to walk through it — it makes a real difference.
+												This is a rough default. Small differences here (lunch
+												breaks, vacation, holidays) add up to hours of your life
+												over a year. Ask the AI in the sidebar to walk through
+												it — it makes a real difference.
 											</p>
 										</Field>
 									)}
@@ -397,7 +471,9 @@ export function CreateJobForm() {
 							<Checkbox
 								id={field.name}
 								checked={field.state.value}
-								onCheckedChange={(checked) => field.handleChange(Boolean(checked))}
+								onCheckedChange={(checked) =>
+									field.handleChange(Boolean(checked))
+								}
 							/>
 							<Label htmlFor={field.name} className="font-mono text-xs">
 								Use this job on the timer
@@ -407,13 +483,22 @@ export function CreateJobForm() {
 				</form.Field>
 			</FieldGroup>
 
-			{submitError ? <p className="text-destructive text-sm">{submitError}</p> : null}
+			{submitError ? (
+				<p className="text-destructive text-sm">{submitError}</p>
+			) : null}
 
 			<form.Subscribe
-				selector={(state) => ({ canSubmit: state.canSubmit, isSubmitting: state.isSubmitting })}
+				selector={(state) => ({
+					canSubmit: state.canSubmit,
+					isSubmitting: state.isSubmitting,
+				})}
 			>
 				{({ canSubmit, isSubmitting }) => (
-					<Button type="submit" disabled={!canSubmit || isSubmitting} className="w-fit font-mono">
+					<Button
+						type="submit"
+						disabled={!canSubmit || isSubmitting}
+						className="w-fit font-mono"
+					>
 						{isSubmitting ? "Creating…" : "Create job"}
 					</Button>
 				)}

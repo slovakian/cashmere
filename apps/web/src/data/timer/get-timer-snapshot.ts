@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-
 import { createPrismaClient } from "@wageslav3/db";
+import type { CountryCode } from "@wageslav3/schemas";
 import { optionalAuthMiddleware } from "~/data/middleware/optional";
 
 export type TimerSnapshotJob = {
@@ -11,7 +11,9 @@ export type TimerSnapshotJob = {
 	annualSalaryMinor: number | null;
 	annualHours: number | null;
 	currency: string;
-	countryCode: string | null;
+	// DB column is TEXT; writes go through countryCodeEnum so the value is a valid
+	// CountryCode (or null). The cast at the read boundary is the single seam.
+	countryCode: CountryCode | null;
 	isActive: boolean;
 	notes: string | null;
 };
@@ -76,7 +78,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
-			countryCode: job.countryCode,
+			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,
 		}));

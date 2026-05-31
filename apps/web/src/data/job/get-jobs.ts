@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-
 import { createPrismaClient } from "@wageslav3/db";
+import type { CountryCode } from "@wageslav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
@@ -23,7 +23,7 @@ export const getJobs = createServerFn({ method: "GET" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
-			countryCode: job.countryCode,
+			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,
 		}));

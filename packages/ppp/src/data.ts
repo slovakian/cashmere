@@ -1,16 +1,46 @@
-import { COUNTRY_CODES, type CountryCode } from "@wageslav3/schemas";
+import type { CountryCode } from "@wageslav3/schemas";
 
 import type { Country } from "./types";
 
-export { COUNTRY_CODES };
+/**
+ * The subset of {@link CountryCode}s we have PPP data for. This is narrower than
+ * the full ISO list in `@wageslav3/schemas`: a job may store any valid country
+ * code, but only these can be converted (others make `getCountry` return
+ * `undefined`). Keep in sync with the keys of {@link COUNTRIES} below — the
+ * `Record` type makes TypeScript enforce that every code listed here has data.
+ */
+export const SUPPORTED_COUNTRY_CODES = [
+	"US",
+	"CA",
+	"MX",
+	"GB",
+	"DE",
+	"FR",
+	"IT",
+	"ES",
+	"JP",
+	"KR",
+	"CN",
+	"IN",
+	"TH",
+	"VN",
+	"BR",
+	"AU",
+	"ZA",
+	"AE",
+	"TR",
+	"PL",
+] as const satisfies readonly CountryCode[];
+
+export type SupportedCountryCode = (typeof SUPPORTED_COUNTRY_CODES)[number];
 
 // pppFactor = local currency units per international dollar.
 // Source: World Bank "PPP conversion factor, GDP (LCU per international $)" (PA.NUS.PPP),
 // 2023 vintage where available, rounded. Values are intentionally approximate — the app
 // is not a financial tool. To refresh, see https://data.worldbank.org/indicator/PA.NUS.PPP.
-// Keyed by the canonical CountryCode union — TypeScript enforces that every
-// supported country code has a corresponding PPP data row here.
-export const COUNTRIES: Record<CountryCode, Country> = {
+// Keyed by SupportedCountryCode — TypeScript enforces that every supported
+// country code has a corresponding PPP data row here.
+export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 	US: {
 		code: "US",
 		name: "United States",
@@ -194,15 +224,16 @@ export const COUNTRIES: Record<CountryCode, Country> = {
 };
 
 // `code` is intentionally `string`: callers pass unvalidated values (localStorage
-// preferences, DB columns) and rely on the `undefined` return to detect misses.
+// preferences, DB columns) and rely on the `undefined` return to detect misses —
+// including valid ISO codes we simply have no PPP data for.
 export function getCountry(code: string): Country | undefined {
-	return COUNTRIES[code as CountryCode];
+	return COUNTRIES[code as SupportedCountryCode];
 }
 
 // Best-effort fallback for migrating old `currency`-only preferences. Picks the most
 // common country for shared currencies (EUR -> DE).
 export function countryForCurrency(currency: string): Country | undefined {
-	const preferred: Record<string, CountryCode> = { EUR: "DE" };
+	const preferred: Record<string, SupportedCountryCode> = { EUR: "DE" };
 	const code = preferred[currency];
 	if (code) return COUNTRIES[code];
 	return Object.values(COUNTRIES).find((c) => c.currency === currency);

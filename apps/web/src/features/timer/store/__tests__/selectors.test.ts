@@ -101,7 +101,9 @@ const euroJob = {
 	annualSalaryMinor: null,
 	annualHours: null,
 	currency: "EUR",
+	countryCode: null,
 	isActive: true,
+	notes: null,
 };
 
 describe("selectEarningsCurrency", () => {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-
 import { createPrismaClient } from "@wageslav3/db";
+import type { CountryCode } from "@wageslav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
@@ -25,10 +25,13 @@ export const updateJob = createServerFn({ method: "POST" })
 		if (data.currency !== undefined) updates.currency = data.currency;
 		if (data.countryCode !== undefined) updates.countryCode = data.countryCode;
 		if (existing.wageType === "HOURLY") {
-			if (data.hourlyRateMinor !== undefined) updates.hourlyRateMinor = data.hourlyRateMinor;
+			if (data.hourlyRateMinor !== undefined)
+				updates.hourlyRateMinor = data.hourlyRateMinor;
 		} else {
-			if (data.annualSalaryMinor !== undefined) updates.annualSalaryMinor = data.annualSalaryMinor;
-			if (data.annualHours !== undefined) updates.annualHours = data.annualHours;
+			if (data.annualSalaryMinor !== undefined)
+				updates.annualSalaryMinor = data.annualSalaryMinor;
+			if (data.annualHours !== undefined)
+				updates.annualHours = data.annualHours;
 		}
 		if (data.notes !== undefined) {
 			updates.notes = data.notes.length > 0 ? data.notes : null;
@@ -47,7 +50,7 @@ export const updateJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
-			countryCode: job.countryCode,
+			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,
 		};

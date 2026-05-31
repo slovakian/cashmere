@@ -9,7 +9,11 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { COUNTRIES, COUNTRY_CODES, countryForCurrency } from "@wageslav3/ppp";
+import {
+	COUNTRIES,
+	countryForCurrency,
+	SUPPORTED_COUNTRY_CODES,
+} from "@wageslav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -108,10 +112,17 @@ function HomeComponent() {
 								<span className="text-primary">
 									{homeCountry.name} ({homeCountry.currency})
 								</span>
-								<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
+								<HugeiconsIcon
+									icon={ArrowDown01Icon}
+									strokeWidth={2}
+									className="size-3.5"
+								/>
 							</DropdownMenuTrigger>
-							<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
-								{COUNTRY_CODES.map((code) => {
+							<DropdownMenuContent
+								align="start"
+								className="bg-card max-h-80 w-72 overflow-y-auto"
+							>
+								{SUPPORTED_COUNTRY_CODES.map((code) => {
 									const country = COUNTRIES[code]!;
 									const isSelected = code === homeCountryCode;
 									return (
@@ -124,7 +135,11 @@ function HomeComponent() {
 												{country.name} ({country.currency})
 											</span>
 											{isSelected ? (
-												<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+												<HugeiconsIcon
+													icon={Tick02Icon}
+													strokeWidth={2}
+													className="size-3.5"
+												/>
 											) : null}
 										</DropdownMenuItem>
 									);
@@ -166,21 +181,33 @@ function HomeComponent() {
 							Resume
 						</TimerButton>
 					) : (
-						<TimerButton type="button" variant="secondary" onClick={() => void startBreak()}>
+						<TimerButton
+							type="button"
+							variant="secondary"
+							onClick={() => void startBreak()}
+						>
 							<HugeiconsIcon icon={Coffee02Icon} strokeWidth={2} />
 							Take break
 						</TimerButton>
 					)}
 
 					{isRunning ? (
-						<TimerButton type="button" variant="secondary" onClick={() => void endSession()}>
+						<TimerButton
+							type="button"
+							variant="secondary"
+							onClick={() => void endSession()}
+						>
 							<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
 							Stop
 						</TimerButton>
 					) : null}
 
 					{hasSession ? (
-						<TimerButton type="button" variant="outline" onClick={() => void resetSession()}>
+						<TimerButton
+							type="button"
+							variant="outline"
+							onClick={() => void resetSession()}
+						>
 							<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
 							Reset
 						</TimerButton>
