@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const countryCodeField = countryCodeEnum.meta({
 	description:
-		"ISO 3166-1 alpha-2 country where this job's pay is economically based (e.g. US, DE, TH). Anchors PPP feels-like comparisons. Optional — omit if the user hasn't said.",
+		"ISO 3166-1 alpha-2 country where this job's pay is economically based (e.g. US, DE, TH). Required on create_job. Anchors PPP feels-like comparisons.",
 });
 
 const jobShape = z.object({
@@ -59,12 +59,12 @@ export const listJobsDef = toolDefinition({
 export const createJobDef = toolDefinition({
 	name: "create_job",
 	description:
-		"Create a new job. For HOURLY pass hourlyRateMinor (cents). For SALARY pass annualSalaryMinor (cents) and annualHours, and pair annualHours with a notes string summarizing how you arrived at it (inputs + the user's lunch framing). Set setActive=true to make it the active job; otherwise the first job is auto-activated.",
+		"Create a new job. countryCode (ISO 3166-1 alpha-2) is required. For HOURLY pass hourlyRateMinor (cents). For SALARY pass annualSalaryMinor (cents) and annualHours, and pair annualHours with a notes string summarizing how you arrived at it (inputs + the user's lunch framing). Set setActive=true to make it the active job; otherwise the first job is auto-activated.",
 	inputSchema: z.object({
 		name: z.string().min(1).max(100),
 		wageType: z.enum(["HOURLY", "SALARY"]),
 		currency: z.string().length(3).meta({ description: "ISO 4217 e.g. USD" }),
-		countryCode: countryCodeField.optional(),
+		countryCode: countryCodeField,
 		hourlyRateMinor: z.number().int().positive().optional(),
 		annualSalaryMinor: z.number().int().positive().optional(),
 		annualHours: z.number().int().positive().optional(),

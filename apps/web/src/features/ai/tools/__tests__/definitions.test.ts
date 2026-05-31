@@ -2,21 +2,23 @@ import { describe, expect, it } from "vitest";
 import { createJobDef, createSessionDef, updateJobDef } from "../definitions";
 
 describe("createJobDef.inputSchema", () => {
-	it("accepts a HOURLY job with hourlyRateMinor", () => {
+	it("accepts a HOURLY job with hourlyRateMinor and countryCode", () => {
 		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "Home Depot",
 			wageType: "HOURLY",
 			currency: "USD",
+			countryCode: "US",
 			hourlyRateMinor: 1800,
 		});
 		expect(parsed.success).toBe(true);
 	});
 
-	it("accepts a SALARY job with annualSalaryMinor + annualHours + notes", () => {
+	it("accepts a SALARY job with annualSalaryMinor + annualHours + notes + countryCode", () => {
 		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "Google",
 			wageType: "SALARY",
 			currency: "USD",
+			countryCode: "US",
 			annualSalaryMinor: 25000000,
 			annualHours: 1932,
 			notes: "45h/week × (52 − 4 weeks vacation) − ~12 holidays; lunch as job-time.",
@@ -24,11 +26,33 @@ describe("createJobDef.inputSchema", () => {
 		expect(parsed.success).toBe(true);
 	});
 
+	it("rejects create_job without countryCode", () => {
+		const parsed = createJobDef.inputSchema!.safeParse({
+			name: "Home Depot",
+			wageType: "HOURLY",
+			currency: "USD",
+			hourlyRateMinor: 1800,
+		});
+		expect(parsed.success).toBe(false);
+	});
+
+	it("rejects invalid countryCode values", () => {
+		const parsed = createJobDef.inputSchema!.safeParse({
+			name: "X",
+			wageType: "HOURLY",
+			currency: "USD",
+			countryCode: "USA",
+			hourlyRateMinor: 100,
+		});
+		expect(parsed.success).toBe(false);
+	});
+
 	it("rejects currency that is not 3 chars", () => {
 		const parsed = createJobDef.inputSchema!.safeParse({
 			name: "X",
 			wageType: "HOURLY",
 			currency: "US",
+			countryCode: "US",
 			hourlyRateMinor: 100,
 		});
 		expect(parsed.success).toBe(false);
@@ -39,6 +63,7 @@ describe("createJobDef.inputSchema", () => {
 			name: "X",
 			wageType: "SALARY",
 			currency: "USD",
+			countryCode: "US",
 			annualSalaryMinor: 100,
 			annualHours: 1000,
 			notes: "x".repeat(2001),

@@ -30,4 +30,10 @@ describe("buildChatSystemPrompt", () => {
 		const prompt = buildChatSystemPrompt(null);
 		expect(prompt).toMatch(/do NOT call create_job/i);
 	});
+
+	it("requires countryCode on every create_job call", () => {
+		const prompt = buildChatSystemPrompt(null);
+		expect(prompt).toMatch(/countryCode.*REQUIRED/i);
+		expect(prompt).toMatch(/never call create_job without countryCode/i);
+	});
 });
