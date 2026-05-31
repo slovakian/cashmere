@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Page } from "~/components/page";
 import { getJobs } from "~/data/job/get-jobs";
-import { formatJobWage } from "~/lib/format-job-wage";
+import { formatJobAnnualSalary, formatJobWage } from "~/lib/format-job-wage";
 
 import { CreateJobForm } from "./-components/create-job-form";
 
@@ -46,38 +46,45 @@ function JobsPage() {
 
 					{jobs.length > 0 ? (
 						<ul className="border-border bg-card divide-border divide-y rounded-md border font-mono text-sm">
-							{jobs.map((job) => (
-								<li key={job.id} className="flex flex-col gap-3 px-4 py-3">
-									<div className="grid grid-cols-[1fr_auto] items-center gap-4">
-										<div className="flex flex-col gap-0.5">
-											<span className="text-foreground">{job.name}</span>
-											<span className="text-muted-foreground text-xs">
-												{formatJobWage(job)}
-												<span className="text-muted-foreground/70"> · {job.currency}</span>
-											</span>
+							{jobs.map((job) => {
+								const annualSalary = formatJobAnnualSalary(job);
+
+								return (
+									<li key={job.id} className="flex flex-col gap-3 px-4 py-3">
+										<div className="grid grid-cols-[1fr_auto] items-center gap-4">
+											<div className="flex flex-col gap-0.5">
+												<span className="text-foreground">{job.name}</span>
+												<span className="text-muted-foreground text-xs">
+													{formatJobWage(job)}
+													{annualSalary ? (
+														<span className="text-muted-foreground/70"> · {annualSalary}</span>
+													) : null}
+													<span className="text-muted-foreground/70"> · {job.currency}</span>
+												</span>
+											</div>
+											{job.isActive ? (
+												<span className="text-primary text-xs tracking-[0.2em] uppercase">
+													Active
+												</span>
+											) : null}
 										</div>
-										{job.isActive ? (
-											<span className="text-primary text-xs tracking-[0.2em] uppercase">
-												Active
-											</span>
+										{job.notes ? (
+											<div
+												data-testid="job-notes"
+												className="border-border/60 bg-muted/30 flex flex-col gap-1 rounded-md border px-3 py-2"
+											>
+												<span className="text-muted-foreground text-[10px] tracking-[0.2em] uppercase">
+													AI assumptions
+												</span>
+												<p className="text-foreground/80 text-xs whitespace-pre-wrap">{job.notes}</p>
+												<span className="text-muted-foreground/80 text-[10px]">
+													Ask the AI in the sidebar to revise these assumptions.
+												</span>
+											</div>
 										) : null}
-									</div>
-									{job.notes ? (
-										<div
-											data-testid="job-notes"
-											className="border-border/60 bg-muted/30 flex flex-col gap-1 rounded-md border px-3 py-2"
-										>
-											<span className="text-muted-foreground text-[10px] tracking-[0.2em] uppercase">
-												AI assumptions
-											</span>
-											<p className="text-foreground/80 text-xs whitespace-pre-wrap">{job.notes}</p>
-											<span className="text-muted-foreground/80 text-[10px]">
-												Ask the AI in the sidebar to revise these assumptions.
-											</span>
-										</div>
-									) : null}
-								</li>
-							))}
+									</li>
+								);
+							})}
 						</ul>
 					) : null}
 				</section>

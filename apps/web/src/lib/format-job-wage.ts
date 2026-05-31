@@ -28,3 +28,12 @@ export function formatJobWage(job: TimerSnapshotJob): string {
 
 	return "—";
 }
+
+/** Stored annual salary for SALARY jobs; null when not applicable or missing. */
+export function formatJobAnnualSalary(job: TimerSnapshotJob): string | null {
+	if (job.wageType !== "SALARY" || job.annualSalaryMinor == null) {
+		return null;
+	}
+
+	return `${formatAmount(minorToMajor(job.annualSalaryMinor), job.currency)}/yr`;
+}
