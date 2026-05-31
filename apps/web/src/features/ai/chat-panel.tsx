@@ -240,13 +240,14 @@ export function ChatPanel() {
 }
 
 const EMPTY_PROMPTS = [
+	"clock me in for 7:30 AM today",
 	"log a 6 hour shift today with a 30 min lunch",
-	"add a job called Home Depot at $18/hr",
-	"change yesterday's session to end at 5pm",
+	"add my barista job at $22/hour",
 	"what did I earn this week?",
-	"switch my active job to Starbucks",
-	"delete my last session",
+	"switch my active job to freelance design",
+	"change yesterday's session to end at 5pm",
 	"show me every shift from last weekend",
+	"how many hours until I can afford a new laptop?",
 ];
 
 function EmptyState({ onPick }: { onPick: (s: string) => void }) {
