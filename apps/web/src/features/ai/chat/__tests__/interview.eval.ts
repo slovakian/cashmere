@@ -30,30 +30,31 @@ vi.mock("@wageslav3/env/server", () => ({
 	},
 }));
 
-// ---------------------------------------------------------------------------
-// Data-layer mocks — the evals test LLM behavior only; we don't want to write
-// to a real DB. Mock the data layer so create_job is observable but a no-op.
-// ---------------------------------------------------------------------------
+import { describe, expect, it } from "vitest";
 
 const { createJob, updateJob, getJobs } = vi.hoisted(() => ({
-	createJob: vi.fn(),
-	updateJob: vi.fn(),
-	getJobs: vi.fn(),
+	createJob: vi.fn<() => Promise<unknown>>(),
+	updateJob: vi.fn<() => Promise<unknown>>(),
+	getJobs: vi.fn<() => Promise<unknown>>(),
 }));
 
 vi.mock("~/data/job/create-job", () => ({ createJob }));
 vi.mock("~/data/job/update-job", () => ({ updateJob }));
-vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn() }));
+vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/job/get-jobs", () => ({ getJobs }));
-vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn() }));
+vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/work-session/create-manual-work-session", () => ({
-	createManualWorkSession: vi.fn(),
+	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/delete-work-session", () => ({ deleteWorkSession: vi.fn() }));
-vi.mock("~/data/work-session/get-work-sessions", () => ({ getWorkSessions: vi.fn() }));
-vi.mock("~/data/work-session/update-work-session", () => ({ updateWorkSession: vi.fn() }));
-
-import { describe, expect, it } from "vitest";
+vi.mock("~/data/work-session/delete-work-session", () => ({
+	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/get-work-sessions", () => ({
+	getWorkSessions: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/update-work-session", () => ({
+	updateWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
 
 import { runChatTurn } from "../run-chat-turn";
 import { collectAiEvents } from "./_helpers/collect-events";

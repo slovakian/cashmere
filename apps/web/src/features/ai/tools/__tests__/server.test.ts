@@ -1,22 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createJob, updateJob, getJobs } = vi.hoisted(() => ({
-	createJob: vi.fn(),
-	updateJob: vi.fn(),
-	getJobs: vi.fn(),
+	createJob: vi.fn<() => Promise<unknown>>(),
+	updateJob: vi.fn<() => Promise<unknown>>(),
+	getJobs: vi.fn<() => Promise<unknown>>(),
 }));
 
 vi.mock("~/data/job/create-job", () => ({ createJob }));
 vi.mock("~/data/job/update-job", () => ({ updateJob }));
-vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn() }));
+vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/job/get-jobs", () => ({ getJobs }));
-vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn() }));
+vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/work-session/create-manual-work-session", () => ({
-	createManualWorkSession: vi.fn(),
+	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/delete-work-session", () => ({ deleteWorkSession: vi.fn() }));
-vi.mock("~/data/work-session/get-work-sessions", () => ({ getWorkSessions: vi.fn() }));
-vi.mock("~/data/work-session/update-work-session", () => ({ updateWorkSession: vi.fn() }));
+vi.mock("~/data/work-session/delete-work-session", () => ({
+	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/get-work-sessions", () => ({
+	getWorkSessions: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/update-work-session", () => ({
+	updateWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
 
 import { serverTools } from "../server";
 

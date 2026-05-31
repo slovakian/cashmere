@@ -1,27 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// ---------------------------------------------------------------------------
-// Data-layer mocks — hoisted so they're available before module imports.
-// Pattern copied verbatim from tools/__tests__/server.test.ts (Task 4).
-// ---------------------------------------------------------------------------
+// Data-layer mocks
 
 const { createJob, updateJob, getJobs } = vi.hoisted(() => ({
-	createJob: vi.fn(),
-	updateJob: vi.fn(),
-	getJobs: vi.fn(),
+	createJob: vi.fn<() => Promise<unknown>>(),
+	updateJob: vi.fn<() => Promise<unknown>>(),
+	getJobs: vi.fn<() => Promise<unknown>>(),
 }));
 
 vi.mock("~/data/job/create-job", () => ({ createJob }));
 vi.mock("~/data/job/update-job", () => ({ updateJob }));
-vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn() }));
+vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/job/get-jobs", () => ({ getJobs }));
-vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn() }));
+vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn<() => Promise<unknown>>() }));
 vi.mock("~/data/work-session/create-manual-work-session", () => ({
-	createManualWorkSession: vi.fn(),
+	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/delete-work-session", () => ({ deleteWorkSession: vi.fn() }));
-vi.mock("~/data/work-session/get-work-sessions", () => ({ getWorkSessions: vi.fn() }));
-vi.mock("~/data/work-session/update-work-session", () => ({ updateWorkSession: vi.fn() }));
+vi.mock("~/data/work-session/delete-work-session", () => ({
+	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/get-work-sessions", () => ({
+	getWorkSessions: vi.fn<() => Promise<unknown>>(),
+}));
+vi.mock("~/data/work-session/update-work-session", () => ({
+	updateWorkSession: vi.fn<() => Promise<unknown>>(),
+}));
 
 // ---------------------------------------------------------------------------
 // Env mock — adapter.ts does `import { env } from "@wageslav3/env/server"` at
@@ -111,6 +114,7 @@ describe("runChatTurn", () => {
 							name: "Home Depot",
 							wageType: "HOURLY",
 							currency: "USD",
+							countryCode: "US",
 							hourlyRateMinor: 1800,
 						},
 					},
@@ -135,12 +139,13 @@ describe("runChatTurn", () => {
 
 		// The tool must have been executed exactly once.
 		expect(createJob).toHaveBeenCalledTimes(1);
-		// Real call shape from server.ts: createJob({ data: { name, wageType, currency, hourlyRateMinor, setActive } })
+		// Real call shape from server.ts: createJob({ data: { name, wageType, currency, countryCode, hourlyRateMinor, setActive } })
 		expect(createJob).toHaveBeenCalledWith(
 			expect.objectContaining({
 				data: expect.objectContaining({
 					name: "Home Depot",
 					wageType: "HOURLY",
+					countryCode: "US",
 					hourlyRateMinor: 1800,
 				}),
 			}),
@@ -152,7 +157,8 @@ describe("runChatTurn", () => {
 
 		// Verify toolName on the completed event.
 		const toolDone = events.find((e) => e.name === "tools:call:completed");
-		expect((toolDone?.payload as { toolName: string }).toolName).toBe("create_job");
+		expect(toolDone).toBeDefined();
+		expect((toolDone!.payload as { toolName: string }).toolName).toBe("create_job");
 	});
 
 	it("propagates a tool error without crashing the stream, and does NOT call createJob", async () => {
