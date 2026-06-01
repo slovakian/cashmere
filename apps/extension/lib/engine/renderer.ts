@@ -14,10 +14,18 @@ export interface BadgeContent {
 /** Marks an injected badge host so the scanner can reject our own subtree (§6.11). */
 export const BADGE_ATTR = "data-ws3";
 
+// Reset page CSS that could leak in, but deliberately inherit font and color so the
+// badge matches the surrounding text. `all: initial` alone resets font-family to the
+// browser default (serif) — hence the explicit `font`/`color` inherit on the host.
+// `font: inherit` always resolves to the page's computed family (never empty), so it
+// matches the surrounding text, falling back to the page's own sans-serif by nature.
 const BADGE_STYLE = `
-:host { all: initial; }
-.ws3-badge {
+:host {
+	all: initial;
 	font: inherit;
+	color: inherit;
+}
+.ws3-badge {
 	font-size: 0.85em;
 	opacity: 0.75;
 	margin-inline-start: 0.15em;
