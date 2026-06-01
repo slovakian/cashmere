@@ -27,11 +27,11 @@ intlDollars      = amountHome / home.pppFactor
 amountTarget     = intlDollars * target.pppFactor
 ```
 
-**Example intuition:** If $40 earned in the US has a `pppFactor` of 1.0, and Thailand has a `pppFactor` of 13.5, then $40 buys the same goods/services as ~฿540 would in Thailand. This is the *raw purchasing-power* conversion into the target's local currency.
+**Example intuition:** If $40 earned in the US has a `pppFactor` of 1.0, and Thailand has a `pppFactor` of 13.5, then $40 buys the same goods/services as ~฿540 would in Thailand. This is the _raw purchasing-power_ conversion into the target's local currency.
 
 ### 2. The "Feels-Like" Multiplier (Big Mac index effect)
 
-The headline user-facing framing is not the target-currency amount — it is a *feels-like* expressed back in the home currency: *"$40 here feels like **$107** in Thailand."*
+The headline user-facing framing is not the target-currency amount — it is a _feels-like_ expressed back in the home currency: _"$40 here feels like **$107** in Thailand."_
 
 This multiplier arises from the gap between a country's **PPP factor** and its **market exchange rate** (the "Big Mac index" effect). We compute a **price level** for each country:
 
@@ -48,16 +48,16 @@ equivalentInHomeCurrency  = amountHome * multiplier
 
 **Directional sanity checks:**
 
-- If the target country is *cheaper* than home (lower price level), the multiplier is **> 1** — your money goes further. `$40 feels like $105.`
-- If the target country is *pricier* than home, the multiplier is **< 1** — your money buys less. `$40 feels like $25.`
+- If the target country is _cheaper_ than home (lower price level), the multiplier is **> 1** — your money goes further. `$40 feels like $105.`
+- If the target country is _pricier_ than home, the multiplier is **< 1** — your money buys less. `$40 feels like $25.`
 - Same country: multiplier is exactly **1.0**.
 
 ### 3. Semantics of the two numbers
 
-| Field | Definition | Source guidance |
-|-------|-----------|-----------------|
-| `pppFactor` | **Local currency units per international dollar.** US = 1.0 by definition. | World Bank indicator `PA.NUS.PPP` ("PPP conversion factor, GDP (LCU per international $)"). Use the latest available vintage (target ~2023). Round to a sensible precision; values are intentionally approximate. |
-| `marketFxRate` | **Local currency units per USD at the market exchange rate.** US = 1.0. | Hand-curated approximate market rate matching the same ~2023/2024 vintage as `pppFactor`. Any reputable market-FX source is fine; precision is not the point. The gap between this and `pppFactor` is what creates the feels-like effect. |
+| Field          | Definition                                                                 | Source guidance                                                                                                                                                                                                                           |
+| -------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pppFactor`    | **Local currency units per international dollar.** US = 1.0 by definition. | World Bank indicator `PA.NUS.PPP` ("PPP conversion factor, GDP (LCU per international $)"). Use the latest available vintage (target ~2023). Round to a sensible precision; values are intentionally approximate.                         |
+| `marketFxRate` | **Local currency units per USD at the market exchange rate.** US = 1.0.    | Hand-curated approximate market rate matching the same ~2023/2024 vintage as `pppFactor`. Any reputable market-FX source is fine; precision is not the point. The gap between this and `pppFactor` is what creates the feels-like effect. |
 
 ---
 
@@ -65,28 +65,28 @@ equivalentInHomeCurrency  = amountHome * multiplier
 
 The following 20 countries are the current supported set. For each, provide `pppFactor` and `marketFxRate`. The currency and locale are fixed; the two numeric fields are what you must determine.
 
-| Code | Name | Currency | Locale |
-|------|------|----------|--------|
-| US | United States | USD | en-US |
-| CA | Canada | CAD | en-CA |
-| MX | Mexico | MXN | es-MX |
-| GB | United Kingdom | GBP | en-GB |
-| DE | Germany | EUR | de-DE |
-| FR | France | EUR | fr-FR |
-| IT | Italy | EUR | it-IT |
-| ES | Spain | EUR | es-ES |
-| JP | Japan | JPY | ja-JP |
-| KR | South Korea | KRW | ko-KR |
-| CN | China | CNY | zh-CN |
-| IN | India | INR | en-IN |
-| TH | Thailand | THB | th-TH |
-| VN | Vietnam | VND | vi-VN |
-| BR | Brazil | BRL | pt-BR |
-| AU | Australia | AUD | en-AU |
-| ZA | South Africa | ZAR | en-ZA |
-| AE | United Arab Emirates | AED | ar-AE |
-| TR | Turkey | TRY | tr-TR |
-| PL | Poland | PLN | pl-PL |
+| Code | Name                 | Currency | Locale |
+| ---- | -------------------- | -------- | ------ |
+| US   | United States        | USD      | en-US  |
+| CA   | Canada               | CAD      | en-CA  |
+| MX   | Mexico               | MXN      | es-MX  |
+| GB   | United Kingdom       | GBP      | en-GB  |
+| DE   | Germany              | EUR      | de-DE  |
+| FR   | France               | EUR      | fr-FR  |
+| IT   | Italy                | EUR      | it-IT  |
+| ES   | Spain                | EUR      | es-ES  |
+| JP   | Japan                | JPY      | ja-JP  |
+| KR   | South Korea          | KRW      | ko-KR  |
+| CN   | China                | CNY      | zh-CN  |
+| IN   | India                | INR      | en-IN  |
+| TH   | Thailand             | THB      | th-TH  |
+| VN   | Vietnam              | VND      | vi-VN  |
+| BR   | Brazil               | BRL      | pt-BR  |
+| AU   | Australia            | AUD      | en-AU  |
+| ZA   | South Africa         | ZAR      | en-ZA  |
+| AE   | United Arab Emirates | AED      | ar-AE  |
+| TR   | Turkey               | TRY      | tr-TR  |
+| PL   | Poland               | PLN      | pl-PL  |
 
 ---
 
@@ -96,14 +96,14 @@ For each country, derive:
 
 ```ts
 {
-  code:    string;   // ISO 3166-1 alpha-2 code
-  name:    string;   // Display name
-  currency:string;   // ISO 4217 currency code
-  locale:  string;   // BCP 47 locale tag
-  pppFactor:     number; // > 0, local currency per international $
-  marketFxRate:  number; // > 0, local currency per USD
-  dataYear:      number; // e.g. 2023
-  source:        "world-bank" | "oecd" | "imf" | "manual";
+	code: string; // ISO 3166-1 alpha-2 code
+	name: string; // Display name
+	currency: string; // ISO 4217 currency code
+	locale: string; // BCP 47 locale tag
+	pppFactor: number; // > 0, local currency per international $
+	marketFxRate: number; // > 0, local currency per USD
+	dataYear: number; // e.g. 2023
+	source: "world-bank" | "oecd" | "imf" | "manual";
 }
 ```
 
@@ -128,26 +128,26 @@ This is the most important step. The raw numbers are worthless if they produce n
 
 Compute the feels-like multiplier for each pair below. The result must pass the "common sense" test described.
 
-| Home → Target | Expected intuition | Your computed multiplier | Pass? |
-|-------------|--------------------|------------------------|-------|
-| US → Thailand | Thailand is much cheaper than the US. Multiplier should be **> 2**. | | |
-| US → India | India is very cheap. Multiplier should be **> 2.5**. | | |
-| US → Vietnam | Vietnam is extremely cheap. Multiplier should be **> 3**. | | |
-| US → Japan | Japan is somewhat cheaper than the US (weak yen era). Multiplier should be **> 1, but < 2**. | | |
-| US → Germany | Germany is close to the US in cost. Multiplier should be **~0.8–1.1**. | | |
-| US → Australia | Australia is roughly on par with the US. Multiplier should be **~0.9–1.1**. | | |
-| US → UK | UK is close to the US. Multiplier should be **~0.8–1.0**. | | |
-| Thailand → US | The reverse: US is pricier. Multiplier should be **< 0.5**. | | |
-| India → US | US is much pricier. Multiplier should be **< 0.4**. | | |
-| Germany → France | Both Eurozone, very similar costs. Multiplier should be **~0.9–1.1**. | | |
-| Germany → Poland | Poland is cheaper than Germany. Multiplier should be **> 1.2**. | | |
-| Mexico → US | US is pricier. Multiplier should be **< 0.7**. | | |
+| Home → Target    | Expected intuition                                                                           | Your computed multiplier | Pass? |
+| ---------------- | -------------------------------------------------------------------------------------------- | ------------------------ | ----- |
+| US → Thailand    | Thailand is much cheaper than the US. Multiplier should be **> 2**.                          |                          |       |
+| US → India       | India is very cheap. Multiplier should be **> 2.5**.                                         |                          |       |
+| US → Vietnam     | Vietnam is extremely cheap. Multiplier should be **> 3**.                                    |                          |       |
+| US → Japan       | Japan is somewhat cheaper than the US (weak yen era). Multiplier should be **> 1, but < 2**. |                          |       |
+| US → Germany     | Germany is close to the US in cost. Multiplier should be **~0.8–1.1**.                       |                          |       |
+| US → Australia   | Australia is roughly on par with the US. Multiplier should be **~0.9–1.1**.                  |                          |       |
+| US → UK          | UK is close to the US. Multiplier should be **~0.8–1.0**.                                    |                          |       |
+| Thailand → US    | The reverse: US is pricier. Multiplier should be **< 0.5**.                                  |                          |       |
+| India → US       | US is much pricier. Multiplier should be **< 0.4**.                                          |                          |       |
+| Germany → France | Both Eurozone, very similar costs. Multiplier should be **~0.9–1.1**.                        |                          |       |
+| Germany → Poland | Poland is cheaper than Germany. Multiplier should be **> 1.2**.                              |                          |       |
+| Mexico → US      | US is pricier. Multiplier should be **< 0.7**.                                               |                          |       |
 
 ### Adjustment rule
 
 If any pair fails its expected range by a **meaningful margin** (e.g., US → Thailand comes out as 1.5× instead of 2.5×), **go back and adjust `pppFactor` or `marketFxRate` for the offending countries** until the feels-like copy becomes realistic. Do not treat the raw World Bank number as sacred if it breaks the user experience.
 
-**Remember:** The app is a contextualization tool, not a forex trading desk. A slightly imprecise number that produces *intuitively correct* copy is better than a technically precise number that feels wrong to users.
+**Remember:** The app is a contextualization tool, not a forex trading desk. A slightly imprecise number that produces _intuitively correct_ copy is better than a technically precise number that feels wrong to users.
 
 ---
 

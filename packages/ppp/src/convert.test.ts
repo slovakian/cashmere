@@ -46,7 +46,7 @@ describe("convertFeelsLike", () => {
 	it("gives a multiplier < 1 for a pricier target (Thailand → US)", () => {
 		const result = convertFeelsLike(40, TH, US);
 		expect(result.multiplier).toBeLessThan(1);
-		expect(result.multiplier).toBeCloseTo(0.330, 2);
+		expect(result.multiplier).toBeCloseTo(0.33, 2);
 	});
 
 	it("is multiplier 1 when home and target are the same country", () => {

@@ -15,7 +15,6 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
-import type { Comparison } from "~/features/timer/lib/compute-comparisons";
 import {
 	MAX_COMPARISON_COUNTRIES,
 	useComparisons,
@@ -23,6 +22,7 @@ import {
 	useMoneyFormatter,
 	useTimerField,
 } from "~/features/timer";
+import type { Comparison } from "~/features/timer/lib/compute-comparisons";
 import { DEFAULT_HOME_COUNTRY } from "~/features/timer/store/slices/preferences-slice";
 import { useHydrated } from "~/hooks/use-hydrated";
 
@@ -124,9 +124,7 @@ export function TimerComparison({
 
 	if (isEmpty) {
 		return (
-			<section
-				className={`${TIMER_COMPARISON_SHELL_CLASS} items-center justify-center`}
-			>
+			<section className={`${TIMER_COMPARISON_SHELL_CLASS} items-center justify-center`}>
 				{picker}
 			</section>
 		);

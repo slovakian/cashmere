@@ -3,9 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPrismaClient } from "@wageslav3/db";
 import type { CountryCode } from "@wageslav3/schemas";
 import { optionalAuthMiddleware } from "~/data/middleware/optional";
+import type { Comparison } from "~/features/timer/lib/compute-comparisons";
 
 import { buildSsrComparisons } from "./build-ssr-comparisons";
-import type { Comparison } from "~/features/timer/lib/compute-comparisons";
 
 export type TimerSnapshotJob = {
 	id: string;
