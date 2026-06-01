@@ -2,6 +2,8 @@
 
 This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](https://wxt.dev/guide/essentials/project-structure) for day-to-day development.
 
+**Agents:** versioning and Chrome Web Store release rules are in [AGENTS.md](./AGENTS.md) (semver is mandatory).
+
 **How the price-detection engine works:** see [`docs/extension/`](../../docs/extension/README.md) — architecture, detection/parsing, DOM rendering & the freeze defence, conversion/wage, settings, testing, and known limitations.
 
 ## Account link
