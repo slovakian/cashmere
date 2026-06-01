@@ -45,7 +45,7 @@ There are **no live exchange-rate calls**. A static table ships in the bundle:
   - `"hoursMinutes"` (default): `" (34h 15m)"`, `" (5h 0m)"`, `" (37m)"`, `" (<1m)"`.
   - `"workDays"`: `" (4.2 work days)"` at 8h/day.
 - `formatBadgeAria(minutes)` → spelled-out label, e.g. `"Life cost: 5 hours 0
-  minutes"`, used as the host's `aria-label`.
+minutes"`, used as the host's `aria-label`.
 
 ## The glue — `lib/engine/badge.ts`
 

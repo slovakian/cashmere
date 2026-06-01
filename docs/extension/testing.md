@@ -23,20 +23,20 @@ bun run compile              # tsc --noEmit
 
 ## Coverage (Vitest)
 
-| Module | Env | What's asserted |
-| --- | --- | --- |
-| `currency-registry` | node | symbol→codes, code→metadata, decimals (0/2/3), longest-first order |
-| `number-parser` | node | separator disambiguation, non-Latin digits, whitespace grouping |
-| `currency-resolver` | node | the full resolution chain incl. residual-ambiguity outcomes |
-| `fx-table` | node | USD-pivot conversion, override merge, `asOf`, convert-foreign-off |
-| `time-format` | node | badge text (hoursMinutes / workDays) + aria label |
-| `price-detector` | node | prefix/suffix/code shapes, ranges, sale pairs, per-unit, no false positives |
-| `badge` | node | FX → threshold → work-time → format glue |
-| `dom-scanner` | jsdom | reject contexts, visibility gate, fragmented grouping, self-collision |
-| `renderer` | jsdom | sibling injection without node split, idempotency, cleanup, shadow root + aria |
-| `scheduler` | jsdom + fake timers | coalescing, idle flush, high-frequency blacklist + persistence |
-| `engine-controller` | jsdom | meta self-exclusion, annotate, rescan, start/stop, mutation feed |
-| `settings` | node + fakeBrowser | normalisation/validation of every field |
+| Module              | Env                 | What's asserted                                                                |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `currency-registry` | node                | symbol→codes, code→metadata, decimals (0/2/3), longest-first order             |
+| `number-parser`     | node                | separator disambiguation, non-Latin digits, whitespace grouping                |
+| `currency-resolver` | node                | the full resolution chain incl. residual-ambiguity outcomes                    |
+| `fx-table`          | node                | USD-pivot conversion, override merge, `asOf`, convert-foreign-off              |
+| `time-format`       | node                | badge text (hoursMinutes / workDays) + aria label                              |
+| `price-detector`    | node                | prefix/suffix/code shapes, ranges, sale pairs, per-unit, no false positives    |
+| `badge`             | node                | FX → threshold → work-time → format glue                                       |
+| `dom-scanner`       | jsdom               | reject contexts, visibility gate, fragmented grouping, self-collision          |
+| `renderer`          | jsdom               | sibling injection without node split, idempotency, cleanup, shadow root + aria |
+| `scheduler`         | jsdom + fake timers | coalescing, idle flush, high-frequency blacklist + persistence                 |
+| `engine-controller` | jsdom               | meta self-exclusion, annotate, rescan, start/stop, mutation feed               |
+| `settings`          | node + fakeBrowser  | normalisation/validation of every field                                        |
 
 The jsdom tests satisfy the spec's "DOM-aware units tested with jsdom" requirement.
 

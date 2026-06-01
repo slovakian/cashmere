@@ -1,9 +1,6 @@
 import { storage } from "wxt/utils/storage";
 
-import {
-	type AccountSnapshot,
-	accountSnapshotSchema,
-} from "@wageslav3/schemas";
+import { type AccountSnapshot, accountSnapshotSchema } from "@wageslav3/schemas";
 
 import { effectiveHourlyRate } from "./effective-rate";
 import { snapshotUrl } from "./extension-origin";
@@ -25,10 +22,7 @@ export type ResolvedWage = {
 };
 
 export function resolveActiveWage(
-	settings: Pick<
-		ExtensionSettings,
-		"selectedJobId" | "hourlyRate" | "currencyCode"
-	>,
+	settings: Pick<ExtensionSettings, "selectedJobId" | "hourlyRate" | "currencyCode">,
 	snapshot: AccountSnapshot | null,
 ): ResolvedWage {
 	if (snapshot == null || settings.selectedJobId == null) {

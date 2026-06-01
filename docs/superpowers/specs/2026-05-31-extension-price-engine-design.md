@@ -56,13 +56,13 @@ must **never break the page it runs on**.
 
 ## 2. Stack & reuse decisions
 
-| Concern | Decision |
-| --- | --- |
-| Framework | **WXT**, MV3, React for the popup only. Content script is plain TS — no React in the page. |
-| Targets | Chrome (primary), Firefox, Safari — all via WXT, as today. |
-| Shared packages | Reuse `@wageslav3/schemas` (snapshot + settings schemas), `@wageslav3/config`, `@wageslav3/ui` (popup only). The PPP package is **not** a v1 engine dependency. |
-| Account data | Reuse the existing bridge: `wageslav-bridge.content.ts` (listens for `wageslav3:auth-changed`) + background fetch of `/api/extension/snapshot`, cached in `storage.local`. |
-| Storage | WXT `storage.defineItem` for settings, snapshot, and the FX-table overrides. |
+| Concern         | Decision                                                                                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework       | **WXT**, MV3, React for the popup only. Content script is plain TS — no React in the page.                                                                                 |
+| Targets         | Chrome (primary), Firefox, Safari — all via WXT, as today.                                                                                                                 |
+| Shared packages | Reuse `@wageslav3/schemas` (snapshot + settings schemas), `@wageslav3/config`, `@wageslav3/ui` (popup only). The PPP package is **not** a v1 engine dependency.            |
+| Account data    | Reuse the existing bridge: `wageslav-bridge.content.ts` (listens for `wageslav3:auth-changed`) + background fetch of `/api/extension/snapshot`, cached in `storage.local`. |
+| Storage         | WXT `storage.defineItem` for settings, snapshot, and the FX-table overrides.                                                                                               |
 
 The bridge and snapshot plumbing are **kept as-is** and treated as supporting
 context (§9). The rewrite is the content-script engine: detection, parsing,
@@ -115,7 +115,7 @@ controller wires these together and owns all lifecycle/teardown.
 Pure units (no DOM, fully unit-testable in isolation):
 
 1. **`currency-registry`** — static data + lookups. `Currency { code, symbols[],
-   decimals, isoNumberCode, defaultSymbolPosition }`. Resolves symbol→candidate
+decimals, isoNumberCode, defaultSymbolPosition }`. Resolves symbol→candidate
    codes and code→metadata. Source of truth for how many decimal places a currency
    has (USD 2, JPY 0, BHD 3) and which symbols are ambiguous.
 2. **`number-parser`** — `parseAmount(raw: string, opts): number | null`. Turns a
@@ -125,7 +125,7 @@ Pure units (no DOM, fully unit-testable in isolation):
 3. **`currency-resolver`** — `resolveCurrency(match, context): string | null`.
    Decides _which_ ISO code an ambiguous symbol means, using the resolution chain
    in §6.2. Context = `{ explicitCode?, userSymbolDefaults, pageLocale, tld,
-   globalDefault }`. Pure; context is passed in, never read from globals.
+globalDefault }`. Pure; context is passed in, never read from globals.
 4. **`price-detector`** — `findPrices(text, ctx): PriceMatch[]` where
    `PriceMatch { start, end, amount, currencyCode, raw }`. Combines registry +
    number-parser + currency-resolver. Handles prefix/suffix symbols, ISO codes,
@@ -247,8 +247,8 @@ the currency, and the conversion math depends on knowing it.
 
 1. **Explicit ISO code in or adjacent to the match wins** (`US$12`, `CA$12`,
    `12 USD`, `R$12`). Always trust it.
-2. **User per-symbol default** (setting): "treat bare `$` as ___", "treat `kr` as
-   ___". Defaulted from the user's wage currency / locale on first run.
+2. **User per-symbol default** (setting): "treat bare `$` as **_", "treat `kr` as
+   _**". Defaulted from the user's wage currency / locale on first run.
 3. **Page locale** — `document.documentElement.lang`, then `<meta>` content-language,
    then `Intl.DateTimeFormat().resolvedOptions()` as a weak hint.
 4. **TLD / hostname** heuristic (`.ca`→CAD, `.com.au`→AUD) — weak, last resort.

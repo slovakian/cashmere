@@ -49,23 +49,23 @@ The controller wires these together and owns all lifecycle/teardown.
 Everything is under [`apps/extension/lib/engine/`](../../apps/extension/lib/engine)
 unless noted.
 
-| Concern | File | Pure? |
-| --- | --- | --- |
-| Currency metadata, symbols, decimals | `currency-registry.ts` | ✅ |
-| Locale-aware number parsing | `number-parser.ts` | ✅ |
-| Ambiguous-symbol → ISO code | `currency-resolver.ts` | ✅ |
-| Find prices in a string | `price-detector.ts` | ✅ |
-| Bundled FX table + conversion | `fx-table.ts` | ✅ |
-| Work-time math | `../wage.ts` | ✅ |
-| Badge text / aria label | `time-format.ts` | ✅ |
-| Price → badge content glue | `badge.ts` | ✅ |
-| DOM walking + fragment grouping | `dom-scanner.ts` | DOM |
-| Shadow-DOM badge injection | `renderer.ts` | DOM |
-| Coalescing + blacklist | `scheduler.ts` | DOM |
-| Orchestration / lifecycle | `engine-controller.ts` | DOM |
-| Content-script entrypoint | `../../entrypoints/content.ts` | DOM |
-| Settings shape + storage | `../settings.ts` | mostly pure |
-| Wage resolution + snapshot | `../account.ts` | mostly pure |
+| Concern                              | File                           | Pure?       |
+| ------------------------------------ | ------------------------------ | ----------- |
+| Currency metadata, symbols, decimals | `currency-registry.ts`         | ✅          |
+| Locale-aware number parsing          | `number-parser.ts`             | ✅          |
+| Ambiguous-symbol → ISO code          | `currency-resolver.ts`         | ✅          |
+| Find prices in a string              | `price-detector.ts`            | ✅          |
+| Bundled FX table + conversion        | `fx-table.ts`                  | ✅          |
+| Work-time math                       | `../wage.ts`                   | ✅          |
+| Badge text / aria label              | `time-format.ts`               | ✅          |
+| Price → badge content glue           | `badge.ts`                     | ✅          |
+| DOM walking + fragment grouping      | `dom-scanner.ts`               | DOM         |
+| Shadow-DOM badge injection           | `renderer.ts`                  | DOM         |
+| Coalescing + blacklist               | `scheduler.ts`                 | DOM         |
+| Orchestration / lifecycle            | `engine-controller.ts`         | DOM         |
+| Content-script entrypoint            | `../../entrypoints/content.ts` | DOM         |
+| Settings shape + storage             | `../settings.ts`               | mostly pure |
+| Wage resolution + snapshot           | `../account.ts`                | mostly pure |
 
 Keeping units 1–8 pure is what makes the test-first mandate cheap: the genuinely
 tricky logic (number formats, ambiguity, FX, fragmentation decisions) lives in
@@ -73,7 +73,7 @@ functions that take data and return data.
 
 ## Design rules that hold everywhere
 
-- **Never mutate a price's own text node.** Badges are inserted as *siblings*; we
+- **Never mutate a price's own text node.** Badges are inserted as _siblings_; we
   never call `splitText`, because frameworks keep references to those text nodes.
 - **Never touch inputs/editable/structural elements** (`input`, `textarea`,
   `select`, `option`, `contenteditable`, `script`, `style`).

@@ -10,20 +10,20 @@ re-read → rescan), so edits take effect immediately and cleanly.
 
 ## Fields
 
-| Setting | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `enabled` | boolean | `true` | Master switch. When off, no annotation. |
-| `hourlyRate` | number | `20` | Manual wage (used when no job selected). Must be > 0. |
-| `currencyCode` | string | `"USD"` | Wage currency; also the global default for resolving ambiguous symbols. |
-| `themeMode` | `light`/`dark`/`system` | `"dark"` | Popup appearance only. |
-| `selectedJobId` | string \| null | `null` | When signed in, annotate using this job's rate/currency instead of the manual wage. |
-| `firstSyncCompleted` | boolean | `false` | Internal: seeded `selectedJobId` from the account's active job once on first sign-in. |
-| `displayFormat` | `hoursMinutes`/`workDays` | `"hoursMinutes"` | Badge format: `(34h 15m)` vs `(4.2 work days)`. |
-| `minThreshold` | number | `0` | Skip prices below this amount (in the wage currency) to reduce clutter. |
-| `convertForeign` | boolean | `true` | When off, only the wage currency is annotated; foreign prices are skipped. |
-| `symbolDefaults` | `Record<string,string>` | `{}` | Per-symbol currency overrides, e.g. `{ "$": "CAD" }`. Used in the resolution chain. |
-| `fxOverrides` | `Record<string,number>` | `{}` | User FX rate overrides (units per USD) merged over the bundled table. |
-| `blockedDomains` | `string[]` | `[]` | Hostnames the engine never runs on (banking, dashboards). Matches the host or any subdomain. |
+| Setting              | Type                      | Default          | What it does                                                                                 |
+| -------------------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------- |
+| `enabled`            | boolean                   | `true`           | Master switch. When off, no annotation.                                                      |
+| `hourlyRate`         | number                    | `20`             | Manual wage (used when no job selected). Must be > 0.                                        |
+| `currencyCode`       | string                    | `"USD"`          | Wage currency; also the global default for resolving ambiguous symbols.                      |
+| `themeMode`          | `light`/`dark`/`system`   | `"dark"`         | Popup appearance only.                                                                       |
+| `selectedJobId`      | string \| null            | `null`           | When signed in, annotate using this job's rate/currency instead of the manual wage.          |
+| `firstSyncCompleted` | boolean                   | `false`          | Internal: seeded `selectedJobId` from the account's active job once on first sign-in.        |
+| `displayFormat`      | `hoursMinutes`/`workDays` | `"hoursMinutes"` | Badge format: `(34h 15m)` vs `(4.2 work days)`.                                              |
+| `minThreshold`       | number                    | `0`              | Skip prices below this amount (in the wage currency) to reduce clutter.                      |
+| `convertForeign`     | boolean                   | `true`           | When off, only the wage currency is annotated; foreign prices are skipped.                   |
+| `symbolDefaults`     | `Record<string,string>`   | `{}`             | Per-symbol currency overrides, e.g. `{ "$": "CAD" }`. Used in the resolution chain.          |
+| `fxOverrides`        | `Record<string,number>`   | `{}`             | User FX rate overrides (units per USD) merged over the bundled table.                        |
+| `blockedDomains`     | `string[]`                | `[]`             | Hostnames the engine never runs on (banking, dashboards). Matches the host or any subdomain. |
 
 ## Validation notes
 

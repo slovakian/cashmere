@@ -5,8 +5,7 @@ import { type BadgeContent, createRenderer, type Renderer } from "./renderer";
 import { createScheduler, type Scheduler } from "./scheduler";
 
 /** Page opt-out: the WageSlav3 app carries this meta tag so the engine leaves it alone (§6.14). */
-export const DISABLE_META_SELECTOR =
-	'meta[name="wageslav3-extension"][content="disabled"]';
+export const DISABLE_META_SELECTOR = 'meta[name="wageslav3-extension"][content="disabled"]';
 
 export interface EngineControllerDeps {
 	/** Resolves the per-page currency context (settings + page locale/TLD). Re-read each scan. */
@@ -34,9 +33,7 @@ function toElement(node: Node): Element | null {
 	return node.parentElement;
 }
 
-export function createEngineController(
-	deps: EngineControllerDeps,
-): EngineController {
+export function createEngineController(deps: EngineControllerDeps): EngineController {
 	const doc = deps.doc ?? document;
 	const root = deps.root ?? doc.body;
 	const renderer = deps.renderer ?? createRenderer();
@@ -93,20 +90,14 @@ export function createEngineController(
 			characterData: true,
 		});
 
-		doc.defaultView?.addEventListener(
-			"wxt:locationchange",
-			handleLocationChange,
-		);
+		doc.defaultView?.addEventListener("wxt:locationchange", handleLocationChange);
 	}
 
 	function stop(): void {
 		observer?.disconnect();
 		observer = null;
 		scheduler.dispose();
-		doc.defaultView?.removeEventListener(
-			"wxt:locationchange",
-			handleLocationChange,
-		);
+		doc.defaultView?.removeEventListener("wxt:locationchange", handleLocationChange);
 		renderer.cleanup(root);
 	}
 

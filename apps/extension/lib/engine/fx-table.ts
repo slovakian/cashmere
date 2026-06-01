@@ -78,18 +78,14 @@ export function convert(
 
 	const fromRate = table.rates[from];
 	const toRate = table.rates[to];
-	if (fromRate == null || toRate == null || fromRate <= 0 || toRate <= 0)
-		return null;
+	if (fromRate == null || toRate == null || fromRate <= 0 || toRate <= 0) return null;
 
 	const inBase = amount / fromRate;
 	return inBase * toRate;
 }
 
 /** Layer user rate overrides on top of a base table without mutating the base (§6.13). */
-export function mergeFxOverrides(
-	base: FxRateMap,
-	overrides: Record<string, number>,
-): FxRateMap {
+export function mergeFxOverrides(base: FxRateMap, overrides: Record<string, number>): FxRateMap {
 	return {
 		asOf: base.asOf,
 		base: base.base,

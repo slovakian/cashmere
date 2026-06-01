@@ -8,10 +8,7 @@ const MINUTES_PER_WORKDAY = 8 * 60;
  * Visible badge text inserted after a price, with a leading space, e.g. " (34h 15m)"
  * or " (4.2 work days)". Pure. The minutes input comes from `minutesToAfford`.
  */
-export function formatBadge(
-	minutes: number,
-	format: DisplayFormat = "hoursMinutes",
-): string {
+export function formatBadge(minutes: number, format: DisplayFormat = "hoursMinutes"): string {
 	if (format === "workDays") {
 		const days = minutes / MINUTES_PER_WORKDAY;
 		return ` (${days.toFixed(1)} work days)`;
@@ -35,8 +32,6 @@ export function formatBadgeAria(minutes: number): string {
 	const hours = Math.floor(total / MINUTES_PER_HOUR);
 	const mins = total % MINUTES_PER_HOUR;
 	const parts =
-		hours > 0
-			? [pluralise(hours, "hour"), pluralise(mins, "minute")]
-			: [pluralise(mins, "minute")];
+		hours > 0 ? [pluralise(hours, "hour"), pluralise(mins, "minute")] : [pluralise(mins, "minute")];
 	return `Life cost: ${parts.join(" ")}`;
 }

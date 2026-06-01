@@ -1,14 +1,7 @@
-import {
-	accountSnapshot,
-	type AccountSnapshot,
-	resolveActiveWage,
-} from "~/lib/account";
+import { accountSnapshot, type AccountSnapshot, resolveActiveWage } from "~/lib/account";
 import { computeBadgeContent } from "~/lib/engine/badge";
 import { type CurrencyResolveContext } from "~/lib/engine/currency-resolver";
-import {
-	createEngineController,
-	type EngineController,
-} from "~/lib/engine/engine-controller";
+import { createEngineController, type EngineController } from "~/lib/engine/engine-controller";
 import { BUNDLED_FX, mergeFxOverrides } from "~/lib/engine/fx-table";
 import { type PriceMatch } from "~/lib/engine/price-detector";
 import {

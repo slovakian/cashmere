@@ -74,15 +74,12 @@ export function normalizeExtensionSettings(
 
 	const themeModeRaw = settings.themeMode;
 	const themeMode: ThemeMode =
-		themeModeRaw === "light" ||
-		themeModeRaw === "dark" ||
-		themeModeRaw === "system"
+		themeModeRaw === "light" || themeModeRaw === "dark" || themeModeRaw === "system"
 			? themeModeRaw
 			: DEFAULT_EXTENSION_SETTINGS.themeMode;
 
 	const displayFormat: DisplayFormat =
-		settings.displayFormat === "workDays" ||
-		settings.displayFormat === "hoursMinutes"
+		settings.displayFormat === "workDays" || settings.displayFormat === "hoursMinutes"
 			? settings.displayFormat
 			: DEFAULT_EXTENSION_SETTINGS.displayFormat;
 
@@ -102,9 +99,7 @@ export function normalizeExtensionSettings(
 		(v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0,
 	);
 	const blockedDomains = Array.isArray(settings.blockedDomains)
-		? settings.blockedDomains.filter(
-				(d): d is string => typeof d === "string" && d.length > 0,
-			)
+		? settings.blockedDomains.filter((d): d is string => typeof d === "string" && d.length > 0)
 		: [];
 
 	return {
@@ -113,20 +108,14 @@ export function normalizeExtensionSettings(
 		currencyCode,
 		themeMode,
 		selectedJobId:
-			typeof settings.selectedJobId === "string" &&
-			settings.selectedJobId.length > 0
+			typeof settings.selectedJobId === "string" && settings.selectedJobId.length > 0
 				? settings.selectedJobId
 				: null,
 		firstSyncCompleted:
-			typeof settings.firstSyncCompleted === "boolean"
-				? settings.firstSyncCompleted
-				: false,
+			typeof settings.firstSyncCompleted === "boolean" ? settings.firstSyncCompleted : false,
 		displayFormat,
 		minThreshold,
-		convertForeign:
-			typeof settings.convertForeign === "boolean"
-				? settings.convertForeign
-				: true,
+		convertForeign: typeof settings.convertForeign === "boolean" ? settings.convertForeign : true,
 		symbolDefaults,
 		fxOverrides,
 		blockedDomains,

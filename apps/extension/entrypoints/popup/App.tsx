@@ -30,10 +30,7 @@ import {
 	NativeSelectOptGroup,
 	NativeSelectOption,
 } from "@wageslav3/ui/components/native-select";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@wageslav3/ui/components/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@wageslav3/ui/components/toggle-group";
 import { resolveActiveWage } from "~/lib/account";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,
@@ -55,9 +52,7 @@ function formatRate(job: AccountSnapshotJob): string {
 	const rate = effectiveHourlyRate(job);
 	if (!rate) return "—";
 	const formatted = rate.hourlyRate.toFixed(2);
-	return job.wageType === "SALARY"
-		? `${formatted}/hr effective`
-		: `${formatted}/hr`;
+	return job.wageType === "SALARY" ? `${formatted}/hr effective` : `${formatted}/hr`;
 }
 
 export default function App() {
@@ -109,9 +104,7 @@ export default function App() {
 			themeMode?: ThemeMode;
 			selectedJobId?: string | null;
 		}) => {
-			const current = normalizeExtensionSettings(
-				await extensionSettings.getValue(),
-			);
+			const current = normalizeExtensionSettings(await extensionSettings.getValue());
 			await extensionSettings.setValue(
 				normalizeExtensionSettings({
 					enabled: next.enabled ?? current.enabled,
@@ -119,9 +112,7 @@ export default function App() {
 					currencyCode: next.currencyCode ?? current.currencyCode,
 					themeMode: next.themeMode ?? current.themeMode,
 					selectedJobId:
-						next.selectedJobId !== undefined
-							? next.selectedJobId
-							: current.selectedJobId,
+						next.selectedJobId !== undefined ? next.selectedJobId : current.selectedJobId,
 				}),
 			);
 		},
@@ -144,10 +135,7 @@ export default function App() {
 	};
 
 	const onWageBlur = () => {
-		if (
-			wageInput.trim().length === 0 ||
-			!Number.isFinite(Number.parseFloat(wageInput))
-		) {
+		if (wageInput.trim().length === 0 || !Number.isFinite(Number.parseFloat(wageInput))) {
 			setWageInput(String(hourlyRate));
 		}
 	};
@@ -170,14 +158,9 @@ export default function App() {
 
 	// Derive UI state
 	const selectedJob =
-		snapshot && selectedJobId
-			? (snapshot.jobs.find((j) => j.id === selectedJobId) ?? null)
-			: null;
+		snapshot && selectedJobId ? (snapshot.jobs.find((j) => j.id === selectedJobId) ?? null) : null;
 	const lockedToJob = selectedJob != null;
-	const resolved = resolveActiveWage(
-		{ hourlyRate, currencyCode, selectedJobId },
-		snapshot,
-	);
+	const resolved = resolveActiveWage({ hourlyRate, currencyCode, selectedJobId }, snapshot);
 	const displayedCurrency = lockedToJob ? selectedJob.currency : currencyCode;
 	const displayedRate = lockedToJob
 		? (() => {
@@ -196,18 +179,12 @@ export default function App() {
 	];
 
 	return (
-		<Card
-			size="sm"
-			className="w-[22rem] rounded-none border-0 shadow-none ring-0"
-		>
+		<Card size="sm" className="w-[22rem] rounded-none border-0 shadow-none ring-0">
 			<CardHeader className="gap-1.5">
 				<CardTitle className="font-mono text-xl">WageSlav3</CardTitle>
 				<CardDescription>
 					Convert prices into work time using your hourly wage in{" "}
-					<code className="bg-muted rounded-sm px-1 py-px text-[0.6875rem]">
-						{currency.code}
-					</code>
-					.
+					<code className="bg-muted rounded-sm px-1 py-px text-[0.6875rem]">{currency.code}</code>.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
@@ -240,9 +217,7 @@ export default function App() {
 							</p>
 							<button
 								type="button"
-								onClick={() =>
-									void browser.tabs.create({ url: manageJobsUrl() })
-								}
+								onClick={() => void browser.tabs.create({ url: manageJobsUrl() })}
 								className="border-border text-foreground hover:bg-accent flex w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors"
 							>
 								Create a job on wageslav3 →
@@ -269,9 +244,7 @@ export default function App() {
 									onSelectedJobChange(val === "" ? null : val);
 								}}
 							>
-								<NativeSelectOption value="">
-									No job (set wage manually)
-								</NativeSelectOption>
+								<NativeSelectOption value="">No job (set wage manually)</NativeSelectOption>
 								{snapshot.jobs.map((job) => (
 									<NativeSelectOption key={job.id} value={job.id}>
 										{job.name} — {formatRate(job)}
@@ -319,8 +292,7 @@ export default function App() {
 							<FieldLabel htmlFor="hourly-rate">Hourly wage</FieldLabel>
 							{lockedToJob && resolved.source === "unavailable" && (
 								<div className="border-destructive/30 bg-destructive/10 text-destructive rounded-md border p-2 text-xs">
-									That job is unavailable. Pick another or set your wage
-									manually.
+									That job is unavailable. Pick another or set your wage manually.
 								</div>
 							)}
 							<InputGroup>
@@ -344,11 +316,7 @@ export default function App() {
 									<InputGroupText className="text-xs">/hr</InputGroupText>
 								</InputGroupAddon>
 							</InputGroup>
-							{lockedToJob && (
-								<p className="text-muted-foreground text-xs">
-									Edit on wageslav3.
-								</p>
-							)}
+							{lockedToJob && <p className="text-muted-foreground text-xs">Edit on wageslav3.</p>}
 						</Field>
 
 						<Field data-disabled={!ready || lockedToJob ? true : undefined}>
@@ -358,9 +326,7 @@ export default function App() {
 								value={displayedCurrency}
 								disabled={!ready || lockedToJob}
 								className="w-full"
-								onChange={(event) =>
-									onCurrencyChange(event.currentTarget.value)
-								}
+								onChange={(event) => onCurrencyChange(event.currentTarget.value)}
 							>
 								<NativeSelectOptGroup label="Popular">
 									{POPULAR_CURRENCY_OPTIONS.map((option) => (
@@ -413,9 +379,7 @@ export default function App() {
 					</Field>
 				</FieldGroup>
 			</CardContent>
-			<CardFooter className="text-muted-foreground rounded-none text-xs">
-				{v1Disclaimer}
-			</CardFooter>
+			<CardFooter className="text-muted-foreground rounded-none text-xs">{v1Disclaimer}</CardFooter>
 		</Card>
 	);
 }
@@ -428,5 +392,4 @@ function getCurrencyInputToken(currency: { code: string; symbols: string[] }) {
 	return compactSymbol ?? "¤";
 }
 
-const v1Disclaimer =
-	"Floored minutes. Prices are matched in your selected currency only.";
+const v1Disclaimer = "Floored minutes. Prices are matched in your selected currency only.";

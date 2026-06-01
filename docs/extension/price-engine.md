@@ -76,7 +76,7 @@ ambiguous symbol means, via a deterministic chain (highest priority first):
 5. **Global default** currency (the wage currency), else the first/most-common
    candidate.
 
-A hint is only applied when it names one of the *symbol's* candidates — e.g. a
+A hint is only applied when it names one of the _symbol's_ candidates — e.g. a
 German locale won't turn a `$` into EUR. Pure: every signal arrives via `context`,
 nothing is read from globals.
 
@@ -105,7 +105,7 @@ How it matches:
 Behaviours worth knowing:
 
 - **Ranges and sale pairs each get their own match** — `$10–$20` → two, `$19.99
-  $9.99` → two. v1 does not collapse a range into one badge (a documented later
+$9.99` → two. v1 does not collapse a range into one badge (a documented later
   refinement).
 - **Per-unit suffixes are left alone** — `$3.99/lb` matches `$3.99`; `/lb` stays in
   the page text.
