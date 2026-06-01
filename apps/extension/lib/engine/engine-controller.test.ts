@@ -4,7 +4,10 @@ import { createEngineController } from "./engine-controller";
 import { type PriceMatch } from "./price-detector";
 
 const ctx = () => ({ globalDefault: "USD" });
-const badge = (match: PriceMatch) => ({ text: ` (${match.amount})`, ariaLabel: "x" });
+const badge = (match: PriceMatch) => ({
+	text: ` (${match.amount})`,
+	ariaLabel: "x",
+});
 
 beforeEach(() => {
 	document.head.innerHTML = "";
@@ -14,14 +17,19 @@ beforeEach(() => {
 describe("engine-controller — self-exclusion (§6.14)", () => {
 	it("reports disabled when the opt-out meta tag is present", () => {
 		expect.hasAssertions();
-		document.head.innerHTML = '<meta name="wageslav3-extension" content="disabled">';
-		const controller = createEngineController({ resolveContext: ctx, buildBadge: badge });
+		document.head.innerHTML =
+			'<meta name="wageslav3-extension" content="disabled">';
+		const controller = createEngineController({
+			resolveContext: ctx,
+			buildBadge: badge,
+		});
 		expect(controller.isDisabled()).toBe(true);
 	});
 
 	it("annotates nothing when start() runs on a disabled page", () => {
 		expect.hasAssertions();
-		document.head.innerHTML = '<meta name="wageslav3-extension" content="disabled">';
+		document.head.innerHTML =
+			'<meta name="wageslav3-extension" content="disabled">';
 		document.body.innerHTML = "<p>$5</p>";
 		createEngineController({ resolveContext: ctx, buildBadge: badge }).start();
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(0);
@@ -32,7 +40,10 @@ describe("engine-controller — annotate", () => {
 	it("annotates a detected price under the given node", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = "<p>It costs $5</p>";
-		const controller = createEngineController({ resolveContext: ctx, buildBadge: badge });
+		const controller = createEngineController({
+			resolveContext: ctx,
+			buildBadge: badge,
+		});
 
 		controller.annotate(document.body);
 
@@ -42,7 +53,10 @@ describe("engine-controller — annotate", () => {
 	it("skips annotation when buildBadge returns null", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = "<p>It costs $5</p>";
-		const controller = createEngineController({ resolveContext: ctx, buildBadge: () => null });
+		const controller = createEngineController({
+			resolveContext: ctx,
+			buildBadge: () => null,
+		});
 
 		controller.annotate(document.body);
 
@@ -61,13 +75,17 @@ describe("engine-controller — rescan (§6.10)", () => {
 		});
 
 		controller.annotate(document.body);
-		expect(document.querySelector("[data-ws3]")?.shadowRoot?.textContent).toContain("(5)");
+		expect(
+			document.querySelector("[data-ws3]")?.shadowRoot?.textContent,
+		).toContain("(5)");
 
 		rate = 2;
 		controller.rescan();
 
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(1);
-		expect(document.querySelector("[data-ws3]")?.shadowRoot?.textContent).toContain("(10)");
+		expect(
+			document.querySelector("[data-ws3]")?.shadowRoot?.textContent,
+		).toContain("(10)");
 	});
 });
 
@@ -75,7 +93,10 @@ describe("engine-controller — start/stop lifecycle", () => {
 	it("annotates on start and tears everything down on stop", () => {
 		expect.hasAssertions();
 		document.body.innerHTML = "<p>$5</p>";
-		const controller = createEngineController({ resolveContext: ctx, buildBadge: badge });
+		const controller = createEngineController({
+			resolveContext: ctx,
+			buildBadge: badge,
+		});
 
 		controller.start();
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(1);

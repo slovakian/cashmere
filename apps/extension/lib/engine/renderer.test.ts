@@ -18,11 +18,16 @@ describe("renderer.annotate — sibling injection without splitting (§5)", () =
 		const anchor = priceTextNode("<p>It costs $12.99</p>");
 		const renderer = createRenderer();
 
-		const inserted = renderer.annotate(anchor, { text: " (39m)", ariaLabel: "Life cost: 39 minutes" });
+		const inserted = renderer.annotate(anchor, {
+			text: " (39m)",
+			ariaLabel: "Life cost: 39 minutes",
+		});
 
 		expect(inserted).toBe(true);
 		expect(anchor.nextSibling).not.toBeNull();
-		expect((anchor.nextSibling as HTMLElement).getAttribute("data-ws3")).toBe("1");
+		expect((anchor.nextSibling as HTMLElement).getAttribute("data-ws3")).toBe(
+			"1",
+		);
 	});
 
 	it("never mutates the price's own text node", () => {
@@ -39,7 +44,10 @@ describe("renderer.annotate — shadow DOM and accessibility (§6.17)", () => {
 	it("carries an open shadow root with the badge text", () => {
 		expect.hasAssertions();
 		const anchor = priceTextNode("<p>$5</p>");
-		createRenderer().annotate(anchor, { text: " (15m)", ariaLabel: "Life cost: 15 minutes" });
+		createRenderer().annotate(anchor, {
+			text: " (15m)",
+			ariaLabel: "Life cost: 15 minutes",
+		});
 
 		const host = anchor.nextSibling as HTMLElement;
 		expect(host.shadowRoot).not.toBeNull();
@@ -49,7 +57,10 @@ describe("renderer.annotate — shadow DOM and accessibility (§6.17)", () => {
 	it("exposes the spelled-out label and is inert", () => {
 		expect.hasAssertions();
 		const anchor = priceTextNode("<p>$5</p>");
-		createRenderer().annotate(anchor, { text: " (15m)", ariaLabel: "Life cost: 15 minutes" });
+		createRenderer().annotate(anchor, {
+			text: " (15m)",
+			ariaLabel: "Life cost: 15 minutes",
+		});
 
 		const host = anchor.nextSibling as HTMLElement;
 		expect(host.getAttribute("aria-label")).toBe("Life cost: 15 minutes");
@@ -63,8 +74,12 @@ describe("renderer.annotate — idempotency (§6.11)", () => {
 		const anchor = priceTextNode("<p>$5</p>");
 		const renderer = createRenderer();
 
-		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(true);
-		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(false);
+		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(
+			true,
+		);
+		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(
+			false,
+		);
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(1);
 	});
 });
@@ -89,7 +104,9 @@ describe("renderer.cleanup — restores the page (§5/§6.10)", () => {
 		renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" });
 		renderer.cleanup(document.body);
 
-		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(true);
+		expect(renderer.annotate(anchor, { text: " (15m)", ariaLabel: "x" })).toBe(
+			true,
+		);
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(1);
 	});
 });

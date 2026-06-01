@@ -8,7 +8,11 @@ describe("findPrices — symbol position and code-vs-symbol (§6.3)", () => {
 	it("detects a prefixed symbol", () => {
 		expect.hasAssertions();
 		const [match] = findPrices("It costs $12.99 today", usd);
-		expect(match).toMatchObject({ amount: 12.99, currencyCode: "USD", raw: "$12.99" });
+		expect(match).toMatchObject({
+			amount: 12.99,
+			currencyCode: "USD",
+			raw: "$12.99",
+		});
 	});
 
 	it("detects a suffixed symbol with a space", () => {
@@ -19,8 +23,14 @@ describe("findPrices — symbol position and code-vs-symbol (§6.3)", () => {
 
 	it("detects an ISO code on either side", () => {
 		expect.hasAssertions();
-		expect(findPrices("USD 12", usd)[0]).toMatchObject({ amount: 12, currencyCode: "USD" });
-		expect(findPrices("12.00 USD", usd)[0]).toMatchObject({ amount: 12, currencyCode: "USD" });
+		expect(findPrices("USD 12", usd)[0]).toMatchObject({
+			amount: 12,
+			currencyCode: "USD",
+		});
+		expect(findPrices("12.00 USD", usd)[0]).toMatchObject({
+			amount: 12,
+			currencyCode: "USD",
+		});
 	});
 
 	it("reports start/end offsets into the source text", () => {
@@ -73,25 +83,31 @@ describe("findPrices — ranges, sale pairs, per-unit, qualifiers (§6.12)", () 
 describe("findPrices — ambiguous symbol uses the resolver context (§6.2)", () => {
 	it("resolves a bare dollar via the global default", () => {
 		expect.hasAssertions();
-		expect(findPrices("$50", { globalDefault: "CAD" })[0]?.currencyCode).toBe("CAD");
+		expect(findPrices("$50", { globalDefault: "CAD" })[0]?.currencyCode).toBe(
+			"CAD",
+		);
 	});
 
 	it("resolves a bare dollar via the page locale", () => {
 		expect.hasAssertions();
-		expect(findPrices("$50", { globalDefault: "USD", pageLocale: "en-AU" })[0]?.currencyCode).toBe(
-			"AUD",
-		);
+		expect(
+			findPrices("$50", { globalDefault: "USD", pageLocale: "en-AU" })[0]
+				?.currencyCode,
+		).toBe("AUD");
 	});
 });
 
 describe("findPrices — no false positives (§6.12 / §6.16)", () => {
-	it.each(["the date is 12/31/2024", "call 555-1234", "version v1.2.3", "page 42 of 100", "plain 1234 number"])(
-		"finds nothing in %s",
-		(text) => {
-			expect.hasAssertions();
-			expect(findPrices(text, usd)).toStrictEqual([]);
-		},
-	);
+	it.each([
+		"the date is 12/31/2024",
+		"call 555-1234",
+		"version v1.2.3",
+		"page 42 of 100",
+		"plain 1234 number",
+	])("finds nothing in %s", (text) => {
+		expect.hasAssertions();
+		expect(findPrices(text, usd)).toStrictEqual([]);
+	});
 
 	it("does not match a bare single letter glued to a number", () => {
 		expect.hasAssertions();

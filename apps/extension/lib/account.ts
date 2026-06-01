@@ -1,6 +1,9 @@
 import { storage } from "wxt/utils/storage";
 
-import { type AccountSnapshot, accountSnapshotSchema } from "@wageslav3/schemas";
+import {
+	type AccountSnapshot,
+	accountSnapshotSchema,
+} from "@wageslav3/schemas";
 
 import { effectiveHourlyRate } from "./effective-rate";
 import { snapshotUrl } from "./extension-origin";
@@ -22,15 +25,26 @@ export type ResolvedWage = {
 };
 
 export function resolveActiveWage(
-	settings: ExtensionSettings,
+	settings: Pick<
+		ExtensionSettings,
+		"selectedJobId" | "hourlyRate" | "currencyCode"
+	>,
 	snapshot: AccountSnapshot | null,
 ): ResolvedWage {
 	if (snapshot == null || settings.selectedJobId == null) {
-		return { hourlyRate: settings.hourlyRate, currency: settings.currencyCode, source: "manual" };
+		return {
+			hourlyRate: settings.hourlyRate,
+			currency: settings.currencyCode,
+			source: "manual",
+		};
 	}
 	const job = snapshot.jobs.find((j) => j.id === settings.selectedJobId);
 	if (!job) {
-		return { hourlyRate: 0, currency: settings.currencyCode, source: "unavailable" };
+		return {
+			hourlyRate: 0,
+			currency: settings.currencyCode,
+			source: "unavailable",
+		};
 	}
 	const rate = effectiveHourlyRate(job);
 	if (!rate) {

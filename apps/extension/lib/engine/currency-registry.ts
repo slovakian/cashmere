@@ -42,10 +42,26 @@ const ZERO_DECIMAL_CODES = new Set([
 ]);
 
 /** Gulf dinars and a few others use three decimal places (§6.4). */
-const THREE_DECIMAL_CODES = new Set(["BHD", "KWD", "OMR", "TND", "IQD", "JOD", "LYD"]);
+const THREE_DECIMAL_CODES = new Set([
+	"BHD",
+	"KWD",
+	"OMR",
+	"TND",
+	"IQD",
+	"JOD",
+	"LYD",
+]);
 
 /** Currencies whose symbol conventionally trails the amount (informational — §6.3). */
-const SUFFIX_POSITION_CODES = new Set(["SEK", "NOK", "DKK", "ISK", "PLN", "CZK", "HUF"]);
+const SUFFIX_POSITION_CODES = new Set([
+	"SEK",
+	"NOK",
+	"DKK",
+	"ISK",
+	"PLN",
+	"CZK",
+	"HUF",
+]);
 
 /**
  * Bare symbols that are ambiguous across many currencies (§6.2). The popup data
@@ -55,7 +71,19 @@ const SUFFIX_POSITION_CODES = new Set(["SEK", "NOK", "DKK", "ISK", "PLN", "CZK",
  * a weak prior: the most globally common code first.
  */
 const SYMBOL_FAMILIES: Record<string, string[]> = {
-	$: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN", "ARS", "CLP", "COP", "BRL"],
+	$: [
+		"USD",
+		"CAD",
+		"AUD",
+		"NZD",
+		"SGD",
+		"HKD",
+		"MXN",
+		"ARS",
+		"CLP",
+		"COP",
+		"BRL",
+	],
 	US$: ["USD"],
 	"¥": ["JPY", "CNY"],
 	"£": ["GBP", "GIP"],
@@ -76,7 +104,9 @@ const BY_CODE: Map<string, Currency> = new Map(
 			code: option.code,
 			symbols: option.symbols,
 			decimals: decimalsFor(option.code),
-			defaultSymbolPosition: SUFFIX_POSITION_CODES.has(option.code) ? "suffix" : "prefix",
+			defaultSymbolPosition: SUFFIX_POSITION_CODES.has(option.code)
+				? "suffix"
+				: "prefix",
 		} satisfies Currency,
 	]),
 );

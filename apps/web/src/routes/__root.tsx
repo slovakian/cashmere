@@ -25,6 +25,12 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
+				// Tells the WageSlav3 price-detection extension to leave this app alone
+				// (§6.14). Domain-independent, so it survives preview/staging branches.
+				name: "wageslav3-extension",
+				content: "disabled",
+			},
+			{
 				title: "WageSlav3",
 			},
 		],

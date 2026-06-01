@@ -19,7 +19,10 @@ describe("scanForPrices — single text node path (Phase 1)", () => {
 		const targets = scan();
 
 		expect(targets).toHaveLength(1);
-		expect(targets[0]!.matches[0]).toMatchObject({ amount: 12.99, currencyCode: "USD" });
+		expect(targets[0]!.matches[0]).toMatchObject({
+			amount: 12.99,
+			currencyCode: "USD",
+		});
 		expect(targets[0]!.anchor.nodeType).toBe(Node.TEXT_NODE);
 		expect(targets[0]!.anchor.textContent).toContain("$12.99");
 	});
@@ -74,7 +77,10 @@ describe("scanForPrices — fragmented prices (§6.5)", () => {
 		const targets = scan();
 
 		expect(targets).toHaveLength(1);
-		expect(targets[0]!.matches[0]).toMatchObject({ amount: 15.99, currencyCode: "USD" });
+		expect(targets[0]!.matches[0]).toMatchObject({
+			amount: 15.99,
+			currencyCode: "USD",
+		});
 		// The badge anchors to the segment that ends the price, not the "$" segment.
 		expect(targets[0]!.anchor.textContent).toBe("15.99");
 	});

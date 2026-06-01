@@ -2,7 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { BUNDLED_FX, convert, mergeFxOverrides } from "./fx-table";
 
-const rates = { asOf: "2026-01-01", base: "USD", rates: { USD: 1, EUR: 0.5, GBP: 0.25 } } as const;
+const rates = {
+	asOf: "2026-01-01",
+	base: "USD",
+	rates: { USD: 1, EUR: 0.5, GBP: 0.25 },
+} as const;
 
 describe("convert — pivot through USD (§6.13)", () => {
 	it("returns the amount unchanged for the same currency", () => {
@@ -31,12 +35,16 @@ describe("convert — pivot through USD (§6.13)", () => {
 describe("convert — convert-foreign-off behaviour (§6.13)", () => {
 	it("returns null for a foreign price when conversion is disabled", () => {
 		expect.hasAssertions();
-		expect(convert(10, "EUR", "USD", rates, { convertForeign: false })).toBeNull();
+		expect(
+			convert(10, "EUR", "USD", rates, { convertForeign: false }),
+		).toBeNull();
 	});
 
 	it("still passes through a same-currency price when conversion is disabled", () => {
 		expect.hasAssertions();
-		expect(convert(10, "USD", "USD", rates, { convertForeign: false })).toBe(10);
+		expect(convert(10, "USD", "USD", rates, { convertForeign: false })).toBe(
+			10,
+		);
 	});
 });
 

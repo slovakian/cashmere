@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 
 import { createScheduler } from "./scheduler";
 
@@ -59,7 +66,12 @@ describe("scheduler — high-frequency blacklist (§6.6)", () => {
 	it("blacklists a node that mutates faster than the rate limit", () => {
 		expect.hasAssertions();
 		const onFlush = vi.fn();
-		const scheduler = createScheduler({ onFlush, idleTimeoutMs: 500, rateLimit: 2, rateWindowMs: 1000 });
+		const scheduler = createScheduler({
+			onFlush,
+			idleTimeoutMs: 500,
+			rateLimit: 2,
+			rateWindowMs: 1000,
+		});
 		const timer = document.createElement("div");
 
 		// 3 mutations within the window exceeds a limit of 2/window.
@@ -73,7 +85,12 @@ describe("scheduler — high-frequency blacklist (§6.6)", () => {
 	it("excludes a blacklisted node from the flush", () => {
 		expect.hasAssertions();
 		const onFlush = vi.fn();
-		const scheduler = createScheduler({ onFlush, idleTimeoutMs: 500, rateLimit: 2, rateWindowMs: 1000 });
+		const scheduler = createScheduler({
+			onFlush,
+			idleTimeoutMs: 500,
+			rateLimit: 2,
+			rateWindowMs: 1000,
+		});
 		const timer = document.createElement("div");
 
 		scheduler.notify(timer);
@@ -88,7 +105,12 @@ describe("scheduler — high-frequency blacklist (§6.6)", () => {
 	it("blacklists descendants of a blacklisted node", () => {
 		expect.hasAssertions();
 		const onFlush = vi.fn();
-		const scheduler = createScheduler({ onFlush, idleTimeoutMs: 500, rateLimit: 2, rateWindowMs: 1000 });
+		const scheduler = createScheduler({
+			onFlush,
+			idleTimeoutMs: 500,
+			rateLimit: 2,
+			rateWindowMs: 1000,
+		});
 		const parent = document.createElement("div");
 		const child = document.createElement("span");
 		parent.append(child);
@@ -104,7 +126,12 @@ describe("scheduler — high-frequency blacklist (§6.6)", () => {
 	it("keeps a node blacklisted permanently, even after the window passes", () => {
 		expect.hasAssertions();
 		const onFlush = vi.fn();
-		const scheduler = createScheduler({ onFlush, idleTimeoutMs: 500, rateLimit: 2, rateWindowMs: 1000 });
+		const scheduler = createScheduler({
+			onFlush,
+			idleTimeoutMs: 500,
+			rateLimit: 2,
+			rateWindowMs: 1000,
+		});
 		const timer = document.createElement("div");
 
 		scheduler.notify(timer);

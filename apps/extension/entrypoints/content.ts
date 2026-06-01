@@ -1,53 +1,91 @@
-import { accountSnapshot, resolveActiveWage } from "~/lib/account";
-import { annotatePage, cleanupLifeCostAnnotations } from "~/lib/annotate";
-import { extensionSettings, normalizeExtensionSettings } from "~/lib/settings";
+import {
+	accountSnapshot,
+	type AccountSnapshot,
+	resolveActiveWage,
+} from "~/lib/account";
+import { computeBadgeContent } from "~/lib/engine/badge";
+import { type CurrencyResolveContext } from "~/lib/engine/currency-resolver";
+import {
+	createEngineController,
+	type EngineController,
+} from "~/lib/engine/engine-controller";
+import { BUNDLED_FX, mergeFxOverrides } from "~/lib/engine/fx-table";
+import { type PriceMatch } from "~/lib/engine/price-detector";
+import {
+	DEFAULT_EXTENSION_SETTINGS,
+	type ExtensionSettings,
+	extensionSettings,
+	normalizeExtensionSettings,
+} from "~/lib/settings";
 
 export default defineContentScript({
 	matches: ["http://*/*", "https://*/*"],
 	runAt: "document_idle",
 	main(ctx) {
-		const annotateIfReady = async () => {
-			if (document.body == null) return;
-			const settings = normalizeExtensionSettings(await extensionSettings.getValue());
-			const snapshot = await accountSnapshot.getValue();
-			if (!settings.enabled) return;
-			const resolved = resolveActiveWage(settings, snapshot);
-			if (resolved.source === "unavailable" || resolved.hourlyRate <= 0) return;
-			annotatePage(document.body, resolved.hourlyRate, resolved.currency);
+		let settings: ExtensionSettings = DEFAULT_EXTENSION_SETTINGS;
+		let snapshot: AccountSnapshot | null = null;
+		let controller: EngineController | null = null;
+
+		const hostname = location.hostname;
+		const tld = hostname.split(".").pop() ?? null;
+
+		const isDomainBlocked = (): boolean =>
+			settings.blockedDomains.some(
+				(domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+			);
+
+		const resolveContext = (): CurrencyResolveContext => ({
+			globalDefault: resolveActiveWage(settings, snapshot).currency,
+			userSymbolDefaults: settings.symbolDefaults,
+			pageLocale: document.documentElement.lang || null,
+			tld,
+		});
+
+		const buildBadge = (match: PriceMatch) => {
+			const wage = resolveActiveWage(settings, snapshot);
+			return computeBadgeContent(match, {
+				wageCurrency: wage.currency,
+				hourlyRate: wage.hourlyRate,
+				fxTable: mergeFxOverrides(BUNDLED_FX, settings.fxOverrides),
+				displayFormat: settings.displayFormat,
+				minThreshold: settings.minThreshold,
+				convertForeign: settings.convertForeign,
+			});
 		};
 
-		const cleanupAndAnnotate = async () => {
-			if (document.body == null) return;
-			cleanupLifeCostAnnotations(document.body);
-			await annotateIfReady();
+		const shouldRun = (): boolean => {
+			if (!settings.enabled || isDomainBlocked()) return false;
+			const wage = resolveActiveWage(settings, snapshot);
+			return wage.source !== "unavailable" && wage.hourlyRate > 0;
 		};
 
-		void cleanupAndAnnotate();
+		// Re-read settings/snapshot and (re)build the engine. Full reset on every change
+		// gives us the §6.10 cleanup+rescan semantics for free.
+		const sync = async () => {
+			settings = normalizeExtensionSettings(await extensionSettings.getValue());
+			snapshot = await accountSnapshot.getValue();
 
-		ctx.addEventListener(window, "wxt:locationchange", () => {
-			void cleanupAndAnnotate();
-		});
+			controller?.stop();
+			controller = null;
+			if (document.body == null || !shouldRun()) return;
 
-		const observer = new MutationObserver(() => {
-			void annotateIfReady();
-		});
-		observer.observe(document.documentElement, {
-			subtree: true,
-			childList: true,
-			characterData: true,
-		});
+			controller = createEngineController({
+				resolveContext,
+				buildBadge,
+				root: document.body,
+			});
+			controller.start();
+		};
 
-		const unwatchSettings = extensionSettings.watch(() => {
-			void cleanupAndAnnotate();
-		});
-		const unwatchSnapshot = accountSnapshot.watch(() => {
-			void cleanupAndAnnotate();
-		});
+		void sync();
+
+		const unwatchSettings = extensionSettings.watch(() => void sync());
+		const unwatchSnapshot = accountSnapshot.watch(() => void sync());
 
 		ctx.onInvalidated(() => {
 			unwatchSettings();
 			unwatchSnapshot();
-			observer.disconnect();
+			controller?.stop();
 		});
 	},
 });

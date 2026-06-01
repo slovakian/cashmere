@@ -2,7 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { computeBadgeContent } from "./badge";
 
-const fx = { asOf: "2026-01-01", base: "USD", rates: { USD: 1, EUR: 0.5 } } as const;
+const fx = {
+	asOf: "2026-01-01",
+	base: "USD",
+	rates: { USD: 1, EUR: 0.5 },
+} as const;
 
 const wage = { wageCurrency: "USD", hourlyRate: 20, fxTable: fx };
 

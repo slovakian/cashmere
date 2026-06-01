@@ -10,7 +10,15 @@ export interface AnnotationTarget {
 }
 
 /** Elements whose text is structural or editable and must never be annotated (§6.7). */
-const REJECT_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SELECT", "OPTION"]);
+const REJECT_TAGS = new Set([
+	"SCRIPT",
+	"STYLE",
+	"NOSCRIPT",
+	"TEXTAREA",
+	"INPUT",
+	"SELECT",
+	"OPTION",
+]);
 
 /** Concatenated text longer than this is unlikely to be a single fragmented price (§6.5). */
 const FRAGMENT_TEXT_CAP = 120;
@@ -33,7 +41,10 @@ function isHidden(node: Node): boolean {
 	while (el != null) {
 		if (el.hasAttribute("hidden")) return true;
 		const style = view?.getComputedStyle(el);
-		if (style != null && (style.display === "none" || style.visibility === "hidden")) {
+		if (
+			style != null &&
+			(style.display === "none" || style.visibility === "hidden")
+		) {
 			return true;
 		}
 		el = el.parentElement;
@@ -81,7 +92,10 @@ interface Segment {
 }
 
 /** Build the concatenated text of an element's candidate text nodes, with offset bookkeeping. */
-function collectSegments(element: Element): { text: string; segments: Segment[] } {
+function collectSegments(element: Element): {
+	text: string;
+	segments: Segment[];
+} {
 	const segments: Segment[] = [];
 	let text = "";
 	for (const node of collectTextNodes(element, false)) {
@@ -93,7 +107,9 @@ function collectSegments(element: Element): { text: string; segments: Segment[] 
 }
 
 function segmentsSpanned(segments: Segment[], match: PriceMatch): Segment[] {
-	return segments.filter((seg) => seg.start < match.end && seg.end > match.start);
+	return segments.filter(
+		(seg) => seg.start < match.end && seg.end > match.start,
+	);
 }
 
 /**
@@ -102,7 +118,10 @@ function segmentsSpanned(segments: Segment[], match: PriceMatch): Segment[] {
  * prices split across sibling elements (§6.5). Mutates nothing; dedupes so a price
  * is never annotated twice.
  */
-export function scanForPrices(root: Element, context: CurrencyResolveContext): AnnotationTarget[] {
+export function scanForPrices(
+	root: Element,
+	context: CurrencyResolveContext,
+): AnnotationTarget[] {
 	const targets: AnnotationTarget[] = [];
 	const usedAnchors = new WeakSet<Text>();
 
@@ -122,7 +141,8 @@ export function scanForPrices(root: Element, context: CurrencyResolveContext): A
 
 	for (const element of elements) {
 		const textContent = element.textContent ?? "";
-		if (textContent.length === 0 || textContent.length > FRAGMENT_TEXT_CAP) continue;
+		if (textContent.length === 0 || textContent.length > FRAGMENT_TEXT_CAP)
+			continue;
 		if (!/\d/.test(textContent)) continue;
 
 		const { text, segments } = collectSegments(element);

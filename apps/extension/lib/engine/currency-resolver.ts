@@ -61,7 +61,10 @@ function currencyFromLocale(locale: string | null | undefined): string | null {
 	if (region != null && REGION_TO_CURRENCY[region.toUpperCase()] != null) {
 		return REGION_TO_CURRENCY[region.toUpperCase()];
 	}
-	if (language != null && LANGUAGE_TO_CURRENCY[language.toLowerCase()] != null) {
+	if (
+		language != null &&
+		LANGUAGE_TO_CURRENCY[language.toLowerCase()] != null
+	) {
 		return LANGUAGE_TO_CURRENCY[language.toLowerCase()];
 	}
 	return null;
@@ -99,11 +102,15 @@ export function resolveCurrency(
 		code != null && candidates.includes(code) ? code : null;
 
 	// Step 2: user per-symbol default.
-	const userDefault = prefersCandidate(context.userSymbolDefaults?.[match.symbol]);
+	const userDefault = prefersCandidate(
+		context.userSymbolDefaults?.[match.symbol],
+	);
 	if (userDefault != null) return userDefault;
 
 	// Step 3: page locale.
-	const localeCurrency = prefersCandidate(currencyFromLocale(context.pageLocale));
+	const localeCurrency = prefersCandidate(
+		currencyFromLocale(context.pageLocale),
+	);
 	if (localeCurrency != null) return localeCurrency;
 
 	// Step 4: TLD heuristic.

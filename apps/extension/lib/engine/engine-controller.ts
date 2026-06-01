@@ -34,7 +34,9 @@ function toElement(node: Node): Element | null {
 	return node.parentElement;
 }
 
-export function createEngineController(deps: EngineControllerDeps): EngineController {
+export function createEngineController(
+	deps: EngineControllerDeps,
+): EngineController {
 	const doc = deps.doc ?? document;
 	const root = deps.root ?? doc.body;
 	const renderer = deps.renderer ?? createRenderer();
@@ -85,16 +87,26 @@ export function createEngineController(deps: EngineControllerDeps): EngineContro
 		observer = new MutationObserver((records) => {
 			for (const record of records) scheduler.notify(record.target);
 		});
-		observer.observe(root, { subtree: true, childList: true, characterData: true });
+		observer.observe(root, {
+			subtree: true,
+			childList: true,
+			characterData: true,
+		});
 
-		doc.defaultView?.addEventListener("wxt:locationchange", handleLocationChange);
+		doc.defaultView?.addEventListener(
+			"wxt:locationchange",
+			handleLocationChange,
+		);
 	}
 
 	function stop(): void {
 		observer?.disconnect();
 		observer = null;
 		scheduler.dispose();
-		doc.defaultView?.removeEventListener("wxt:locationchange", handleLocationChange);
+		doc.defaultView?.removeEventListener(
+			"wxt:locationchange",
+			handleLocationChange,
+		);
 		renderer.cleanup(root);
 	}
 

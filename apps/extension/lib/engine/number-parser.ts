@@ -29,7 +29,11 @@ function normaliseDigits(raw: string): string {
 }
 
 /** Decide a single-separator token: is the separator a decimal point or a group separator? */
-function parseSingleSeparator(value: string, separator: string, decimals: number): number {
+function parseSingleSeparator(
+	value: string,
+	separator: string,
+	decimals: number,
+): number {
 	const parts = value.split(separator);
 	if (parts.length > 2) {
 		// e.g. "1.234.567" or Indian "1,23,456" — only grouping can repeat.
@@ -54,7 +58,10 @@ function parseSingleSeparator(value: string, separator: string, decimals: number
  * Turn a numeric token into a Number using the separator-disambiguation rules in §6.1.
  * Pure: no DOM, no globals. Returns null for empty or non-numeric input.
  */
-export function parseAmount(raw: string, opts: ParseAmountOptions = {}): number | null {
+export function parseAmount(
+	raw: string,
+	opts: ParseAmountOptions = {},
+): number | null {
 	const decimals = opts.decimals ?? DEFAULT_DECIMALS;
 
 	const normalised = normaliseDigits(raw.trim()).replace(GROUPING_SPACE, "");
@@ -70,9 +77,12 @@ export function parseAmount(raw: string, opts: ParseAmountOptions = {}): number 
 	let value: number;
 	if (hasDot && hasComma) {
 		// Rule 1: the rightmost of the two is the decimal separator.
-		const decimalSep = normalised.lastIndexOf(".") > normalised.lastIndexOf(",") ? "." : ",";
+		const decimalSep =
+			normalised.lastIndexOf(".") > normalised.lastIndexOf(",") ? "." : ",";
 		const groupSep = decimalSep === "." ? "," : ".";
-		value = Number(`${normalised.split(groupSep).join("").replace(decimalSep, ".")}`);
+		value = Number(
+			`${normalised.split(groupSep).join("").replace(decimalSep, ".")}`,
+		);
 	} else if (hasDot) {
 		value = parseSingleSeparator(normalised, ".", decimals);
 	} else if (hasComma) {

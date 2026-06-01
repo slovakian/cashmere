@@ -61,7 +61,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
 	function recordRate(node: Node): void {
 		const at = now();
-		const times = (mutationTimes.get(node) ?? []).filter((t) => at - t < rateWindowMs);
+		const times = (mutationTimes.get(node) ?? []).filter(
+			(t) => at - t < rateWindowMs,
+		);
 		times.push(at);
 		mutationTimes.set(node, times);
 		if (times.length > rateLimit) {
