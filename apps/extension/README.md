@@ -2,6 +2,8 @@
 
 This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](https://wxt.dev/guide/essentials/project-structure) for day-to-day development.
 
+**How the price-detection engine works:** see [`docs/extension/`](../../docs/extension/README.md) — architecture, detection/parsing, DOM rendering & the freeze defence, conversion/wage, settings, testing, and known limitations.
+
 ## Account link
 
 Anyone can use the popup as a standalone hourly-wage entry tool. Signing in to wageslav3 unlocks an extra job picker that swaps the manual wage for the real gross hourly rate of a chosen job (currency follows the job). Pick **"No job (set wage manually)"** at any time to fall back to manual entry.
