@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DEMO_SCENARIOS } from "./scenarios";
-import type { DemoMessage } from "./types";
+import type { DemoEvent, DemoMessage, DemoScenario } from "./types";
+
+/** Pause on the final frame before the next scripted scenario. */
+export const HOLD_BETWEEN_SCENARIOS_MS = 3_200;
 
 let idCounter = 0;
 function nextId(prefix: string) {
@@ -14,16 +17,45 @@ function prefersReducedMotion(): boolean {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Fisher–Yates shuffle — each scenario plays once per onboarding visit. */
+export function shuffleDemoScenarios(
+	scenarios: readonly DemoScenario[] = DEMO_SCENARIOS,
+): DemoScenario[] {
+	const copy = [...scenarios];
+	for (let i = copy.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[copy[i], copy[j]] = [copy[j]!, copy[i]!];
+	}
+	return copy;
+}
+
+export function scenarioPlaybackDurationMs(events: readonly DemoEvent[]): number {
+	let t = 0;
+	for (const event of events) {
+		switch (event.type) {
+			case "wait":
+				t += event.ms;
+				break;
+			case "thinking":
+				t += event.ms;
+				break;
+			case "tool":
+				t += event.activeMs;
+				break;
+			default:
+				break;
+		}
+	}
+	return t;
+}
+
 type UseDemoPlaybackArgs = {
 	enabled: boolean;
-	onFinished: () => void;
 };
 
-export function useDemoPlayback({ enabled, onFinished }: UseDemoPlaybackArgs) {
+export function useDemoPlayback({ enabled }: UseDemoPlaybackArgs) {
 	const [messages, setMessages] = useState<DemoMessage[]>([]);
 	const [thinking, setThinking] = useState(false);
-	const onFinishedRef = useRef(onFinished);
-	onFinishedRef.current = onFinished;
 
 	useEffect(() => {
 		if (!enabled) {
@@ -33,19 +65,25 @@ export function useDemoPlayback({ enabled, onFinished }: UseDemoPlaybackArgs) {
 		}
 
 		const reduced = prefersReducedMotion();
-		const scenario = DEMO_SCENARIOS[Math.floor(Math.random() * DEMO_SCENARIOS.length)]!;
+		const order = shuffleDemoScenarios();
 		const timeouts: ReturnType<typeof setTimeout>[] = [];
 		let cancelled = false;
 
 		const schedule = (fn: () => void, ms: number) => {
-			const t = setTimeout(() => {
+			const timeoutId = setTimeout(() => {
 				if (!cancelled) fn();
 			}, ms);
-			timeouts.push(t);
+			timeouts.push(timeoutId);
 		};
 
 		const msgs: DemoMessage[] = [];
 		const sync = () => setMessages([...msgs]);
+
+		const clearTranscript = () => {
+			msgs.length = 0;
+			sync();
+			setThinking(false);
+		};
 
 		const addUser = (text: string) => {
 			msgs.push({
@@ -86,33 +124,45 @@ export function useDemoPlayback({ enabled, onFinished }: UseDemoPlaybackArgs) {
 			}, activeMs);
 		};
 
-		let t = 0;
-		for (const event of scenario.events) {
-			switch (event.type) {
-				case "wait":
-					t += event.ms;
-					break;
-				case "user":
-					schedule(() => addUser(event.text), t);
-					break;
-				case "thinking": {
-					const start = t;
-					schedule(() => setThinking(true), start);
-					t += event.ms;
-					schedule(() => setThinking(false), t);
-					break;
+		const scheduleScenario = (scenario: DemoScenario, startAt: number): number => {
+			let t = startAt;
+			for (const event of scenario.events) {
+				switch (event.type) {
+					case "wait":
+						t += event.ms;
+						break;
+					case "user":
+						schedule(() => addUser(event.text), t);
+						break;
+					case "thinking": {
+						const start = t;
+						schedule(() => setThinking(true), start);
+						t += event.ms;
+						schedule(() => setThinking(false), t);
+						break;
+					}
+					case "assistant":
+						schedule(() => addAssistantText(event.text, event.encrypt), t);
+						break;
+					case "tool":
+						schedule(() => addTool(event.name, event.activeMs), t);
+						t += event.activeMs;
+						break;
 				}
-				case "assistant":
-					schedule(() => addAssistantText(event.text, event.encrypt), t);
-					break;
-				case "tool":
-					schedule(() => addTool(event.name, event.activeMs), t);
-					t += event.activeMs;
-					break;
+			}
+			return t;
+		};
+
+		let timeline = 0;
+		for (let i = 0; i < order.length; i++) {
+			const scenario = order[i]!;
+			timeline = scheduleScenario(scenario, timeline);
+			const hasNext = i < order.length - 1;
+			if (hasNext) {
+				schedule(clearTranscript, timeline);
+				timeline += HOLD_BETWEEN_SCENARIOS_MS;
 			}
 		}
-
-		schedule(() => onFinishedRef.current(), t);
 
 		return () => {
 			cancelled = true;

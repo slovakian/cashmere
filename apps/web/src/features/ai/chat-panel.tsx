@@ -15,6 +15,7 @@ import {
 } from "@wageslav3/ui/components/input-group";
 import { ScrollArea } from "@wageslav3/ui/components/scroll-area";
 import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
+import { useHydrated } from "~/hooks/use-hydrated";
 
 import { ToolCallItem } from "./chat-tool-call";
 import {
@@ -26,7 +27,6 @@ import {
 import { mutationToolNames } from "./tools/definitions";
 import { AiUsageMeter } from "./usage-meter";
 import { TranscribeLimitError, VoiceInputRow, transcribeAudio, useVoiceRecorder } from "./voice";
-import { useHydrated } from "~/hooks/use-hydrated";
 
 export function ChatPanel() {
 	const router = useRouter();
@@ -43,8 +43,8 @@ export function ChatPanel() {
 	const [input, setInput] = useState("");
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 	const hydrated = useHydrated();
-	const [onboardingStatus, setOnboardingStatus] = useState<"pending" | "completed">(() =>
-		readChatOnboarding().status,
+	const [onboardingStatus, setOnboardingStatus] = useState<"pending" | "completed">(
+		() => readChatOnboarding().status,
 	);
 
 	useEffect(() => {
@@ -57,12 +57,7 @@ export function ChatPanel() {
 		setOnboardingStatus("completed");
 	}, []);
 
-	const showDemo =
-		hydrated && messages.length === 0 && onboardingStatus === "pending";
-
-	const handleDemoFinished = useCallback(() => {
-		markOnboardingComplete("demo");
-	}, [markOnboardingComplete]);
+	const showDemo = hydrated && messages.length === 0 && onboardingStatus === "pending";
 
 	const handleSkipDemo = useCallback(() => {
 		markOnboardingComplete("skip");
@@ -163,11 +158,7 @@ export function ChatPanel() {
 					<div className="flex flex-col gap-2 px-4 py-3 font-mono text-sm">
 						{messages.length === 0 && showDemo ? (
 							<ClientOnly fallback={<DemoChatFallback />}>
-								<DemoChatClient
-									onSkip={handleSkipDemo}
-									onFinished={handleDemoFinished}
-									onActivity={scrollChatToBottom}
-								/>
+								<DemoChatClient onSkip={handleSkipDemo} onActivity={scrollChatToBottom} />
 							</ClientOnly>
 						) : messages.length === 0 ? (
 							<CompletedEmptyState onPick={(s) => setInput(s)} />

@@ -76,9 +76,7 @@ function DemoPartView({
 }) {
 	if (part.type === "text") {
 		if (part.encrypt === false) {
-			return (
-				<p className="font-mono leading-relaxed whitespace-pre-wrap">{part.content}</p>
-			);
+			return <p className="font-mono leading-relaxed whitespace-pre-wrap">{part.content}</p>;
 		}
 		return (
 			<p className="font-mono leading-relaxed whitespace-pre-wrap">
@@ -123,12 +121,20 @@ function DemoMessageRow({
 				</div>
 			) : null}
 			<div className="space-y-1.5">
-				{message.parts.map((part, i) => (
+				{message.parts.map((part) => (
 					<DemoPartView
-						key={`${message.id}-${i}`}
+						key={
+							part.type === "tool-call"
+								? `${message.id}-tool-${part.id}`
+								: `${message.id}-text-${part.content}`
+						}
 						part={part}
 						isLatestAssistant={isLatestAssistant}
-						textRevealKey={`${message.id}-${i}`}
+						textRevealKey={
+							part.type === "tool-call"
+								? `${message.id}-tool-${part.id}`
+								: `${message.id}-text-${part.content}`
+						}
 					/>
 				))}
 			</div>
