@@ -2,7 +2,7 @@ import { ArrowUp01Icon, Mic01Icon, StopCircleIcon } from "@hugeicons/core-free-i
 import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { ClientOnly, useRouter } from "@tanstack/react-router";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,13 +13,20 @@ import {
 	InputGroupButton,
 	InputGroupTextarea,
 } from "@wageslav3/ui/components/input-group";
-import { Item, ItemContent, ItemMedia, ItemTitle } from "@wageslav3/ui/components/item";
 import { ScrollArea } from "@wageslav3/ui/components/scroll-area";
 import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
 
+import { ToolCallItem } from "./chat-tool-call";
+import {
+	DemoChatClient,
+	DemoChatFallback,
+	completeChatOnboarding,
+	readChatOnboarding,
+} from "./demo";
 import { mutationToolNames } from "./tools/definitions";
 import { AiUsageMeter } from "./usage-meter";
 import { TranscribeLimitError, VoiceInputRow, transcribeAudio, useVoiceRecorder } from "./voice";
+import { useHydrated } from "~/hooks/use-hydrated";
 
 export function ChatPanel() {
 	const router = useRouter();
@@ -35,6 +42,31 @@ export function ChatPanel() {
 	});
 	const [input, setInput] = useState("");
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+	const hydrated = useHydrated();
+	const [onboardingStatus, setOnboardingStatus] = useState<"pending" | "completed">(() =>
+		readChatOnboarding().status,
+	);
+
+	useEffect(() => {
+		if (!hydrated) return;
+		setOnboardingStatus(readChatOnboarding().status);
+	}, [hydrated]);
+
+	const markOnboardingComplete = useCallback((reason: "sent" | "demo" | "skip") => {
+		completeChatOnboarding(reason);
+		setOnboardingStatus("completed");
+	}, []);
+
+	const showDemo =
+		hydrated && messages.length === 0 && onboardingStatus === "pending";
+
+	const handleDemoFinished = useCallback(() => {
+		markOnboardingComplete("demo");
+	}, [markOnboardingComplete]);
+
+	const handleSkipDemo = useCallback(() => {
+		markOnboardingComplete("skip");
+	}, [markOnboardingComplete]);
 
 	const handleTranscribed = useCallback((text: string) => {
 		const trimmed = text.trim();
@@ -102,17 +134,24 @@ export function ChatPanel() {
 		}
 	}, [mutationResultCount, router]);
 
-	useEffect(() => {
+	const scrollChatToBottom = useCallback(() => {
 		const viewport = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
 		if (viewport instanceof HTMLElement) {
 			viewport.scrollTo({ top: viewport.scrollHeight });
 		}
-	}, [messages]);
+	}, []);
+
+	useEffect(() => {
+		scrollChatToBottom();
+	}, [messages, scrollChatToBottom]);
 
 	const onSubmit = (e: FormEvent) => {
 		e.preventDefault();
 		const trimmed = input.trim();
 		if (!trimmed || isLoading) return;
+		if (onboardingStatus === "pending") {
+			markOnboardingComplete("sent");
+		}
 		setInput("");
 		void sendMessage(trimmed);
 	};
@@ -122,8 +161,16 @@ export function ChatPanel() {
 			<div ref={scrollAreaRef} className="min-h-0 flex-1">
 				<ScrollArea className="h-full">
 					<div className="flex flex-col gap-2 px-4 py-3 font-mono text-sm">
-						{messages.length === 0 ? (
-							<EmptyState onPick={(s) => setInput(s)} />
+						{messages.length === 0 && showDemo ? (
+							<ClientOnly fallback={<DemoChatFallback />}>
+								<DemoChatClient
+									onSkip={handleSkipDemo}
+									onFinished={handleDemoFinished}
+									onActivity={scrollChatToBottom}
+								/>
+							</ClientOnly>
+						) : messages.length === 0 ? (
+							<CompletedEmptyState onPick={(s) => setInput(s)} />
 						) : (
 							(() => {
 								let lastAssistantIdx = -1;
@@ -250,8 +297,7 @@ const EMPTY_PROMPTS = [
 	"how many hours until I can afford a new laptop?",
 ];
 
-function EmptyState({ onPick }: { onPick: (s: string) => void }) {
-	const [statusKey, setStatusKey] = useState(0);
+function CompletedEmptyState({ onPick }: { onPick: (s: string) => void }) {
 	const [promptIdx, setPromptIdx] = useState(() =>
 		Math.floor(Math.random() * EMPTY_PROMPTS.length),
 	);
@@ -266,53 +312,22 @@ function EmptyState({ onPick }: { onPick: (s: string) => void }) {
 		return () => clearInterval(id);
 	}, []);
 
-	useEffect(() => {
-		let timeoutId: ReturnType<typeof setTimeout>;
-		const scheduleNext = () => {
-			const delay = 7000 + Math.random() * 8000;
-			timeoutId = setTimeout(() => {
-				setStatusKey((k) => k + 1);
-				scheduleNext();
-			}, delay);
-		};
-		scheduleNext();
-		return () => clearTimeout(timeoutId);
-	}, []);
-
 	const prompt = EMPTY_PROMPTS[promptIdx]!;
 
 	return (
 		<div className="space-y-3 font-mono text-xs">
-			<div className="text-primary flex items-center gap-2 text-[10px] tracking-widest uppercase">
-				<span className="relative inline-flex size-1.5">
-					<span className="bg-primary/60 absolute inline-flex size-full animate-ping rounded-full" />
-					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
-				</span>
-				<EncryptedText
-					key={statusKey}
-					text="wageslav3 // online"
-					revealDelayMs={55}
-					flipDelayMs={50}
-				/>
-			</div>
+			<p className="text-muted-foreground leading-relaxed">
+				Ask me to log a shift, add a job, or check what you earned.
+			</p>
 			<button
 				type="button"
 				onClick={() => onPick(prompt)}
-				className="text-muted-foreground hover:text-foreground group flex min-h-[calc(2*1lh)] w-full items-start gap-2 text-left leading-relaxed transition-colors"
+				className="text-muted-foreground hover:text-foreground group flex w-full items-start gap-2 text-left leading-relaxed transition-colors"
 				aria-label={`Try: ${prompt}`}
 			>
-				<span className="text-primary/70 group-hover:text-primary animate-pulse">&gt;</span>
-				<EncryptedText
-					key={promptIdx}
-					text={prompt}
-					revealDelayMs={28}
-					flipDelayMs={32}
-					className="line-clamp-2 flex-1"
-				/>
+				<span className="text-primary/70 group-hover:text-primary">&gt;</span>
+				<span className="line-clamp-2 flex-1">{prompt}</span>
 			</button>
-			<p className="text-muted-foreground/60 pl-4 text-[10px] tracking-wide">
-				tap a suggestion, or type your own
-			</p>
 		</div>
 	);
 }
@@ -396,38 +411,6 @@ function MessageView({
 	);
 }
 
-const TOOL_LABELS: Record<string, { active: string; done: string; failed: string }> = {
-	list_jobs: { active: "Reading jobs", done: "Read jobs", failed: "Couldn't read jobs" },
-	create_job: { active: "Creating job", done: "Created job", failed: "Couldn't create job" },
-	update_job: { active: "Updating job", done: "Updated job", failed: "Couldn't update job" },
-	delete_job: { active: "Deleting job", done: "Deleted job", failed: "Couldn't delete job" },
-	set_active_job: {
-		active: "Switching active job",
-		done: "Switched active job",
-		failed: "Couldn't switch active job",
-	},
-	list_sessions: {
-		active: "Reading sessions",
-		done: "Read sessions",
-		failed: "Couldn't read sessions",
-	},
-	create_session: {
-		active: "Logging session",
-		done: "Logged session",
-		failed: "Couldn't log session",
-	},
-	update_session: {
-		active: "Editing session",
-		done: "Edited session",
-		failed: "Couldn't edit session",
-	},
-	delete_session: {
-		active: "Deleting session",
-		done: "Deleted session",
-		failed: "Couldn't delete session",
-	},
-};
-
 function isErrorResult(part: { content?: string; error?: string }): boolean {
 	if (part.error) return true;
 	if (typeof part.content !== "string") return false;
@@ -468,63 +451,6 @@ function Dots() {
 		<span aria-hidden className="inline-block w-[3ch] text-left tabular-nums">
 			{".".repeat(i)}
 		</span>
-	);
-}
-
-function ToolCallItem({
-	name,
-	done,
-	failed,
-	inFlight,
-}: {
-	name: string;
-	done: boolean;
-	failed: boolean;
-	inFlight: boolean;
-}) {
-	const label = TOOL_LABELS[name] ?? { active: name, done: name, failed: name };
-	// Tool-results can be lost (e.g. an approved tool whose result arrives in a continuation
-	// stream — @tanstack/ai-client clears its toolCallId→messageId map on resetStreamState,
-	// so handleToolCallResultEvent silently drops the result). Don't keep spinning forever:
-	// once the run is no longer live, render an orphaned tool-call statically.
-	const isActive = !done && !failed && inFlight;
-	const containerClass = failed
-		? "border-destructive/30 bg-destructive/[0.06] text-destructive/90"
-		: done
-			? "border-primary/15 bg-primary/[0.04] text-primary/60"
-			: isActive
-				? "border-primary/15 bg-primary/[0.04] text-primary/80"
-				: "border-primary/15 bg-primary/[0.04] text-primary/50";
-	return (
-		<Item size="xs" className={`${containerClass} rounded-md border py-1 font-mono`}>
-			<ItemMedia variant="icon" className={failed ? "text-destructive/80" : "text-primary/70"}>
-				{failed ? (
-					<span className="inline-block w-[1ch] text-center text-[11px]">✕</span>
-				) : done ? (
-					<span className="inline-block w-[1ch] text-center text-[11px]">✓</span>
-				) : isActive ? (
-					<Spinner />
-				) : (
-					<span className="inline-block w-[1ch] text-center text-[11px]">·</span>
-				)}
-			</ItemMedia>
-			<ItemContent>
-				<ItemTitle className="text-[11px] font-normal tracking-tight">
-					{failed ? (
-						label.failed
-					) : done ? (
-						label.done
-					) : isActive ? (
-						<>
-							{label.active}
-							<Dots />
-						</>
-					) : (
-						label.active
-					)}
-				</ItemTitle>
-			</ItemContent>
-		</Item>
 	);
 }
 

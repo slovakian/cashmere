@@ -1,5 +1,4 @@
 "use client";
-import { motion, useInView } from "motion/react";
 import React, { useEffect, useRef, useState } from "react";
 
 import { cn } from "@wageslav3/ui/lib/utils";
@@ -52,9 +51,6 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
 	encryptedClassName,
 	revealedClassName,
 }) => {
-	const ref = useRef<HTMLSpanElement>(null);
-	const isInView = useInView(ref, { once: true });
-
 	const [revealCount, setRevealCount] = useState<number>(0);
 	const animationFrameRef = useRef<number | null>(null);
 	const startTimeRef = useRef<number>(0);
@@ -64,9 +60,6 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
 	);
 
 	useEffect(() => {
-		if (!isInView) return;
-
-		// Reset state for a fresh animation whenever dependencies change
 		const initial = text ? generateGibberishPreservingSpaces(text, charset) : "";
 		scrambleCharsRef.current = initial.split("");
 		startTimeRef.current = performance.now();
@@ -91,7 +84,6 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
 				return;
 			}
 
-			// Re-randomize unrevealed scramble characters on an interval
 			const timeSinceLastFlip = now - lastFlipTimeRef.current;
 			if (timeSinceLastFlip >= Math.max(0, flipDelayMs)) {
 				for (let index = 0; index < totalLength; index += 1) {
@@ -117,12 +109,12 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
 				cancelAnimationFrame(animationFrameRef.current);
 			}
 		};
-	}, [isInView, text, revealDelayMs, charset, flipDelayMs]);
+	}, [text, revealDelayMs, charset, flipDelayMs]);
 
 	if (!text) return null;
 
 	return (
-		<motion.span ref={ref} className={cn(className)} aria-label={text} role="text">
+		<span className={cn(className)} aria-label={text} role="text">
 			{text.split("").map((char, index) => {
 				const isRevealed = index < revealCount;
 				const displayChar = isRevealed
@@ -137,6 +129,6 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
 					</span>
 				);
 			})}
-		</motion.span>
+		</span>
 	);
 };
