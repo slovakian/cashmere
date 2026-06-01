@@ -1,5 +1,7 @@
 import { createStore } from "zustand/vanilla";
 
+import { resolveSelectedJobId } from "~/data/timer/derive-timer-snapshot-ui";
+
 import { createBreaksSlice } from "./slices/breaks-slice";
 import { createClockSlice } from "./slices/clock-slice";
 import { createJobSlice } from "./slices/job-slice";
@@ -26,8 +28,8 @@ export function createTimerStore({ initialState, persistence }: CreateTimerStore
 	// Seed from the route loader (signed-in users). Identical on server and
 	// client, so SSR hydration stays deterministic.
 	if (initialState) {
-		const { jobs, activeJob, liveSession } = initialState;
-		const selectedJobId = liveSession?.jobId ?? activeJob?.id ?? null;
+		const { jobs, liveSession } = initialState;
+		const selectedJobId = resolveSelectedJobId(initialState);
 		store.setState({
 			jobs,
 			selectedJobId,

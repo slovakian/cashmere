@@ -10,23 +10,28 @@ import {
 	DropdownMenuTrigger,
 } from "@wageslav3/ui/components/dropdown-menu";
 import { setActiveJob } from "~/data/job/set-active-job";
+import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { notifyExtension } from "~/features/extension-bridge/notify";
-import { useTimerField, useSelectedJob } from "~/features/timer";
+import { useTimerField } from "~/features/timer";
+import { findSelectedJob } from "~/features/timer/store/slices/job-slice";
 import { formatJobWage } from "~/lib/format-job-wage";
 
 const NONE_VALUE = "__none__";
 
-export function JobSelector() {
-	const jobs = useTimerField.jobs();
-	const selectedJobId = useTimerField.selectedJobId();
+export type JobSelectorProps = {
+	jobs: TimerSnapshotJob[];
+	selectedJobId: string | null;
+};
+
+export function JobSelector({ jobs, selectedJobId }: JobSelectorProps) {
 	const setSelectedJobId = useTimerField.setSelectedJobId();
-	const selectedJob = useSelectedJob();
+	const selectedJob = findSelectedJob(jobs, selectedJobId);
 
 	if (jobs.length === 0) {
 		return (
 			<Link
 				to="/jobs"
-				className="text-muted-foreground hover:text-foreground focus-visible:text-foreground font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
+				className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-[0.2em] uppercase transition-colors"
 			>
 				Add a job
 			</Link>
@@ -57,16 +62,11 @@ export function JobSelector() {
 				}
 			>
 				<span>Job</span>
-				<span className="text-primary max-w-32 truncate">{displayLabel}</span>
-				<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
+				<span className="text-primary max-w-40 truncate">{displayLabel}</span>
+				<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="bg-card w-72">
-				<DropdownMenuItem
-					onClick={() => {
-						void handleSelect(NONE_VALUE);
-					}}
-					className="font-mono text-xs"
-				>
+				<DropdownMenuItem onClick={() => handleSelect(NONE_VALUE)} className="font-mono text-xs">
 					<span className="flex-1">None — manual wage</span>
 					{selectedJobId === null ? (
 						<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
@@ -78,23 +78,28 @@ export function JobSelector() {
 					return (
 						<DropdownMenuItem
 							key={job.id}
-							onClick={() => {
-								void handleSelect(job.id);
-							}}
+							onClick={() => handleSelect(job.id)}
 							className="font-mono text-xs"
 						>
-							<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-								<span className="truncate">{job.name}</span>
-								<span className="text-muted-foreground truncate">{formatJobWage(job)}</span>
-							</div>
+							<span className="flex-1 truncate">
+								{job.name}
+								<span className="text-muted-foreground ml-2">{formatJobWage(job)}</span>
+							</span>
 							{isSelected ? (
-								<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 shrink-0" />
+								<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
 							) : null}
 						</DropdownMenuItem>
 					);
 				})}
 				<DropdownMenuSeparator />
-				<DropdownMenuItem render={<Link to="/jobs" />} className="font-mono text-xs">
+				<DropdownMenuItem
+					render={
+						<Link
+							to="/jobs"
+							className="text-muted-foreground font-mono text-xs tracking-[0.2em] uppercase"
+						/>
+					}
+				>
 					Manage jobs
 				</DropdownMenuItem>
 			</DropdownMenuContent>

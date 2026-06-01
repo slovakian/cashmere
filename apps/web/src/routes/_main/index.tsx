@@ -9,7 +9,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
-import { COUNTRIES, countryForCurrency, SUPPORTED_COUNTRY_CODES } from "@wageslav3/ppp";
+import { COUNTRIES, SUPPORTED_COUNTRY_CODES } from "@wageslav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -19,21 +19,17 @@ import {
 import { Separator } from "@wageslav3/ui/components/separator";
 import { Page } from "~/components/page";
 import { TimerButton } from "~/components/timer-button";
-import { useAuth } from "~/features/auth/query";
 import {
 	useBillableMs,
-	useCountryPickerLocked,
 	useEarnings,
-	useEarningsCurrency,
 	useHasSession,
-	useHomeCountry,
 	useIsOnBreak,
 	useIsRunning,
 	useMoneyFormatter,
 	useTimerClock,
 	useTimerField,
+	useTimerHeaderUi,
 } from "~/features/timer";
-import { DEFAULT_HOME_COUNTRY } from "~/features/timer/store/slices/preferences-slice";
 
 import { JobSelector } from "./-components/job-selector";
 import { TimerComparison } from "./-components/timer-comparison";
@@ -48,16 +44,10 @@ export const Route = createFileRoute("/_main/")({
 
 function HomeComponent() {
 	useTimerClock();
-	const { data: session } = useAuth();
 	const timerSnapshot = mainRouteApi.useLoaderData();
+	const header = useTimerHeaderUi(timerSnapshot);
 
-	const homeCountry = useHomeCountry();
-	const homeCountryCode = useTimerField.homeCountryCode();
 	const setHomeCountryCode = useTimerField.setHomeCountryCode();
-	const countryPickerLocked = useCountryPickerLocked();
-	const earningsCurrency = useEarningsCurrency();
-	const lockedCurrencyCountry =
-		countryForCurrency(earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
 
 	const isRunning = useIsRunning();
 	const isOnBreak = useIsOnBreak();
@@ -75,27 +65,32 @@ function HomeComponent() {
 	return (
 		<Page>
 			<Page.Header>
-				{session ? (
+				{timerSnapshot.signedIn ? (
 					<>
 						<Page.HeaderItem>
-							<JobSelector />
+							<JobSelector jobs={header.jobs} selectedJobId={header.selectedJobId} />
 						</Page.HeaderItem>
 						<Separator orientation="vertical" />
 					</>
 				) : null}
 
 				<Page.HeaderItem>
-					<WageEditor />
+					<WageEditor
+						usesManualWage={header.usesManualWage}
+						selectedJob={header.selectedJob}
+						hourlyWage={header.hourlyWage}
+						homeCountry={header.homeCountry}
+					/>
 				</Page.HeaderItem>
 
 				<Separator orientation="vertical" />
 
 				<Page.HeaderItem>
-					{countryPickerLocked ? (
+					{header.countryPickerLocked ? (
 						<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
 							<span>Currency</span>
 							<span className="text-primary">
-								{lockedCurrencyCountry.name} ({lockedCurrencyCountry.currency})
+								{header.lockedCurrencyCountry.name} ({header.lockedCurrencyCountry.currency})
 							</span>
 						</span>
 					) : (
@@ -110,14 +105,14 @@ function HomeComponent() {
 							>
 								<span>Country</span>
 								<span className="text-primary">
-									{homeCountry.name} ({homeCountry.currency})
+									{header.homeCountry.name} ({header.homeCountry.currency})
 								</span>
 								<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
 								{SUPPORTED_COUNTRY_CODES.map((code) => {
 									const country = COUNTRIES[code]!;
-									const isSelected = code === homeCountryCode;
+									const isSelected = code === header.homeCountryCode;
 									return (
 										<DropdownMenuItem
 											key={code}

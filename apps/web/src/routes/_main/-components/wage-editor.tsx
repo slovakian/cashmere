@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { Country } from "@wageslav3/ppp";
 import {
 	Drawer,
 	DrawerContent,
@@ -11,17 +12,26 @@ import {
 import { Input } from "@wageslav3/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
 import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
-import { useHomeCountry, useSelectedJob, useTimerField, useUsesManualWage } from "~/features/timer";
+import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+import { useTimerField } from "~/features/timer";
 import { formatJobWage } from "~/lib/format-job-wage";
 
-export function WageEditor() {
+export type WageEditorProps = {
+	usesManualWage: boolean;
+	selectedJob: TimerSnapshotJob | null;
+	hourlyWage: string;
+	homeCountry: Country;
+};
+
+export function WageEditor({
+	usesManualWage,
+	selectedJob,
+	hourlyWage,
+	homeCountry,
+}: WageEditorProps) {
 	const isMobile = useIsMobile();
 	const [open, setOpen] = useState(false);
-	const hourlyWage = useTimerField.hourlyWage();
 	const setHourlyWage = useTimerField.setHourlyWage();
-	const homeCountry = useHomeCountry();
-	const usesManualWage = useUsesManualWage();
-	const selectedJob = useSelectedJob();
 
 	if (!usesManualWage && selectedJob) {
 		return (
