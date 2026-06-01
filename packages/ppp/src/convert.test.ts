@@ -38,15 +38,15 @@ describe("convertFeelsLike", () => {
 	it("gives a multiplier > 1 for a cheaper target (US → Thailand)", () => {
 		const result = convertFeelsLike(40, US, TH);
 		expect(result.multiplier).toBeGreaterThan(1);
-		// US priceLevel 1.0, TH priceLevel 13.5/36 ≈ 0.375 → ≈ 2.67×
-		expect(result.multiplier).toBeCloseTo(2.67, 1);
+		// US priceLevel 1.0, TH priceLevel 11.5/34.8 ≈ 0.330 → ≈ 3.03×
+		expect(result.multiplier).toBeCloseTo(3.03, 1);
 		expect(result.equivalentInHomeCurrency).toBeCloseTo(40 * result.multiplier, 5);
 	});
 
 	it("gives a multiplier < 1 for a pricier target (Thailand → US)", () => {
 		const result = convertFeelsLike(40, TH, US);
 		expect(result.multiplier).toBeLessThan(1);
-		expect(result.multiplier).toBeCloseTo(0.375, 2);
+		expect(result.multiplier).toBeCloseTo(0.330, 2);
 	});
 
 	it("is multiplier 1 when home and target are the same country", () => {
