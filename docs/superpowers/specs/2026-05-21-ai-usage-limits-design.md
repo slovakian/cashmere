@@ -6,7 +6,7 @@
 
 ## Problem
 
-Signed-in users can chat with the WageSlav3 assistant via OpenRouter. There is no tracking of token consumption and no enforcement of usage caps, which creates unbounded API cost risk.
+Signed-in users can chat with the WageSav3 assistant via OpenRouter. There is no tracking of token consumption and no enforcement of usage caps, which creates unbounded API cost risk.
 
 ## Goals
 

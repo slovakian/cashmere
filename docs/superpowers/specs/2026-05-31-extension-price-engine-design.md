@@ -1,4 +1,4 @@
-# WageSlav3 Extension — Price Detection Engine (v1 technical spec)
+# WageSav3 Extension — Price Detection Engine (v1 technical spec)
 
 **Status:** Draft for review · **Date:** 2026-05-31 · **Scope owner:** extension
 
@@ -405,7 +405,7 @@ documented as a possible later refinement.
 
 ### 6.14 Main-site exclusion
 
-**Problem.** Running the engine on the WageSlav3 app itself is pointless and risks
+**Problem.** Running the engine on the WageSav3 app itself is pointless and risks
 fighting our own React timer. URL matching is brittle across preview/staging
 domains.
 

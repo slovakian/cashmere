@@ -1,8 +1,8 @@
-# Handoff Prompt: Determine PPP Factors for WageSlav3
+# Handoff Prompt: Determine PPP Factors for WageSav3
 
 ## Context
 
-WageSlav3 is a web application that helps users contextualize their earnings across different countries using Purchasing Power Parity (PPP) conversions. We need to populate (or refresh) two numeric values per country: a **PPP factor** and a **market foreign-exchange rate**.
+WageSav3 is a web application that helps users contextualize their earnings across different countries using Purchasing Power Parity (PPP) conversions. We need to populate (or refresh) two numeric values per country: a **PPP factor** and a **market foreign-exchange rate**.
 
 Your task is to determine plausible, approximate values for **both numbers for every country in the supported list below**. Do not look at or use any existing values in the codebase — derive these independently.
 

@@ -166,7 +166,7 @@ export default Alchemy.Stack(
 		if (process.env.PULL_REQUEST) {
 			yield* GitHub.Comment("preview-comment", {
 				owner: "slovakian",
-				repository: "WageSlav3",
+				repository: "wagesav3",
 				issueNumber: Number(process.env.PULL_REQUEST),
 				body: Output.interpolate`## Preview deployed
 

@@ -6,10 +6,10 @@ The in-app AI chat is failing to grill users before creating a job. Observed
 transcript:
 
 > **user:** hey i work at google
-> **wageslav3:** ✓ Read jobs — Hi Jason, it looks like you don't have any jobs
+> **wagesav3:** ✓ Read jobs — Hi Jason, it looks like you don't have any jobs
 > listed yet. Would you like to add your job at Google?
 > **user:** yes!
-> **wageslav3:** ✓ Created job — Great! I've added your job at Google.
+> **wagesav3:** ✓ Created job — Great! I've added your job at Google.
 
 The job was silently created as `HOURLY` at `$50/hr`. The user never stated a
 wage type, a rate, or a salary. Every numeric and categorical field on the
