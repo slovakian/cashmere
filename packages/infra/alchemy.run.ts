@@ -3,9 +3,11 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as GitHub from "alchemy/GitHub";
 import * as Output from "alchemy/Output";
 import { Stack } from "alchemy/Stack";
+import { localState, makeHttpStateStore, State } from "alchemy/State";
 import { config } from "dotenv";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 
 config({ path: "./.env" });
@@ -33,6 +35,61 @@ function v1PhysicalName(id: string, stage: string) {
 	return `wageslav3-${id}-${stage}`;
 }
 
+/** Zone that already hosts wageslav3.procka.org. Both product hosts live here. */
+const ZONE_NAME = "procka.org";
+
+const STATE_STORE_URL =
+	process.env.ALCHEMY_STATE_STORE_URL ?? "https://alchemy-state-store.slovakia.workers.dev";
+
+/**
+ * Remote HTTP state when a bearer token is provided (skips Secrets Store
+ * bootstrap). GitHub Actions otherwise uses local+adopt: the v1 CI token
+ * cannot plan the v2 CloudflareStateStore stack (Unauthorized). Laptops
+ * keep Cloudflare.state().
+ */
+function stackState() {
+	const authToken =
+		process.env.ALCHEMY_STATE_STORE_TOKEN || process.env.ALCHEMY_STATE_TOKEN || undefined;
+	if (authToken) {
+		return Layer.effect(
+			State,
+			Effect.gen(function* () {
+				const http = yield* HttpClient.HttpClient;
+				return yield* Effect.cached(
+					makeHttpStateStore({
+						url: STATE_STORE_URL,
+						authToken,
+						id: "cloudflare-http",
+					}).pipe(Effect.provideService(HttpClient.HttpClient, http)),
+				);
+			}),
+		);
+	}
+	if (process.env.GITHUB_ACTIONS === "true") {
+		return localState();
+	}
+	return Cloudflare.state();
+}
+
+function workerDomain(stage: string) {
+	if (stage === "prod") {
+		return {
+			name: CANONICAL_DOMAIN,
+			aliases: [LEGACY_DOMAIN],
+			zoneName: ZONE_NAME,
+		};
+	}
+	if (stage.startsWith("pr-")) {
+		const prNumber = stage.slice("pr-".length);
+		return {
+			name: `pr-${prNumber}.${CANONICAL_DOMAIN}`,
+			aliases: [`pr-${prNumber}.${LEGACY_DOMAIN}`],
+			zoneName: ZONE_NAME,
+		};
+	}
+	return undefined;
+}
+
 export const Database = Cloudflare.D1.Database(
 	"database",
 	Effect.gen(function* () {
@@ -52,14 +109,7 @@ export const web = Cloudflare.Website.Vite(
 		const isPr = stack.stage.startsWith("pr-");
 		const prNumber = isPr ? stack.stage.slice("pr-".length) : undefined;
 
-		const domain = isProd
-			? { name: CANONICAL_DOMAIN, aliases: [LEGACY_DOMAIN] }
-			: isPr && prNumber
-				? {
-						name: `pr-${prNumber}.${CANONICAL_DOMAIN}`,
-						aliases: [`pr-${prNumber}.${LEGACY_DOMAIN}`],
-					}
-				: undefined;
+		const domain = workerDomain(stack.stage);
 
 		const appUrl = isProd
 			? CANONICAL_URL
@@ -107,7 +157,7 @@ export default Alchemy.Stack(
 	"wagesav3",
 	{
 		providers: Layer.mergeAll(Cloudflare.providers(), GitHub.providers()),
-		state: Cloudflare.state(),
+		state: stackState(),
 	},
 	Effect.gen(function* () {
 		yield* Database;

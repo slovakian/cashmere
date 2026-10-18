@@ -55,6 +55,10 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Optional v2 HTTP state-store bearer. Do not pass the Alchemy v1
+          # ALCHEMY_STATE_TOKEN — it authenticates a different worker.
+          ALCHEMY_STATE_STORE_TOKEN: ${{ secrets.ALCHEMY_STATE_STORE_TOKEN }}
+          ALCHEMY_STATE_STORE_URL: https://alchemy-state-store.slovakia.workers.dev
 
   cleanup:
     if: "${{ github.event_name == 'pull_request' && github.event.action == 'closed' }}"
@@ -87,3 +91,24 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PULL_REQUEST: ${{ github.event.number }}
+          ALCHEMY_STATE_STORE_TOKEN: ${{ secrets.ALCHEMY_STATE_STORE_TOKEN }}
+          ALCHEMY_STATE_STORE_URL: https://alchemy-state-store.slovakia.workers.dev
+
+      - name: Delete preview worker by v1 physical name
+        if: ${{ env.STAGE != 'prod' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          name="wageslav3-web-${STAGE}"
+          echo "Deleting Worker ${name} if it exists"
+          code=$(curl -sS -o /tmp/cf-del.json -w "%{http_code}" -X DELETE \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${name}" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+          cat /tmp/cf-del.json
+          echo
+          case "$code" in
+            200|404) exit 0 ;;
+            *) echo "Cloudflare delete Worker returned HTTP ${code}"; exit 1 ;;
+          esac
