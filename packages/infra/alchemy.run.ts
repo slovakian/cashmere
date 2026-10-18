@@ -10,6 +10,11 @@ import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 
+import {
+	alignLegacyInitMigrationName,
+	materializeAlchemyMigrationsDir,
+} from "./alchemy-migrations";
+
 config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
@@ -90,13 +95,17 @@ function workerDomain(stage: string) {
 	return undefined;
 }
 
+const ALCHEMY_MIGRATIONS_DIR = materializeAlchemyMigrationsDir();
+
 export const Database = Cloudflare.D1.Database(
 	"database",
 	Effect.gen(function* () {
 		const stack = yield* Stack;
+		const name = v1PhysicalName("database", stack.stage);
+		yield* Effect.promise(() => alignLegacyInitMigrationName(name));
 		return {
-			name: v1PhysicalName("database", stack.stage),
-			migrations: "../../packages/db/prisma/migrations",
+			name,
+			migrations: ALCHEMY_MIGRATIONS_DIR,
 		};
 	}),
 );

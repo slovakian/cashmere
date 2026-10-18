@@ -1,4 +1,4 @@
 {
 	"extends": "@wagesav3/config/tsconfig.base.json",
-	"include": ["alchemy.run.ts"]
+	"include": ["alchemy.run.ts", "alchemy-migrations.ts"]
 }
