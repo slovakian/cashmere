@@ -3,7 +3,7 @@ import viteReact from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineProject } from "vite-plus/test/config";
 
-import { sharedTest } from "@wageslav3/config/vitest.shared";
+import { sharedTest } from "@wagesav3/config/vitest.shared";
 
 /**
  * Separate vitest config for opt-in real-LLM evals.

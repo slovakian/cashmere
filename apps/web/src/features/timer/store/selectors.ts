@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wagesav3/ppp";
 
 import { computeComparisons, type Comparison } from "../lib/compute-comparisons";
 export type { Comparison } from "../lib/compute-comparisons";

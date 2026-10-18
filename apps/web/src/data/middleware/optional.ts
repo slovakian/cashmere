@@ -1,6 +1,6 @@
 import { createMiddleware } from "@tanstack/react-start";
 
-import { createAuth } from "@wageslav3/auth";
+import { createAuth } from "@wagesav3/auth";
 
 /**
  * Resolves the Better Auth session but does NOT throw when it is absent.

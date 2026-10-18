@@ -26,7 +26,7 @@ export function DemoChatFallback() {
 				<span className="relative inline-flex size-1.5">
 					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
 				</span>
-				<span className="text-muted-foreground font-mono">wageslav3 // online</span>
+				<span className="text-muted-foreground font-mono">wagesav3 // online</span>
 			</div>
 		</div>
 	);

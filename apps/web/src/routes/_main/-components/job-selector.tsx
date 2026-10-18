@@ -8,7 +8,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@wageslav3/ui/components/dropdown-menu";
+} from "@wagesav3/ui/components/dropdown-menu";
 import { setActiveJob } from "~/data/job/set-active-job";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { notifyExtension } from "~/features/extension-bridge/notify";

@@ -9,9 +9,9 @@ import {
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-} from "@wageslav3/ui/components/item";
-import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
-import { cn } from "@wageslav3/ui/lib/utils";
+} from "@wagesav3/ui/components/item";
+import { EncryptedText } from "@wagesav3/ui/components/ui/encrypted-text";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 const TERMINAL_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_#@$%&*";
 const EXTENSION_LABEL = "EXTENSION";

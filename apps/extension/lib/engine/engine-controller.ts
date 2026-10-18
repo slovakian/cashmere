@@ -4,7 +4,7 @@ import { type PriceMatch } from "./price-detector";
 import { type BadgeContent, createRenderer, type Renderer } from "./renderer";
 import { createScheduler, type Scheduler } from "./scheduler";
 
-/** Page opt-out: the WageSlav3 app carries this meta tag so the engine leaves it alone (§6.14). */
+/** Page opt-out: the WageSav3 app carries this meta tag so the engine leaves it alone (§6.14). */
 export const DISABLE_META_SELECTOR = 'meta[name="wageslav3-extension"][content="disabled"]';
 
 export interface EngineControllerDeps {

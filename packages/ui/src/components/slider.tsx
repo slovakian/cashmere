@@ -1,6 +1,6 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 
-import { cn } from "@wageslav3/ui/lib/utils";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 function Slider({
 	className,

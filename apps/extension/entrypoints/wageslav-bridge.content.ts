@@ -5,7 +5,12 @@ import { defineContentScript } from "wxt/utils/define-content-script";
 const EVENT_NAME = "wageslav3:auth-changed";
 
 export default defineContentScript({
-	matches: ["https://wageslav3.procka.org/*", "http://localhost:3000/*", "http://127.0.0.1:3000/*"],
+	matches: [
+		"https://wageslav3.procka.org/*",
+		"https://wagesav3.procka.org/*",
+		"http://localhost:3000/*",
+		"http://127.0.0.1:3000/*",
+	],
 	runAt: "document_start",
 	world: "ISOLATED",
 	main(ctx) {

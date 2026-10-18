@@ -1,5 +1,5 @@
 {
-	"name": "@wageslav3/env",
+	"name": "@wagesav3/env",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,7 +8,7 @@
 		"./web": "./src/web.ts"
 	},
 	"scripts": {
-		"test": "vp test run --root ../.. --project @wageslav3/env --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wagesav3/env --passWithNoTests"
 	},
 	"dependencies": {
 		"@t3-oss/env-core": "^0.13.1",
@@ -17,8 +17,8 @@
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
-		"@wageslav3/config": "workspace:*",
-		"@wageslav3/infra": "workspace:*",
+		"@wagesav3/config": "workspace:*",
+		"@wagesav3/infra": "workspace:*",
 		"typescript": "catalog:"
 	}
 }

@@ -21,8 +21,8 @@
 	},
 	"dependencies": {
 		"@tailwindcss/vite": "^4.2.2",
-		"@wageslav3/schemas": "workspace:*",
-		"@wageslav3/ui": "workspace:*",
+		"@wagesav3/schemas": "workspace:*",
+		"@wagesav3/ui": "workspace:*",
 		"react": "^19.2.4",
 		"react-dom": "^19.2.4",
 		"tailwindcss": "^4.2.2"
@@ -30,7 +30,7 @@
 	"devDependencies": {
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
-		"@wageslav3/config": "workspace:*",
+		"@wagesav3/config": "workspace:*",
 		"@wxt-dev/module-react": "^1.1.5",
 		"jsdom": "^29.0.2",
 		"typescript": "^5.9.3",

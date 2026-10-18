@@ -1,4 +1,4 @@
-import { createPrismaClient } from "@wageslav3/db";
+import { createPrismaClient } from "@wagesav3/db";
 
 import { weightFor } from "./model-pricing";
 import { getUtcPeriodDate } from "./period";

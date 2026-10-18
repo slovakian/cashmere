@@ -12,11 +12,11 @@
 	},
 	"iconLibrary": "hugeicons",
 	"aliases": {
-		"components": "@wageslav3/ui/components",
-		"utils": "@wageslav3/ui/lib/utils",
-		"hooks": "@wageslav3/ui/hooks",
-		"lib": "@wageslav3/ui/lib",
-		"ui": "@wageslav3/ui/components"
+		"components": "@wagesav3/ui/components",
+		"utils": "@wagesav3/ui/lib/utils",
+		"hooks": "@wagesav3/ui/hooks",
+		"lib": "@wagesav3/ui/lib",
+		"ui": "@wagesav3/ui/components"
 	},
 	"menuColor": "inverted",
 	"menuAccent": "subtle",

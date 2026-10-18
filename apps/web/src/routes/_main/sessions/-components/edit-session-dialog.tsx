@@ -8,7 +8,7 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@wageslav3/ui/components/dialog";
+} from "@wagesav3/ui/components/dialog";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { createWorkSessionBreak } from "~/data/work-session-break/create-work-session-break";
 import { deleteWorkSessionBreak } from "~/data/work-session-break/delete-work-session-break";

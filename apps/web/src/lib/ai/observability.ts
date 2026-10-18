@@ -133,7 +133,7 @@ let sinkAttached = false;
  */
 export function attachAiDebugSink(): () => void {
 	// Read directly from process.env — the Cloudflare Workers env object at
-	// `@wageslav3/env/server` is typed to the alchemy schema and does NOT expose
+	// `@wagesav3/env/server` is typed to the alchemy schema and does NOT expose
 	// arbitrary keys like AI_DEBUG, so going through it would always yield
 	// undefined.  `process.env` is available in both Node and the Workers
 	// runtime (via the Node.js compat layer), and is what the bun/node CLIs set.

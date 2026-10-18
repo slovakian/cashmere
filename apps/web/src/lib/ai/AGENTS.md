@@ -13,7 +13,7 @@ Server-side OpenRouter integration for the web app. Uses TanStack AI (`chat()`, 
 
 ## System prompt
 
-Assistant identity and product context live in [`system-prompt.ts`](./system-prompt.ts) (`buildChatSystemPrompt`). The chat route passes this via `systemPrompts` so every model gets the same WageSlav3 grounding (name, developer, product loop) regardless of underlying model personality.
+Assistant identity and product context live in [`system-prompt.ts`](./system-prompt.ts) (`buildChatSystemPrompt`). The chat route passes this via `systemPrompts` so every model gets the same WageSav3 grounding (name, developer, product loop) regardless of underlying model personality.
 
 ## Chat usage
 

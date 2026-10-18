@@ -1,4 +1,4 @@
-# WageSlav3 browser extension
+# WageSav3 browser extension
 
 The extension converts every price you see on the web into **life-time cost** — how
 much of your working life a purchase costs at your wage. A `$60` game gets a small
@@ -45,8 +45,8 @@ the popup, never in the page.
 - The **account bridge**: `wageslav-bridge.content.ts` listens for
   `wageslav3:auth-changed` on the app origin; the background fetches
   `/api/extension/snapshot` and caches it in `storage.local`.
-- Shared packages `@wageslav3/schemas` (snapshot schema), `@wageslav3/config`,
-  `@wageslav3/ui` (popup only).
+- Shared packages `@wagesav3/schemas` (snapshot schema), `@wagesav3/config`,
+  `@wagesav3/ui` (popup only).
 
 See [`apps/extension/README.md`](../../apps/extension/README.md) for dev/build/release
 commands.

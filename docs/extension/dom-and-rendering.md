@@ -74,7 +74,7 @@ layers:
 
 - **Self-exclusion (§6.14).** On `start()`, if the page carries
   `<meta name="wageslav3-extension" content="disabled">`, the controller returns
-  immediately. The WageSlav3 app sets this tag (see
+  immediately. The WageSav3 app sets this tag (see
   [`apps/web/src/routes/__root.tsx`](../../apps/web/src/routes/__root.tsx)), so the
   engine never fights our own React timer — and it's domain-independent, surviving
   preview/staging branches.

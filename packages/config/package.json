@@ -1,5 +1,5 @@
 {
-	"name": "@wageslav3/config",
+	"name": "@wagesav3/config",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,6 +8,6 @@
 		"./vitest.shared": "./vitest.shared.ts"
 	},
 	"scripts": {
-		"test": "vp test run --root ../.. --project @wageslav3/config --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wagesav3/config --passWithNoTests"
 	}
 }

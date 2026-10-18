@@ -1,6 +1,6 @@
-# WageSlav3
+# WageSav3
 
-Monorepo for the WageSlav3 product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
+Monorepo for the WageSav3 product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
 
 ## Stack (high level)
 
@@ -22,7 +22,7 @@ Monorepo for the WageSlav3 product: shift earnings in the web app, a browser ext
   Newer stable Bun (1.3.14+) currently segfaults when running local Alchemy (`bun run dev`) on macOS; retry only after verifying `packages/infra` + `alchemy dev` on your machine.
 
 - **`apps/web` env**: Copy `apps/web/.env.example` → `apps/web/.env` and fill in values for local OAuth, auth secret, DB URL as needed for your setup.
-- **Deploy / preview (optional)**: For `bun run deploy` / `bun run destroy` from your machine you also need `packages/infra/.env` (see `packages/infra/.env.example`). CI uses repository secrets instead.
+- **Deploy / preview (optional)**: Cloudflare auth is `alchemy profile edit --add Cloudflare` on a laptop. CI uses `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (see `packages/infra/.env.example`). App secrets (`BETTER_AUTH_SECRET`, Google OAuth, `OPENROUTER_API_KEY`) still come from GitHub Actions secrets / `apps/web/.env`.
 
 ## Getting started
 
@@ -51,7 +51,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
 | **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`).      |
 | **PR closed**           | Destroy that preview (`cleanup` job; never targets prod). |
 
-The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare, Alchemy state, auth/OAuth/API keys used at build/deploy time) must be configured on the repo; forks and outside contributors typically **won’t** have access to those—local development and MR review still work without them.
+The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare token/account, auth/OAuth/API keys) must be configured on the repo; forks typically **won’t** have access—local development still works without them. Alchemy v2 no longer needs `ALCHEMY_PASSWORD` or `CLOUDFLARE_EMAIL`. Optional `ALCHEMY_STATE_STORE_TOKEN` (v2 HTTP state-store bearer) keeps preview destroy/state shared; without it, GitHub Actions deploys with local state plus `--adopt` so the v1 Cloudflare token is not asked to bootstrap Secrets Store. To use `Cloudflare.state()` in CI, grant the token **Account Secrets Store Write**.
 
 Maintainers run the same deploy/destroy scripts locally when needed (`bun run deploy`, `bun run destroy` from the repo root).
 
@@ -65,7 +65,7 @@ Maintainers run the same deploy/destroy scripts locally when needed (`bun run de
 ## Project layout
 
 ```
-wageslav3/
+wagesav3/
 ├── apps/
 │   ├── web/          # TanStack Start site
 │   └── extension/    # WXT extension
@@ -81,7 +81,7 @@ Detailed conventions for AI/human contributors: **`AGENTS.md`** (repo root); pac
 
 ## UI (shared package)
 
-Shared components and tokens live under `packages/ui`. Add primitives with the **shadcn CLI** targeting that package (see `packages/ui/components.json`), then import from `@wageslav3/ui` in apps. Prefer changing global tokens in `packages/ui/src/styles/globals.css` over one-off duplication in apps.
+Shared components and tokens live under `packages/ui`. Add primitives with the **shadcn CLI** targeting that package (see `packages/ui/components.json`), then import from `@wagesav3/ui` in apps. Prefer changing global tokens in `packages/ui/src/styles/globals.css` over one-off duplication in apps.
 
 Example (from repo root; adjust components to taste):
 
@@ -90,7 +90,7 @@ npx shadcn@latest add accordion dialog -c packages/ui
 ```
 
 ```tsx
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 ```
 
 ## Browser extension (Safari)

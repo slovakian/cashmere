@@ -2,14 +2,14 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@wageslav3/ui/components/dialog";
+} from "@wagesav3/ui/components/dialog";
 import { deleteWorkSession } from "~/data/work-session/delete-work-session";
 
 export function DeleteSessionDialog({

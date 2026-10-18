@@ -3,8 +3,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@wageslav3/ui/components/avatar";
-import { Button } from "@wageslav3/ui/components/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@wagesav3/ui/components/avatar";
+import { Button } from "@wagesav3/ui/components/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -13,16 +13,10 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@wageslav3/ui/components/dropdown-menu";
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemMedia,
-	ItemTitle,
-} from "@wageslav3/ui/components/item";
-import { Skeleton } from "@wageslav3/ui/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
+} from "@wagesav3/ui/components/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@wagesav3/ui/components/item";
+import { Skeleton } from "@wagesav3/ui/components/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@wagesav3/ui/components/tooltip";
 import { authClient } from "~/features/auth/client";
 import { AUTH_QUERY_KEY, useAuth } from "~/features/auth/query";
 import { notifyExtension } from "~/features/extension-bridge/notify";

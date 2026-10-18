@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { createAuth } from "@wageslav3/auth";
-import { createPrismaClient } from "@wageslav3/db";
-import { env } from "@wageslav3/env/server";
-import { type AccountSnapshot, accountSnapshotSchema } from "@wageslav3/schemas";
+import { createAuth } from "@wagesav3/auth";
+import { createPrismaClient } from "@wagesav3/db";
+import { env } from "@wagesav3/env/server";
+import { type AccountSnapshot, accountSnapshotSchema } from "@wagesav3/schemas";
 
 function corsHeaders(request: Request): Headers {
 	const headers = new Headers({

@@ -3,10 +3,13 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { oAuthProxy } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
-import { createPrismaClient } from "@wageslav3/db";
-import { env } from "@wageslav3/env/server";
+import { createPrismaClient } from "@wagesav3/db";
+import { env } from "@wagesav3/env/server";
 
-const PRODUCTION_URL = "https://wageslav3.procka.org";
+const CANONICAL_URL = "https://wagesav3.procka.org";
+/** Live Chrome extension still authenticates against this host until a new zip ships. */
+const LEGACY_URL = "https://wageslav3.procka.org";
+const PRODUCTION_URL = CANONICAL_URL;
 
 function isPullRequestDeploy(appUrl: string) {
 	return appUrl.includes("pr-");
@@ -21,7 +24,9 @@ export function createAuth() {
 		}),
 		trustedOrigins: [
 			env.APP_URL,
-			PRODUCTION_URL,
+			CANONICAL_URL,
+			LEGACY_URL,
+			"https://pr-*.wagesav3.procka.org",
 			"https://pr-*.wageslav3.procka.org",
 			...(env.EXTENSION_ALLOWED_ORIGINS ?? "")
 				.split(",")

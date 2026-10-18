@@ -6,15 +6,15 @@ import { ClientOnly, useRouter } from "@tanstack/react-router";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupTextarea,
-} from "@wageslav3/ui/components/input-group";
-import { ScrollArea } from "@wageslav3/ui/components/scroll-area";
-import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
+} from "@wagesav3/ui/components/input-group";
+import { ScrollArea } from "@wagesav3/ui/components/scroll-area";
+import { EncryptedText } from "@wagesav3/ui/components/ui/encrypted-text";
 import { useHydrated } from "~/hooks/use-hydrated";
 
 import { ToolCallItem } from "./chat-tool-call";
@@ -360,7 +360,7 @@ function MessageView({
 						isUser ? "text-muted-foreground" : "text-primary"
 					} mb-1 font-mono text-[10px] tracking-widest uppercase`}
 				>
-					{isUser ? "you" : isLatestAssistant ? <GlitchName /> : "wageslav3"}
+					{isUser ? "you" : isLatestAssistant ? <GlitchName /> : "wagesav3"}
 				</div>
 			) : null}
 			<div className="space-y-1.5">
@@ -650,7 +650,7 @@ function GlitchName() {
 		return () => clearTimeout(timeoutId);
 	}, []);
 
-	return <EncryptedText key={glitchKey} text="wageslav3" revealDelayMs={70} flipDelayMs={60} />;
+	return <EncryptedText key={glitchKey} text="wagesav3" revealDelayMs={70} flipDelayMs={60} />;
 }
 
 function ApprovalCard({

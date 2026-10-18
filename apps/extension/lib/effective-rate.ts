@@ -1,4 +1,4 @@
-import type { AccountSnapshotJob } from "@wageslav3/schemas";
+import type { AccountSnapshotJob } from "@wagesav3/schemas";
 
 export type EffectiveRate = { hourlyRate: number; currency: string };
 

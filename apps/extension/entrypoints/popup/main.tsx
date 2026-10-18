@@ -1,4 +1,4 @@
-import "@wageslav3/ui/globals.css";
+import "@wagesav3/ui/globals.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 

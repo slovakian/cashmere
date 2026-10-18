@@ -1,5 +1,5 @@
 {
-	"name": "@wageslav3/ppp",
+	"name": "@wagesav3/ppp",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -7,14 +7,14 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"test": "vp test run --root ../.. --project @wageslav3/ppp --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wagesav3/ppp --passWithNoTests"
 	},
 	"dependencies": {
-		"@wageslav3/schemas": "workspace:*",
+		"@wagesav3/schemas": "workspace:*",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@wageslav3/config": "workspace:*",
+		"@wagesav3/config": "workspace:*",
 		"typescript": "catalog:"
 	}
 }

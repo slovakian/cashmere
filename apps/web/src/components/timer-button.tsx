@@ -1,5 +1,5 @@
-import { Button } from "@wageslav3/ui/components/button";
-import { cn } from "@wageslav3/ui/lib/utils";
+import { Button } from "@wagesav3/ui/components/button";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 export function TimerButton({ className, ...props }: React.ComponentProps<typeof Button>) {
 	return (

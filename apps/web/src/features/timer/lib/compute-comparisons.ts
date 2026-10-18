@@ -5,7 +5,7 @@ import {
 	getCountry,
 	type Country,
 	type FeelsLikeResult,
-} from "@wageslav3/ppp";
+} from "@wagesav3/ppp";
 
 import { DEFAULT_HOME_COUNTRY } from "../store/slices/preferences-slice";
 

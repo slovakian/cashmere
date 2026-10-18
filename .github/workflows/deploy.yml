@@ -36,14 +36,76 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Check Cloudflare provider env
+        run: bun run check-env
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Probe Cloudflare token APIs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          if not token.strip():
+              print("CLOUDFLARE_API_TOKEN is empty")
+              sys.exit(1)
+
+          def call(path):
+              req = urllib.request.Request(
+                  f"https://api.cloudflare.com/client/v4{path}",
+                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      body = json.loads(r.read().decode())
+                      return r.status, body
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode("utf-8", "replace")
+                  try:
+                      body = json.loads(raw)
+                  except json.JSONDecodeError:
+                      body = {"raw": raw[:400]}
+                  return e.code, body
+
+          st, verify = call("/user/tokens/verify")
+          token_id = (verify.get("result") or {}).get("id")
+          print(
+              f"verify HTTP {st} token_id={token_id} success={verify.get('success')} "
+              f"errors={verify.get('errors')} "
+              "(401 on /user/tokens/verify is normal for account-owned tokens)"
+          )
+          probes = [
+              ("d1_list", f"/accounts/{acct}/d1/database?per_page=1"),
+              ("secrets_store", f"/accounts/{acct}/secrets_store/stores"),
+              ("workers_subdomain", f"/accounts/{acct}/workers/subdomain"),
+          ]
+          failed = False
+          for name, path in probes:
+              st, body = call(path)
+              print(f"{name} HTTP {st} success={body.get('success')} errors={body.get('errors')}")
+              if name == "d1_list" and st != 200:
+                  failed = True
+          if failed:
+              print(
+                  "Repo secret CLOUDFLARE_API_TOKEN is rejected by the Cloudflare API "
+                  "(D1 list did not return 200). Replace it with a valid account token "
+                  "that has D1 Write, Workers Scripts Write, DNS Write, SSL Write, "
+                  "Account Settings Write, and Secrets Store Write, then re-run this workflow."
+              )
+              sys.exit(1)
+          PY
+
       - name: Deploy
         run: bun run deploy
         env:
-          ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
-          ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
+          ALCHEMY_STAGE: ${{ env.STAGE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
           PULL_REQUEST: ${{ github.event.number }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -51,12 +113,15 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Optional v2 HTTP state-store bearer. Do not pass the Alchemy v1
+          # ALCHEMY_STATE_TOKEN — it authenticates a different worker.
+          ALCHEMY_STATE_STORE_TOKEN: ${{ secrets.ALCHEMY_STATE_STORE_TOKEN }}
+          ALCHEMY_STATE_STORE_URL: https://alchemy-state-store.slovakia.workers.dev
 
   cleanup:
     if: "${{ github.event_name == 'pull_request' && github.event.action == 'closed' }}"
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
       contents: read
       pull-requests: write
     steps:
@@ -80,9 +145,28 @@ jobs:
       - name: Destroy preview environment
         run: bun run destroy
         env:
-          ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
-          ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
+          ALCHEMY_STAGE: ${{ env.STAGE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
           PULL_REQUEST: ${{ github.event.number }}
+          ALCHEMY_STATE_STORE_TOKEN: ${{ secrets.ALCHEMY_STATE_STORE_TOKEN }}
+          ALCHEMY_STATE_STORE_URL: https://alchemy-state-store.slovakia.workers.dev
+
+      - name: Delete preview worker by v1 physical name
+        if: ${{ env.STAGE != 'prod' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          name="wageslav3-web-${STAGE}"
+          echo "Deleting Worker ${name} if it exists"
+          code=$(curl -sS -o /tmp/cf-del.json -w "%{http_code}" -X DELETE \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${name}" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+          cat /tmp/cf-del.json
+          echo
+          case "$code" in
+            200|404) exit 0 ;;
+            *) echo "Cloudflare delete Worker returned HTTP ${code}"; exit 1 ;;
+          esac

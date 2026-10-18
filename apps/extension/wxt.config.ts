@@ -1,13 +1,16 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
 
-const PRODUCTION_ORIGIN = "https://wageslav3.procka.org";
+/** Installed CWS build still talks here. Keep until a new zip ships. */
+const LEGACY_ORIGIN = "https://wageslav3.procka.org";
+const CANONICAL_ORIGIN = "https://wagesav3.procka.org";
 const WAGESLAV_ORIGIN = process.env.WXT_WAGESLAV_ORIGIN ?? "http://localhost:3000";
 
-/** Dedupe — production is always included so store zips work without extra env at config time. */
+/** Dedupe — both prod hosts so a future zip can reach either origin. */
 const HOST_PATTERNS = [
 	...new Set([
-		`${PRODUCTION_ORIGIN}/*`,
+		`${LEGACY_ORIGIN}/*`,
+		`${CANONICAL_ORIGIN}/*`,
 		`${WAGESLAV_ORIGIN}/*`,
 		"http://localhost:3000/*",
 		"http://127.0.0.1:3000/*",

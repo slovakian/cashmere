@@ -1,4 +1,4 @@
-# WageSlav3 — Product Vision
+# WageSav3 — Product Vision
 
 The authoritative product brief. Agents should read this before touching the timer, PPP, sessions, jobs, deductions, or the sidebar. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
 
@@ -134,7 +134,7 @@ Goals are **signed-in only**, alongside jobs / sessions history / deductions. An
 
 Goal allocations are snapshotted into each session's contribution record when the session is finalized. Changing an allocation % later affects future sessions only; historical contributions stay frozen. This matches the wage-snapshotting rule in the Session section.
 
-## AI in WageSlav (not yet implemented)
+## AI in WageSav3 (not yet implemented)
 
 AI is a **money interface**, not a feature. The goal is for users to talk to their earnings the same way they'd talk to a knowledgeable friend who has all their numbers in front of them. Prefer natural language wherever a form would otherwise stand.
 

@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@wageslav3/ui/components/dropdown-menu";
-import { Item, ItemActions, ItemContent, ItemDescription } from "@wageslav3/ui/components/item";
+} from "@wagesav3/ui/components/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemDescription } from "@wagesav3/ui/components/item";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import type { WorkSessionRow } from "~/data/work-session/get-work-sessions";
 import { formatDurationMs } from "~/lib/format-duration";

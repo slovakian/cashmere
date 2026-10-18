@@ -2,24 +2,24 @@ import { useForm } from "@tanstack/react-form";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { DialogClose, DialogFooter } from "@wageslav3/ui/components/dialog";
+import { Button } from "@wagesav3/ui/components/button";
+import { DialogClose, DialogFooter } from "@wagesav3/ui/components/dialog";
 import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@wageslav3/ui/components/field";
-import { Input } from "@wageslav3/ui/components/input";
+} from "@wagesav3/ui/components/field";
+import { Input } from "@wagesav3/ui/components/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@wageslav3/ui/components/select";
-import { Textarea } from "@wageslav3/ui/components/textarea";
+} from "@wagesav3/ui/components/select";
+import { Textarea } from "@wagesav3/ui/components/textarea";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { dateToInputValue, inputValueToDate } from "~/lib/datetime-local";
 

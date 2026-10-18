@@ -1,4 +1,4 @@
-import { COUNTRIES, getCountry } from "@wageslav3/ppp";
+import { COUNTRIES, getCountry } from "@wagesav3/ppp";
 
 import type {
 	SessionSlice,

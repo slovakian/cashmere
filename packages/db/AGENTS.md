@@ -1,4 +1,4 @@
-# `@wageslav3/db`
+# `@wagesav3/db`
 
 Prisma schema, generated client, and DB access layer. Runtime DB is Cloudflare D1 (SQLite). The Prisma client targets the `workerd` runtime and is generated to `prisma/generated/`.
 
@@ -27,7 +27,7 @@ A user-defined income source.
 - `annualHours` — assumed hours/year for `SALARY` jobs (default 2080 at the app layer). Used to derive an effective hourly rate when starting a `WorkSession`.
 - `currency` — ISO 4217 string. A Job has exactly one currency.
 - `isActive: Boolean` — there is a **partial unique index** `job_user_active_unique` (`userId` WHERE `isActive = 1`) enforcing at most one active Job per user at the DB level. To switch the active Job, deactivate the old one and activate the new one inside a single transaction. The index is declared in raw SQL inside the migration (`20260514032550_add_jobs_and_work_sessions/migration.sql`) because Prisma's DSL doesn't express SQLite partial indexes cleanly — if you re-create this index in a future migration, do it in raw SQL the same way.
-- Soft constraint to validate at the app layer: when `wageType = HOURLY`, `hourlyRateMinor` is required; when `SALARY`, both `annualSalaryMinor` and `annualHours` are required. The DB allows nulls so the model can host either shape — Zod schemas in `@wageslav3/schemas` mirror that.
+- Soft constraint to validate at the app layer: when `wageType = HOURLY`, `hourlyRateMinor` is required; when `SALARY`, both `annualSalaryMinor` and `annualHours` are required. The DB allows nulls so the model can host either shape — Zod schemas in `@wagesav3/schemas` mirror that.
 
 ### `WorkSession` (`@@map("work_session")`)
 

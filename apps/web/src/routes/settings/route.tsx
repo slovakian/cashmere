@@ -10,7 +10,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarProvider,
-} from "@wageslav3/ui/components/sidebar";
+} from "@wagesav3/ui/components/sidebar";
 import { prefetchAuth } from "~/features/auth/query";
 
 export const Route = createFileRoute("/settings")({

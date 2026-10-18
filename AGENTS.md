@@ -10,11 +10,11 @@ Before substantial work:
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
 
-# WageSlav3 Agent Guide
+# WageSav3 Agent Guide
 
-**IMPORTANT: The product name is spelled "WageSlav3" (with a "3" at the end, not "e"). Please use this spelling consistently throughout all files.**
+**IMPORTANT: The product name is spelled "WageSav3" (capital S, trailing `3`, not "Slave" and not "Save"). Use this spelling consistently in new copy.**
 
-WageSlav3 is a lightweight monorepo for a "time is money" product:
+WageSav3 is a lightweight monorepo for a "time is money" product:
 
 - A web app where users track earnings in real time during a shift.
 - A browser extension that translates product prices into "life time cost" (how much work time is needed to afford something).
@@ -22,7 +22,7 @@ WageSlav3 is a lightweight monorepo for a "time is money" product:
 
 ## Monorepo shape
 
-- `apps/web`: Main WageSlav3 site and product experience.
+- `apps/web`: Main WageSav3 site and product experience.
 - `apps/extension`: Browser extension experience.
 - `packages/ui`: Shared UI components and styles.
 - `packages/auth`: Shared authentication logic.
@@ -94,27 +94,27 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 
 ### How migrations get applied
 
-- **Local runtime (`bun run dev`)**: runs `alchemy dev` from `packages/infra`, which executes `alchemy.run.ts`, writes `apps/web/.alchemy/local/wrangler.jsonc`, provisions miniflare D1 with `migrationsDir: "../../packages/db/prisma/migrations"`, then starts the web Vite dev server. The `alchemy()` Vite plugin in `apps/web/vite.config.ts` consumes that Wrangler config — it does not provision infra on its own. On startup Alchemy diffs the migrations dir against D1's `d1_migrations` table and applies any pending files. So restarting `bun run dev` after authoring a migration is enough — no manual apply step.
-  - Caveat: Alchemy snapshots the migrations file list in `packages/infra/.alchemy/wageslav3/<stage>/database.json`. If that state was captured when the dir was empty (or otherwise gets stale) and a new migration isn't picked up, delete `.alchemy/miniflare/v3/d1` at the repo root and restart.
-- **Production / preview**: `alchemy deploy` (locally via `bun run deploy`, or in GitHub Actions on PR/merge) applies pending migrations to real D1 via the Cloudflare API. Same migration files, same flow. **No separate prod migration command — committing the migration is sufficient.**
+- **Local runtime (`bun run dev`)**: runs `alchemy dev` from `packages/infra`, which executes the v2 `Alchemy.Stack` in `alchemy.run.ts`. Alchemy injects its Cloudflare Vite plugin at runtime (do not add `alchemy()` or `@cloudflare/vite-plugin` to `apps/web/vite.config.ts`). Local D1 is emulated; `Cloudflare.D1.Database` `migrations` apply on reconcile. Restart `bun run dev` after authoring a migration.
+  - State: `Cloudflare.state()` (Durable Object + Secrets Store). Local emulation still uses `.alchemy/` on disk. If local D1 looks stale, delete `.alchemy/` under the infra/dev persist path and restart. Do **not** `alchemy destroy` the v1 app after adopting into v2 — that would delete the same physical D1/Worker.
+- **Production / preview**: `alchemy deploy --yes --adopt` (via `bun run deploy`, or GitHub Actions) applies pending migrations to real D1. First v2 deploys **must** use `--adopt` so existing `wageslav3-{id}-{stage}` resources are taken over. **No separate prod migration command — committing the migration is sufficient.**
 
 ### Key points
 
 - **Always use `db:migrate`** (i.e., `prisma migrate dev`), not `db:push`. `db:push` updates a database directly without creating migration files, so Alchemy would have nothing to apply.
-- **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is _not_ the DB the app talks to at runtime — that's the miniflare D1 under `.alchemy/miniflare/v3/d1`. Don't conflate them.
+- **`packages/db/dev.db`** is the Prisma-managed authoring DB used by `prisma migrate dev`. It is _not_ the DB the app talks to at runtime — that's the Alchemy-emulated D1 in local `alchemy dev`. Don't conflate them.
 - **Do not edit migration files after committing them.** Create a new migration instead. Alchemy tracks applied migrations by name; editing a committed file will cause a hash mismatch in production.
 
 ## Bun version
 
 Pin is **Bun 1.3.5** via `.bun-version` and `packageManager` in `package.json` (no mise). Install with `curl -fsSL https://bun.sh/install | bash -s -- bun-v1.3.5` if `bun --version` does not match. CI uses `oven-sh/setup-bun` with `bun-version-file: .bun-version`.
 
-Do not bump to **1.3.14+** without re-testing `bun run dev` on macOS: Bun currently segfaults when Alchemy runs `alchemy.run.ts` (with or without `--watch`). Alchemy is on **0.93.9**; the crash is in Bun, not Alchemy.
+Do not bump to **1.3.14+** without re-testing `bun run dev` on macOS: Bun previously segfaulted when Alchemy ran `alchemy.run.ts` (with or without `--watch`). Alchemy is on **2.0.0-beta.83** (Effect v4). Re-test that combo before raising the pin.
 
 ## Common commands
 
 - Install deps: `vp install` (or `bun install`, which runs `vp config` via `prepare`)
 - Run web app (Alchemy + D1 + Vite): `bun run dev` (same as `bun run dev:infra`)
-- Run web Vite only (requires existing `apps/web/.alchemy/local/wrangler.jsonc` from a prior `bun run dev`): `bun run dev:web`
+- Run web Vite only (`bun run dev:web`): HMR without Alchemy bindings. Prefer `bun run dev` (`alchemy dev`) for D1/auth/env.
 - Run extension dev: `bun run dev:extension` or `cd apps/extension && bun run dev`
 - Typecheck: `bun run check-types`
 - Lint/format/type hygiene: `vp check` (use `vp check --fix` to apply safe fixes). Scripts `bun run fmt`, `bun run lint`, and `bun run check` delegate to `vp fmt`, `vp lint`, and `vp check` respectively.

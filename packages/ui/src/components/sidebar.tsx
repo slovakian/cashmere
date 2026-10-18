@@ -7,20 +7,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { Input } from "@wageslav3/ui/components/input";
-import { Separator } from "@wageslav3/ui/components/separator";
+import { Button } from "@wagesav3/ui/components/button";
+import { Input } from "@wagesav3/ui/components/input";
+import { Separator } from "@wagesav3/ui/components/separator";
 import {
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@wageslav3/ui/components/sheet";
-import { Skeleton } from "@wageslav3/ui/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
-import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
-import { cn } from "@wageslav3/ui/lib/utils";
+} from "@wagesav3/ui/components/sheet";
+import { Skeleton } from "@wagesav3/ui/components/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@wagesav3/ui/components/tooltip";
+import { useIsMobile } from "@wagesav3/ui/hooks/use-mobile";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;

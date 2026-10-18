@@ -1,20 +1,29 @@
 {
-	"name": "@wageslav3/infra",
+	"name": "@wagesav3/infra",
 	"private": true,
 	"type": "module",
+	"exports": {
+		"./alchemy.run": "./alchemy.run.ts"
+	},
 	"scripts": {
 		"dev": "alchemy dev",
-		"deploy": "alchemy deploy",
-		"destroy": "alchemy destroy",
-		"test": "vp test run --root ../.. --project @wageslav3/infra --passWithNoTests"
+		"deploy": "alchemy deploy --yes --adopt",
+		"destroy": "alchemy destroy --yes",
+		"plan": "alchemy plan",
+		"check-env": "alchemy provider check-env --provider Cloudflare",
+		"check-types": "tsc --noEmit",
+		"test": "vp test run --root ../.. --project @wagesav3/infra --passWithNoTests"
 	},
 	"dependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"alchemy": "catalog:",
 		"dotenv": "catalog:",
+		"effect": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@wageslav3/config": "workspace:*",
-		"alchemy": "catalog:",
+		"@wagesav3/config": "workspace:*",
 		"typescript": "catalog:"
 	}
 }

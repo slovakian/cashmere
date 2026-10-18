@@ -1,4 +1,4 @@
-import { COUNTRIES, countryForCurrency, createMoneyFormatter } from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, createMoneyFormatter } from "@wagesav3/ppp";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
 import { minorToMajor } from "./money";

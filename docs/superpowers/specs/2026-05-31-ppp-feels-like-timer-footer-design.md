@@ -8,7 +8,7 @@ timer. Foundation for reusing the same conversion layer in a future earnings das
 
 ## Background
 
-`@wageslav3/ppp` already does pure PPP conversion (`convertPpp`), pivoting through
+`@wagesav3/ppp` already does pure PPP conversion (`convertPpp`), pivoting through
 international dollars to produce a **target-currency** amount ($40 → ฿540). The product
 brief (`PRODUCT.md` → "The PPP experience") makes clear the headline experience is **not**
 that number. It is the **feels-like** framing: _"$40 here feels like **$107** in
@@ -40,7 +40,7 @@ the same ethos as the existing `pppFactor`.
 
 Three layers, each with one responsibility, matching existing conventions:
 
-1. **`@wageslav3/ppp`** — gains `marketFxRate` data + a pure `convertFeelsLike` function +
+1. **`@wagesav3/ppp`** — gains `marketFxRate` data + a pure `convertFeelsLike` function +
    a pure `flagEmoji` helper. No I/O, no React.
 2. **Timer store** (`apps/web/src/features/timer/store`) — the `preferences` slice gains the
    user's chosen comparison countries, persisted to localStorage. Conversions are **derived
@@ -48,7 +48,7 @@ Three layers, each with one responsibility, matching existing conventions:
 3. **UI** — a `TimerComparisonFooter` component rendered in the existing `Page.Footer` slot
    on `_main/index.tsx`.
 
-## Layer 1 — `@wageslav3/ppp` package
+## Layer 1 — `@wagesav3/ppp` package
 
 ### `types.ts`
 

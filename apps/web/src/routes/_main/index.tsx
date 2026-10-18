@@ -9,14 +9,14 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
-import { COUNTRIES, SUPPORTED_COUNTRY_CODES } from "@wageslav3/ppp";
+import { COUNTRIES, SUPPORTED_COUNTRY_CODES } from "@wagesav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@wageslav3/ui/components/dropdown-menu";
-import { Separator } from "@wageslav3/ui/components/separator";
+} from "@wagesav3/ui/components/dropdown-menu";
+import { Separator } from "@wagesav3/ui/components/separator";
 import { Page } from "~/components/page";
 import { TimerButton } from "~/components/timer-button";
 import {

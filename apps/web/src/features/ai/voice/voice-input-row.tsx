@@ -1,7 +1,7 @@
 import { Cancel01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 
 import { LiveWaveform } from "./live-waveform";
 import type { RecorderState } from "./use-voice-recorder";

@@ -2,8 +2,8 @@ import { toServerSentEventsResponse } from "@tanstack/ai";
 import { createFileRoute } from "@tanstack/react-router";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
-import { createAuth } from "@wageslav3/auth";
-import type { AiUsageSummary } from "@wageslav3/schemas";
+import { createAuth } from "@wagesav3/auth";
+import type { AiUsageSummary } from "@wagesav3/schemas";
 import { runChatTurn } from "~/features/ai/chat";
 import { attachAiDebugSink } from "~/lib/ai";
 import { assertAiUsageAllowed, createAiUsageMiddleware } from "~/lib/ai/usage";

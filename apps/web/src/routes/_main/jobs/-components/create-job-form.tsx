@@ -4,18 +4,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { COUNTRIES, countryCodeEnum } from "@wageslav3/schemas";
-import { Button } from "@wageslav3/ui/components/button";
-import { Checkbox } from "@wageslav3/ui/components/checkbox";
+import { COUNTRIES, countryCodeEnum } from "@wagesav3/schemas";
+import { Button } from "@wagesav3/ui/components/button";
+import { Checkbox } from "@wagesav3/ui/components/checkbox";
 import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@wageslav3/ui/components/field";
-import { Input } from "@wageslav3/ui/components/input";
-import { Label } from "@wageslav3/ui/components/label";
+} from "@wagesav3/ui/components/field";
+import { Input } from "@wagesav3/ui/components/input";
+import { Label } from "@wagesav3/ui/components/label";
 import {
 	Select,
 	SelectContent,
@@ -24,7 +24,7 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "@wageslav3/ui/components/select";
+} from "@wagesav3/ui/components/select";
 import { createJob } from "~/data/job/create-job";
 import { notifyExtension } from "~/features/extension-bridge/notify";
 import { useHomeCountry } from "~/features/timer";

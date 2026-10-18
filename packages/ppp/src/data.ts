@@ -1,10 +1,10 @@
-import type { CountryCode } from "@wageslav3/schemas";
+import type { CountryCode } from "@wagesav3/schemas";
 
 import type { Country } from "./types";
 
 /**
  * The subset of {@link CountryCode}s we have PPP data for. This is narrower than
- * the full ISO list in `@wageslav3/schemas`: a job may store any valid country
+ * the full ISO list in `@wagesav3/schemas`: a job may store any valid country
  * code, but only these can be converted (others make `getCountry` return
  * `undefined`). Keep in sync with the keys of {@link COUNTRIES} below — the
  * `Record` type makes TypeScript enforce that every code listed here has data.
