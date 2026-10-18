@@ -5,7 +5,7 @@
 		"jsx": "react-jsx",
 		"paths": {
 			"~/*": ["./*"],
-			"@wageslav3/ui/*": ["../../packages/ui/src/*"]
+			"@wagesav3/ui/*": ["../../packages/ui/src/*"]
 		}
 	}
 }

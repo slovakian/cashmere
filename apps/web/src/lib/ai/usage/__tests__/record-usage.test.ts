@@ -11,7 +11,7 @@ const dailyUpsert =
 		}) => Promise<unknown>
 	>();
 
-vi.mock("@wageslav3/db", () => ({
+vi.mock("@wagesav3/db", () => ({
 	createPrismaClient: () => ({
 		$transaction: tx,
 		aiChatUsageEvent: { create: eventCreate },

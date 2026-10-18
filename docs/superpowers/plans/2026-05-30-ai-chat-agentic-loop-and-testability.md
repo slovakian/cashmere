@@ -451,8 +451,8 @@ import { toServerSentEventsResponse } from "@tanstack/ai";
 import { createFileRoute } from "@tanstack/react-router";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
-import { createAuth } from "@wageslav3/auth";
-import type { AiUsageSummary } from "@wageslav3/schemas";
+import { createAuth } from "@wagesav3/auth";
+import type { AiUsageSummary } from "@wagesav3/schemas";
 import { runChatTurn } from "~/features/ai/chat";
 import { assertAiUsageAllowed, createAiUsageMiddleware } from "~/lib/ai/usage";
 
@@ -757,7 +757,7 @@ const envMock = vi.hoisted(() => ({
 	APP_URL: "http://localhost:3000",
 	OPENROUTER_API_KEY: "test-key",
 }));
-vi.mock("@wageslav3/env/server", () => ({ env: envMock }));
+vi.mock("@wagesav3/env/server", () => ({ env: envMock }));
 
 import { runChatTurn } from "../run-chat-turn";
 import { collectAiEvents } from "./_helpers/collect-events";
@@ -915,7 +915,7 @@ Add a small subscriber that logs structured event records when `AI_DEBUG=1`. No 
 // apps/web/src/lib/ai/observability.ts
 import { aiEventClient } from "@tanstack/ai-event-client";
 
-import { env } from "@wageslav3/env/server";
+import { env } from "@wagesav3/env/server";
 
 const TRACKED = [
 	"text:request:started",
@@ -1006,7 +1006,7 @@ Place this import + call after the existing imports.
 - [ ] **Step 4: Confirm `AI_DEBUG` is an allowed env key**
 
 Run: `grep -n "AI_DEBUG\|OPENROUTER" packages/env/*.ts apps/web/.env* 2>/dev/null | head -20`
-Expected: no schema rejection. If `@wageslav3/env/server` has a strict zod schema, add `AI_DEBUG: z.string().optional()` to it. (If schema location is unclear, search: `grep -rn "OPENROUTER_API_KEY" packages/env`.)
+Expected: no schema rejection. If `@wagesav3/env/server` has a strict zod schema, add `AI_DEBUG: z.string().optional()` to it. (If schema location is unclear, search: `grep -rn "OPENROUTER_API_KEY" packages/env`.)
 
 - [ ] **Step 5: Manually verify the sink**
 

@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@wageslav3/ui/components/button";
+import { Button } from "@wagesav3/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@wageslav3/ui/components/dialog";
+} from "@wagesav3/ui/components/dialog";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { createManualWorkSession } from "~/data/work-session/create-manual-work-session";
 

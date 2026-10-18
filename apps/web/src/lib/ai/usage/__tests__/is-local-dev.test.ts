@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const envMock = vi.hoisted(() => ({ APP_STAGE: "jason" }));
 
-vi.mock("@wageslav3/env/server", () => ({
+vi.mock("@wagesav3/env/server", () => ({
 	env: envMock,
 }));
 

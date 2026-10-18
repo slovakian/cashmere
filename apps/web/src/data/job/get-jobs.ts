@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { createPrismaClient } from "@wageslav3/db";
-import type { CountryCode } from "@wageslav3/schemas";
+import { createPrismaClient } from "@wagesav3/db";
+import type { CountryCode } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 

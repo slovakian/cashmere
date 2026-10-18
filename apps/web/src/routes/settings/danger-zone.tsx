@@ -2,9 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { Input } from "@wageslav3/ui/components/input";
-import { Label } from "@wageslav3/ui/components/label";
+import { Button } from "@wagesav3/ui/components/button";
+import { Input } from "@wagesav3/ui/components/input";
+import { Label } from "@wagesav3/ui/components/label";
 import { Page } from "~/components/page";
 import { authClient } from "~/features/auth/client";
 

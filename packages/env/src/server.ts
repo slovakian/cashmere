@@ -2,6 +2,6 @@
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 import { env as cloudflareEnv } from "cloudflare:workers";
 
-import type { web } from "@wageslav3/infra/alchemy.run";
+import type { WebsiteEnv } from "@wagesav3/infra/alchemy.run";
 
-export const env = cloudflareEnv as typeof web.Env;
+export const env = cloudflareEnv as WebsiteEnv;

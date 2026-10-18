@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 
-import { cn } from "@wageslav3/ui/lib/utils";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 type EncryptedTextProps = {
 	text: string;

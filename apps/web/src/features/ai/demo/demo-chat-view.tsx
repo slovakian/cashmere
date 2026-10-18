@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { EncryptedText } from "@wageslav3/ui/components/ui/encrypted-text";
+import { Button } from "@wagesav3/ui/components/button";
+import { EncryptedText } from "@wagesav3/ui/components/ui/encrypted-text";
 
 import { ToolCallItem } from "../chat-tool-call";
 import type { DemoMessage, DemoPart } from "./types";
@@ -20,7 +20,7 @@ function DemoGlitchName() {
 		scheduleNext();
 		return () => clearTimeout(timeoutId);
 	}, []);
-	return <EncryptedText key={glitchKey} text="wageslav3" revealDelayMs={70} flipDelayMs={60} />;
+	return <EncryptedText key={glitchKey} text="wagesav3" revealDelayMs={70} flipDelayMs={60} />;
 }
 
 function DemoOnlineStatus() {
@@ -45,7 +45,7 @@ function DemoOnlineStatus() {
 			</span>
 			<EncryptedText
 				key={statusKey}
-				text="wageslav3 // online"
+				text="wagesav3 // online"
 				revealDelayMs={55}
 				flipDelayMs={50}
 			/>
@@ -117,7 +117,7 @@ function DemoMessageRow({
 						isUser ? "text-muted-foreground" : "text-primary"
 					} mb-1 font-mono text-[10px] tracking-widest uppercase`}
 				>
-					{isUser ? "you" : isLatestAssistant ? <DemoGlitchName /> : "wageslav3"}
+					{isUser ? "you" : isLatestAssistant ? <DemoGlitchName /> : "wagesav3"}
 				</div>
 			) : null}
 			<div className="space-y-1.5">

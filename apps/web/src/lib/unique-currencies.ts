@@ -1,4 +1,4 @@
-import { COUNTRIES } from "@wageslav3/ppp";
+import { COUNTRIES } from "@wagesav3/ppp";
 
 function buildSupportedCurrencyCodes(): string[] {
 	const set = new Set<string>();

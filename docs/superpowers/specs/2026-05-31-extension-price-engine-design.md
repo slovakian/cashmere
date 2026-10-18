@@ -60,7 +60,7 @@ must **never break the page it runs on**.
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework       | **WXT**, MV3, React for the popup only. Content script is plain TS — no React in the page.                                                                                 |
 | Targets         | Chrome (primary), Firefox, Safari — all via WXT, as today.                                                                                                                 |
-| Shared packages | Reuse `@wageslav3/schemas` (snapshot + settings schemas), `@wageslav3/config`, `@wageslav3/ui` (popup only). The PPP package is **not** a v1 engine dependency.            |
+| Shared packages | Reuse `@wagesav3/schemas` (snapshot + settings schemas), `@wagesav3/config`, `@wagesav3/ui` (popup only). The PPP package is **not** a v1 engine dependency.               |
 | Account data    | Reuse the existing bridge: `wageslav-bridge.content.ts` (listens for `wageslav3:auth-changed`) + background fetch of `/api/extension/snapshot`, cached in `storage.local`. |
 | Storage         | WXT `storage.defineItem` for settings, snapshot, and the FX-table overrides.                                                                                               |
 
@@ -468,7 +468,7 @@ sign-in per PRODUCT.md). Engine-relevant settings:
 - **Domain allow/block list** — never run on listed domains (banking, dashboards).
 
 Each setting maps to a clean reset+rescan via §6.10. Settings shape is defined in
-`@wageslav3/schemas` so web and extension agree.
+`@wagesav3/schemas` so web and extension agree.
 
 ## 8. Account snapshot bridge (supporting context)
 

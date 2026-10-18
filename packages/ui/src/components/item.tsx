@@ -3,8 +3,8 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-import { Separator } from "@wageslav3/ui/components/separator";
-import { cn } from "@wageslav3/ui/lib/utils";
+import { Separator } from "@wagesav3/ui/components/separator";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
 	return (

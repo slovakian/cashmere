@@ -1,4 +1,4 @@
-import { env } from "@wageslav3/env/server";
+import { env } from "@wagesav3/env/server";
 
 /**
  * True for local Alchemy dev stages (not prod or PR preview deploys).

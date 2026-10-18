@@ -58,7 +58,7 @@ terminal).
 
 - Surface the new settings (`displayFormat`, `minThreshold`, `convertForeign`,
   `symbolDefaults`, `fxOverrides`, `blockedDomains`) in the popup UI (Phase 4).
-- Move the settings schema into `@wageslav3/schemas` if signed-in sync of the new
+- Move the settings schema into `@wagesav3/schemas` if signed-in sync of the new
   fields is wanted.
 - Build the Playwright E2E suite (see [testing.md](./testing.md)).
 - Refresh `BUNDLED_FX` on a regular release cadence and bump its `asOf`.

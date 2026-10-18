@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
-import { createAuth } from "@wageslav3/auth";
-import type { AiUsageSummary } from "@wageslav3/schemas";
+import { createAuth } from "@wagesav3/auth";
+import type { AiUsageSummary } from "@wagesav3/schemas";
 import { OPENROUTER_TRANSCRIBE_MODEL, TRANSCRIBE_MAX_BYTES } from "~/lib/ai/constants";
 import { transcribeWithOpenRouter } from "~/lib/ai/transcribe";
 import { assertAiUsageAllowed } from "~/lib/ai/usage/check-usage";

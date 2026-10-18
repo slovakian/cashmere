@@ -1,7 +1,7 @@
 import { toolDefinition } from "@tanstack/ai";
 import { z } from "zod";
 
-import { countryCodeEnum } from "@wageslav3/schemas";
+import { countryCodeEnum } from "@wagesav3/schemas";
 
 const countryCodeField = countryCodeEnum.meta({
 	description:

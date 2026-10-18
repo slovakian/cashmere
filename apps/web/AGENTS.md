@@ -56,4 +56,4 @@ Use `authClient` from `~/features/auth/client` only for mutations (sign in, sign
 ## Aliases
 
 - `~/` → `src/`
-- `@wageslav3/ui/*` → `packages/ui/src/*`
+- `@wagesav3/ui/*` → `packages/ui/src/*`

@@ -74,10 +74,10 @@ return [
 Run from the repo root:
 
 ```bash
-pnpm -F @wageslav3/web typecheck
+pnpm -F @wagesav3/web typecheck
 ```
 
-Expected: passes with no errors. (If the workspace uses a different script name like `tsc`, run `pnpm -F @wageslav3/web exec tsc --noEmit` instead.)
+Expected: passes with no errors. (If the workspace uses a different script name like `tsc`, run `pnpm -F @wagesav3/web exec tsc --noEmit` instead.)
 
 - [ ] **Step 4: Commit**
 
@@ -135,7 +135,7 @@ What was removed and why:
 - [ ] **Step 2: Typecheck**
 
 ```bash
-pnpm -F @wageslav3/web typecheck
+pnpm -F @wagesav3/web typecheck
 ```
 
 Expected: passes.
@@ -215,7 +215,7 @@ return [
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm -F @wageslav3/web typecheck
+pnpm -F @wagesav3/web typecheck
 ```
 
 Expected: passes.
@@ -223,10 +223,10 @@ Expected: passes.
 - [ ] **Step 4: Lint and format**
 
 ```bash
-pnpm -F @wageslav3/web lint
+pnpm -F @wagesav3/web lint
 ```
 
-Expected: passes. If the project uses Prettier and complains about line length on the long dialogue strings, run the project's format command (commonly `pnpm format` or `pnpm -F @wageslav3/web format`) and re-run lint.
+Expected: passes. If the project uses Prettier and complains about line length on the long dialogue strings, run the project's format command (commonly `pnpm format` or `pnpm -F @wagesav3/web format`) and re-run lint.
 
 - [ ] **Step 5: Commit**
 
@@ -248,7 +248,7 @@ This step is non-optional. The spec explicitly relies on hand-testing for verifi
 From the repo root, start the web app in dev mode. The command varies by repo conventions — likely one of:
 
 ```bash
-pnpm -F @wageslav3/web dev
+pnpm -F @wagesav3/web dev
 # or
 pnpm dev
 ```
@@ -303,6 +303,6 @@ Delete any test jobs created during hand-testing so the user's account isn't pol
 ## Done criteria
 
 - All four tasks' commits are on the branch.
-- `pnpm -F @wageslav3/web typecheck` and `pnpm -F @wageslav3/web lint` pass.
+- `pnpm -F @wagesav3/web typecheck` and `pnpm -F @wagesav3/web lint` pass.
 - The Task 4 hand-tests pass in a real browser session against a real OpenRouter call.
 - The original failing transcript (`hey i work at google` → instant `create_job` at $50/hr) no longer reproduces.

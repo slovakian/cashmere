@@ -1,83 +1,139 @@
-import alchemy from "alchemy";
-import { D1Database, TanStackStart, Worker } from "alchemy/cloudflare";
-import { GitHubComment } from "alchemy/github";
-import { CloudflareStateStore, FileSystemStateStore } from "alchemy/state";
+import * as Alchemy from "alchemy";
+import * as Cloudflare from "alchemy/Cloudflare";
+import * as GitHub from "alchemy/GitHub";
+import * as Output from "alchemy/Output";
+import { Stack } from "alchemy/Stack";
 import { config } from "dotenv";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
-const prodDomain = "wageslav3.procka.org";
-const prodUrl = `https://${prodDomain}`;
-const prNumber = process.env.PULL_REQUEST;
-const prDomain = prNumber ? `pr-${prNumber}.${prodDomain}` : undefined;
-const prUrl = prDomain ? `https://${prDomain}` : undefined;
-/** Published Chrome Web Store extension — stable in prod. */
-// Ex: with Firefox extension id:
-//  EXTENSION_ALLOWED_ORIGINS=chrome-extension://abc...,moz-extension://uuid...
+/** Canonical public host after the WageSav3 rename. */
+const CANONICAL_DOMAIN = "wagesav3.procka.org";
+const CANONICAL_URL = `https://${CANONICAL_DOMAIN}`;
+/** Live Chrome extension still calls this host until a new CWS zip ships. */
+const LEGACY_DOMAIN = "wageslav3.procka.org";
+const LEGACY_URL = `https://${LEGACY_DOMAIN}`;
+
+/**
+ * Published Chrome Web Store extension — do not rotate.
+ * Ex: with Firefox: EXTENSION_ALLOWED_ORIGINS=chrome-extension://abc...,moz-extension://uuid...
+ */
 const PROD_CHROME_EXTENSION_ORIGIN = "chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof";
 
-const app = await alchemy("wageslav3", {
-	stateStore: (scope) =>
-		scope.stage === "prod" || scope.stage.startsWith("pr-")
-			? new CloudflareStateStore(scope)
-			: new FileSystemStateStore(scope),
-	password: process.env.ALCHEMY_PASSWORD!,
-});
+/**
+ * v1 physical names were `{app}-{id}-{stage}` with app `wageslav3`.
+ * Pin those names so `alchemy deploy --adopt` takes over existing D1 / Worker
+ * instead of provisioning empty replacements. See https://alchemy.run/migrating-from-v1/
+ */
+function v1PhysicalName(id: string, stage: string) {
+	return `wageslav3-${id}-${stage}`;
+}
 
-const db = await D1Database("database", {
-	migrationsDir: "../../packages/db/prisma/migrations",
-	adopt: true,
-});
+export const Database = Cloudflare.D1.Database(
+	"database",
+	Effect.gen(function* () {
+		const stack = yield* Stack;
+		return {
+			name: v1PhysicalName("database", stack.stage),
+			migrations: "../../packages/db/prisma/migrations",
+		};
+	}),
+);
 
-export const web = await TanStackStart("web", {
-	cwd: "../../apps/web",
-	build: "bun run build",
-	dev: "bun run dev",
-	bindings: {
-		DB: db,
-		BETTER_AUTH_SECRET: alchemy.secret.env.BETTER_AUTH_SECRET!,
-		GOOGLE_CLIENT_ID: alchemy.secret.env.GOOGLE_CLIENT_ID!,
-		GOOGLE_CLIENT_SECRET: alchemy.secret.env.GOOGLE_CLIENT_SECRET!,
-		OPENROUTER_API_KEY: alchemy.secret.env.OPENROUTER_API_KEY!,
-		APP_URL:
-			app.stage === "prod"
-				? prodUrl
-				: app.stage.startsWith("pr-")
-					? (prUrl ?? Worker.DevUrl)
-					: "http://localhost:3000",
-		APP_STAGE: app.stage,
-		EXTENSION_ALLOWED_ORIGINS:
-			app.stage === "prod"
-				? PROD_CHROME_EXTENSION_ORIGIN
-				: (process.env.EXTENSION_ALLOWED_ORIGINS ?? ""),
+export const web = Cloudflare.Website.Vite(
+	"web",
+	Effect.gen(function* () {
+		const stack = yield* Stack;
+		const isProd = stack.stage === "prod";
+		const isPr = stack.stage.startsWith("pr-");
+		const prNumber = isPr ? stack.stage.slice("pr-".length) : undefined;
+
+		const domain = isProd
+			? { name: CANONICAL_DOMAIN, aliases: [LEGACY_DOMAIN] }
+			: isPr && prNumber
+				? {
+						name: `pr-${prNumber}.${CANONICAL_DOMAIN}`,
+						aliases: [`pr-${prNumber}.${LEGACY_DOMAIN}`],
+					}
+				: undefined;
+
+		const appUrl = isProd
+			? CANONICAL_URL
+			: isPr && prNumber
+				? `https://pr-${prNumber}.${CANONICAL_DOMAIN}`
+				: "http://localhost:3000";
+
+		return {
+			name: v1PhysicalName("web", stack.stage),
+			rootDir: "../../apps/web",
+			memo: {
+				include: [
+					"**/*",
+					"../../packages/auth/src/**",
+					"../../packages/db/src/**",
+					"../../packages/env/src/**",
+					"../../packages/env/env.d.ts",
+					"../../packages/ppp/src/**",
+					"../../packages/schemas/src/**",
+					"../../packages/ui/src/**",
+				],
+				lockfile: true,
+			},
+			dev: { port: 3000 },
+			domain,
+			env: {
+				DB: Database,
+				BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
+				GOOGLE_CLIENT_ID: Config.Redacted("GOOGLE_CLIENT_ID"),
+				GOOGLE_CLIENT_SECRET: Config.Redacted("GOOGLE_CLIENT_SECRET"),
+				OPENROUTER_API_KEY: Config.Redacted("OPENROUTER_API_KEY"),
+				APP_URL: appUrl,
+				APP_STAGE: stack.stage,
+				EXTENSION_ALLOWED_ORIGINS: isProd
+					? PROD_CHROME_EXTENSION_ORIGIN
+					: (process.env.EXTENSION_ALLOWED_ORIGINS ?? ""),
+			},
+		};
+	}),
+);
+
+export type WebsiteEnv = Cloudflare.InferEnv<typeof web>;
+
+export default Alchemy.Stack(
+	"wagesav3",
+	{
+		providers: Layer.mergeAll(Cloudflare.providers(), GitHub.providers()),
+		state: Cloudflare.state(),
 	},
-	domains:
-		app.stage === "prod"
-			? [prodDomain]
-			: app.stage.startsWith("pr-") && prDomain
-				? [prDomain]
-				: undefined,
-});
+	Effect.gen(function* () {
+		yield* Database;
+		const website = yield* web;
 
-console.log(`Web    -> ${web.url}`);
-
-if (process.env.PULL_REQUEST) {
-	await GitHubComment("preview-comment", {
-		owner: "slovakian",
-		repository: "WageSlav3",
-		issueNumber: Number(process.env.PULL_REQUEST),
-		body: `## 🚀 Preview Deployed
+		if (process.env.PULL_REQUEST) {
+			yield* GitHub.Comment("preview-comment", {
+				owner: "slovakian",
+				repository: "WageSlav3",
+				issueNumber: Number(process.env.PULL_REQUEST),
+				body: Output.interpolate`## Preview deployed
 
 Your changes have been deployed to a preview environment:
 
-**🌐 Website:** ${web.url}
+**Website:** ${website.url}
 
-Built from commit ${process.env.GITHUB_SHA?.slice(0, 7)}
+Built from commit ${process.env.GITHUB_SHA?.slice(0, 7) ?? "unknown"}
 
 ---
-<sub>🤖 This comment updates automatically with each push.</sub>`,
-	});
-}
+<sub>This comment updates automatically with each push.</sub>`,
+			});
+		}
 
-await app.finalize();
+		return {
+			url: website.url,
+			legacyOrigin: LEGACY_URL,
+		};
+	}),
+);

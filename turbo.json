@@ -38,6 +38,9 @@
 		},
 		"destroy": {
 			"cache": false
+		},
+		"check-env": {
+			"cache": false
 		}
 	}
 }

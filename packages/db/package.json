@@ -1,5 +1,5 @@
 {
-	"name": "@wageslav3/db",
+	"name": "@wagesav3/db",
 	"type": "module",
 	"exports": {
 		".": {
@@ -14,17 +14,17 @@
 		"db:generate": "prisma generate",
 		"db:migrate": "prisma migrate dev",
 		"postinstall": "prisma generate",
-		"test": "vp test run --root ../.. --project @wageslav3/db --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wagesav3/db --passWithNoTests"
 	},
 	"dependencies": {
 		"@prisma/adapter-d1": "^7.7.0",
 		"@prisma/client": "catalog:",
-		"@wageslav3/env": "workspace:*",
+		"@wagesav3/env": "workspace:*",
 		"dotenv": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@wageslav3/config": "workspace:*",
+		"@wagesav3/config": "workspace:*",
 		"prisma": "^7.7.0",
 		"typescript": "catalog:"
 	}

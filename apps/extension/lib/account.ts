@@ -1,12 +1,12 @@
 import { storage } from "wxt/utils/storage";
 
-import { type AccountSnapshot, accountSnapshotSchema } from "@wageslav3/schemas";
+import { type AccountSnapshot, accountSnapshotSchema } from "@wagesav3/schemas";
 
 import { effectiveHourlyRate } from "./effective-rate";
 import { snapshotUrl } from "./extension-origin";
 import type { ExtensionSettings } from "./settings";
 
-export type { AccountSnapshot } from "@wageslav3/schemas";
+export type { AccountSnapshot } from "@wagesav3/schemas";
 
 export const accountSnapshot = storage.defineItem<AccountSnapshot | null>(
 	"local:wageslav3AccountSnapshot",

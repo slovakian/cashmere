@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Skeleton } from "@wageslav3/ui/components/skeleton";
+import { Skeleton } from "@wagesav3/ui/components/skeleton";
 import { Page } from "~/components/page";
 import { useAuth } from "~/features/auth/query";
 

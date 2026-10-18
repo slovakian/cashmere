@@ -8,13 +8,13 @@ import {
 	flagEmoji,
 	getCountry,
 	SUPPORTED_COUNTRY_CODES,
-} from "@wageslav3/ppp";
+} from "@wagesav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@wageslav3/ui/components/dropdown-menu";
+} from "@wagesav3/ui/components/dropdown-menu";
 import {
 	MAX_COMPARISON_COUNTRIES,
 	useComparisons,

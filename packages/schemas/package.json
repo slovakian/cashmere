@@ -1,5 +1,5 @@
 {
-	"name": "@wageslav3/schemas",
+	"name": "@wagesav3/schemas",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,14 +8,14 @@
 		"./db": "./src/db/index.ts"
 	},
 	"scripts": {
-		"test": "vp test run --root ../.. --project @wageslav3/schemas --passWithNoTests"
+		"test": "vp test run --root ../.. --project @wagesav3/schemas --passWithNoTests"
 	},
 	"dependencies": {
 		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
-		"@wageslav3/config": "workspace:*",
+		"@wagesav3/config": "workspace:*",
 		"typescript": "catalog:"
 	}
 }

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { createPrismaClient } from "@wageslav3/db";
+import { createPrismaClient } from "@wagesav3/db";
 import { protectedMiddleware } from "~/data/middleware/protected";
 
 export type WorkSessionBreakRow = {

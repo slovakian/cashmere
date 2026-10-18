@@ -15,14 +15,14 @@
  */
 
 // ---------------------------------------------------------------------------
-// Env mock — @wageslav3/env/server imports from "cloudflare:workers" at module
+// Env mock — @wagesav3/env/server imports from "cloudflare:workers" at module
 // scope, which is unavailable in jsdom. We mock it to inject the real key from
 // process.env so the adapter can make actual OpenRouter calls.
 // ---------------------------------------------------------------------------
 
 import { vi } from "vitest";
 
-vi.mock("@wageslav3/env/server", () => ({
+vi.mock("@wagesav3/env/server", () => ({
 	env: {
 		OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY ?? "",
 		APP_URL: process.env.APP_URL ?? "http://localhost:3000",

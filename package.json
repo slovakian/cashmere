@@ -1,5 +1,5 @@
 {
-	"name": "wageslav3",
+	"name": "wagesav3",
 	"private": true,
 	"workspaces": {
 		"packages": [
@@ -15,7 +15,10 @@
 			"@prisma/client": "^7.7.0",
 			"better-auth": "1.5.5",
 			"@types/react-dom": "^19.2.3",
-			"alchemy": "^0.93.9",
+			"alchemy": "2.0.0-beta.83",
+			"effect": "^4.0.0",
+			"@effect/platform-bun": "^4.0.0",
+			"@effect/platform-node": "^4.0.0",
 			"vite": "npm:@voidzero-dev/vite-plus-core@latest",
 			"vitest": "npm:@voidzero-dev/vite-plus-test@latest",
 			"vite-plus": "latest"
@@ -23,17 +26,18 @@
 	},
 	"type": "module",
 	"scripts": {
-		"dev": "turbo -F @wageslav3/infra dev",
+		"dev": "turbo -F @wagesav3/infra dev",
 		"dev:web": "turbo -F web dev",
 		"dev:extension": "turbo -F extension dev",
-		"dev:infra": "turbo -F @wageslav3/infra dev",
+		"dev:infra": "turbo -F @wagesav3/infra dev",
 		"build": "turbo build",
 		"check-types": "turbo check-types",
-		"db:push": "turbo -F @wageslav3/db db:push",
-		"db:generate": "turbo -F @wageslav3/db db:generate",
-		"db:migrate": "turbo -F @wageslav3/db db:migrate",
-		"deploy": "turbo -F @wageslav3/infra deploy",
-		"destroy": "turbo -F @wageslav3/infra destroy",
+		"check-env": "turbo -F @wagesav3/infra check-env",
+		"db:push": "turbo -F @wagesav3/db db:push",
+		"db:generate": "turbo -F @wagesav3/db db:generate",
+		"db:migrate": "turbo -F @wagesav3/db db:migrate",
+		"deploy": "turbo -F @wagesav3/infra deploy",
+		"destroy": "turbo -F @wagesav3/infra destroy",
 		"lint": "vp lint",
 		"lint:fix": "vp lint --fix",
 		"fmt": "vp fmt",
@@ -43,16 +47,17 @@
 		"prepare": "vp config"
 	},
 	"dependencies": {
-		"@wageslav3/env": "workspace:*",
-		"alchemy": "^0.93.9",
+		"@wagesav3/env": "workspace:*",
+		"alchemy": "catalog:",
 		"dotenv": "catalog:",
+		"effect": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^4.20251213.0",
 		"@tanstack/intent": "^0.0.41",
 		"@types/node": "catalog:",
-		"@wageslav3/config": "workspace:*",
+		"@wagesav3/config": "workspace:*",
 		"turbo": "^2.8.12",
 		"typescript": "catalog:",
 		"vite-plus": "^0.1.23"

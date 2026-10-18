@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { createPrismaClient } from "@wageslav3/db";
+import { createPrismaClient } from "@wagesav3/db";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import { effectiveHourlyMinor } from "~/data/work-session/effective-hourly";
 

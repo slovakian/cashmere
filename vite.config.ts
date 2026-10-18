@@ -8,7 +8,7 @@ export default defineConfig({
 		useTabs: true,
 		singleQuote: false,
 		sortImports: {
-			internalPattern: ["~/", "@wageslav3/"],
+			internalPattern: ["~/", "@wagesav3/"],
 		},
 		sortTailwindcss: {
 			functions: ["clsx", "cva", "cn"],

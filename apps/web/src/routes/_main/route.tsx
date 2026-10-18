@@ -11,7 +11,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarProvider,
-} from "@wageslav3/ui/components/sidebar";
+} from "@wagesav3/ui/components/sidebar";
 import UserMenu from "~/components/user-menu";
 import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { ChatPanel } from "~/features/ai";
@@ -22,7 +22,7 @@ import {
 	noopPersistence,
 	type TimerStoreApi,
 } from "~/features/timer";
-import { WageSlav3Wordmark } from "~/routes/extension/-components/wageslav3-wordmark";
+import { WageSav3Wordmark } from "~/routes/extension/-components/wagesav3-wordmark";
 
 import { ExtensionNavItem } from "./-components/extension-nav-item";
 import { GlitchSymbol } from "./-components/glitch-symbol";
@@ -110,7 +110,7 @@ function RightSidebarContent() {
 				<ChatPanel />
 			) : (
 				<div className="text-muted-foreground p-4 font-mono text-xs">
-					Sign in to chat with the WageSlav3 assistant.
+					Sign in to chat with the WageSav3 assistant.
 				</div>
 			)}
 		</div>
@@ -127,7 +127,7 @@ function LeftSidebarContent() {
 		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
 			<SidebarHeader className="p-0">
 				<div className="border-border flex h-14 shrink-0 flex-col justify-center border-b px-2">
-					<WageSlav3Wordmark className="text-base" />
+					<WageSav3Wordmark className="text-base" />
 					<p className="text-muted-foreground font-mono text-xs">money == time</p>
 				</div>
 			</SidebarHeader>

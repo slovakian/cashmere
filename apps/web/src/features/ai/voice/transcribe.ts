@@ -1,4 +1,4 @@
-import type { AiUsageSummary } from "@wageslav3/schemas";
+import type { AiUsageSummary } from "@wagesav3/schemas";
 
 type LimitErrorBody = { code: "AI_USAGE_LIMIT"; message: string; summary: AiUsageSummary };
 

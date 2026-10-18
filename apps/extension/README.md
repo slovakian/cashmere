@@ -1,4 +1,4 @@
-# WageSlav3 extension (WXT + React)
+# WageSav3 extension (WXT + React)
 
 This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](https://wxt.dev/guide/essentials/project-structure) for day-to-day development.
 
@@ -8,9 +8,9 @@ This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](http
 
 ## Account link
 
-Anyone can use the popup as a standalone hourly-wage entry tool. Signing in to wageslav3 unlocks an extra job picker that swaps the manual wage for the real gross hourly rate of a chosen job (currency follows the job). Pick **"No job (set wage manually)"** at any time to fall back to manual entry.
+Anyone can use the popup as a standalone hourly-wage entry tool. Signing in to WageSav3 unlocks an extra job picker that swaps the manual wage for the real gross hourly rate of a chosen job (currency follows the job). Pick **"No job (set wage manually)"** at any time to fall back to manual entry.
 
-The backend origin is set per build via `WXT_WAGESLAV_ORIGIN` in `.env.development` / `.env.production`. Account state syncs through a bridge content script on the wageslav3 origin plus a background fetch of `/api/extension/snapshot`.
+The backend origin is set per build via `WXT_WAGESLAV_ORIGIN` in `.env.development` / `.env.production` (live CWS zip still uses `https://wageslav3.procka.org`). Account state syncs through a bridge content script on the app origin plus a background fetch of `/api/extension/snapshot`.
 
 ## Scripts
 

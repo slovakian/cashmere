@@ -15,8 +15,8 @@
 	"menuAccent": "subtle",
 	"aliases": {
 		"components": "~/components",
-		"utils": "@wageslav3/ui/lib/utils",
-		"ui": "@wageslav3/ui/components",
+		"utils": "@wagesav3/ui/lib/utils",
+		"ui": "@wagesav3/ui/components",
 		"lib": "~/lib",
 		"hooks": "~/hooks"
 	},

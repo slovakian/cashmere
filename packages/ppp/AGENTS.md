@@ -1,4 +1,4 @@
-# @wageslav3/ppp
+# @wagesav3/ppp
 
 Pure, framework-agnostic purchasing-power-parity conversions.
 

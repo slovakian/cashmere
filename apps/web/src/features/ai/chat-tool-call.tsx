@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Item, ItemContent, ItemMedia, ItemTitle } from "@wageslav3/ui/components/item";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@wagesav3/ui/components/item";
 
 export const TOOL_LABELS: Record<string, { active: string; done: string; failed: string }> = {
 	list_jobs: { active: "Reading jobs", done: "Read jobs", failed: "Couldn't read jobs" },

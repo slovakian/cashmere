@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Country } from "@wageslav3/ppp";
+import type { Country } from "@wagesav3/ppp";
 import {
 	Drawer,
 	DrawerContent,
@@ -8,10 +8,10 @@ import {
 	DrawerHeader,
 	DrawerTitle,
 	DrawerTrigger,
-} from "@wageslav3/ui/components/drawer";
-import { Input } from "@wageslav3/ui/components/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@wageslav3/ui/components/popover";
-import { useIsMobile } from "@wageslav3/ui/hooks/use-mobile";
+} from "@wagesav3/ui/components/drawer";
+import { Input } from "@wagesav3/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@wagesav3/ui/components/popover";
+import { useIsMobile } from "@wagesav3/ui/hooks/use-mobile";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { useTimerField } from "~/features/timer";
 import { formatJobWage } from "~/lib/format-job-wage";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, getCountry, type Country } from "@wageslav3/ppp";
+import { COUNTRIES, countryForCurrency, getCountry, type Country } from "@wagesav3/ppp";
 import { deriveTimerSnapshotUi, type TimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
 import type { TimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { useHydrated } from "~/hooks/use-hydrated";

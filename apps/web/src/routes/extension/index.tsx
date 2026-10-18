@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import * as React from "react";
 
-import { Badge } from "@wageslav3/ui/components/badge";
+import { Badge } from "@wagesav3/ui/components/badge";
 import {
 	Card,
 	CardContent,
@@ -11,15 +11,15 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@wageslav3/ui/components/card";
-import { Field, FieldDescription, FieldLabel } from "@wageslav3/ui/components/field";
-import { Slider } from "@wageslav3/ui/components/slider";
-import { TooltipProvider } from "@wageslav3/ui/components/tooltip";
+} from "@wagesav3/ui/components/card";
+import { Field, FieldDescription, FieldLabel } from "@wagesav3/ui/components/field";
+import { Slider } from "@wagesav3/ui/components/slider";
+import { TooltipProvider } from "@wagesav3/ui/components/tooltip";
 
 import { BrowserCard } from "./-components/browser-card";
 import { ChromeLogo, FirefoxLogo } from "./-components/browser-logos";
 import { SafariLogo } from "./-components/safari-logo";
-import { WageSlav3Wordmark } from "./-components/wageslav3-wordmark";
+import { WageSav3Wordmark } from "./-components/wagesav3-wordmark";
 import { useIntroAnimation } from "./-hooks/use-intro-animation";
 import { MAX_WAGE, MIN_WAGE, hourlyWageAtom } from "./-store/wage-atom";
 
@@ -107,7 +107,7 @@ function ExtensionHomepage() {
 			<div className="bg-background min-h-svh">
 				<div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-6 sm:py-8">
 					<header className="flex items-center">
-						<WageSlav3Wordmark className="text-xl" />
+						<WageSav3Wordmark className="text-xl" />
 					</header>
 
 					<div className="flex flex-col gap-12">
@@ -121,7 +121,7 @@ function ExtensionHomepage() {
 										See prices in hours, not just dollars.
 									</h1>
 									<p className="text-muted-foreground text-base leading-relaxed">
-										Set your hourly wage once. WageSlav3 shows how much work a price costs right
+										Set your hourly wage once. WageSav3 shows how much work a price costs right
 										beside the price on the page.
 									</p>
 								</div>

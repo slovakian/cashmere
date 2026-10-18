@@ -2,7 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 
-import { cn } from "@wageslav3/ui/lib/utils";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 function TooltipProvider({ ...props }: TooltipPrimitive.Provider.Props) {
 	return <TooltipPrimitive.Provider {...props} />;

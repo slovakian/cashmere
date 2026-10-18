@@ -27,13 +27,13 @@ vi.mock("~/data/work-session/update-work-session", () => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Env mock — adapter.ts does `import { env } from "@wageslav3/env/server"` at
+// Env mock — adapter.ts does `import { env } from "@wagesav3/env/server"` at
 // module scope, so we must mock the module before any import resolves it.
 // The scripted adapter is injected, so OPENROUTER_API_KEY is never actually
 // used to make a network call — but the import must succeed.
 // ---------------------------------------------------------------------------
 
-vi.mock("@wageslav3/env/server", () => ({
+vi.mock("@wagesav3/env/server", () => ({
 	env: {
 		OPENROUTER_API_KEY: "test-key",
 		APP_URL: "http://localhost:3000",

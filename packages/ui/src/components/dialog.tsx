@@ -3,8 +3,8 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as React from "react";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { cn } from "@wageslav3/ui/lib/utils";
+import { Button } from "@wagesav3/ui/components/button";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
 	return <DialogPrimitive.Root data-slot="dialog" {...props} />;

@@ -96,8 +96,8 @@ Middleware can be chained: `.middleware([protectedMiddleware, myMiddleware])`. O
 - `createServerFn` from `@tanstack/react-start`
 - `createMiddleware` from `@tanstack/react-start`
 - `z` from `zod`
-- DB access via `createPrismaClient` from `@wageslav3/db`
-- Auth via `createAuth` from `@wageslav3/auth`
+- DB access via `createPrismaClient` from `@wagesav3/db`
+- Auth via `createAuth` from `@wagesav3/auth`
 - Path alias: `~/` maps to `src/`
 
 ## Rules

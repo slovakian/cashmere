@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 
-import type { AccountSnapshotJob } from "@wageslav3/schemas";
+import type { AccountSnapshotJob } from "@wagesav3/schemas";
 import {
 	Card,
 	CardContent,
@@ -9,8 +9,8 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@wageslav3/ui/components/card";
-import { Checkbox } from "@wageslav3/ui/components/checkbox";
+} from "@wagesav3/ui/components/card";
+import { Checkbox } from "@wagesav3/ui/components/checkbox";
 import {
 	Field,
 	FieldContent,
@@ -18,19 +18,19 @@ import {
 	FieldGroup,
 	FieldLabel,
 	FieldTitle,
-} from "@wageslav3/ui/components/field";
+} from "@wagesav3/ui/components/field";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
 	InputGroupText,
-} from "@wageslav3/ui/components/input-group";
+} from "@wagesav3/ui/components/input-group";
 import {
 	NativeSelect,
 	NativeSelectOptGroup,
 	NativeSelectOption,
-} from "@wageslav3/ui/components/native-select";
-import { ToggleGroup, ToggleGroupItem } from "@wageslav3/ui/components/toggle-group";
+} from "@wagesav3/ui/components/native-select";
+import { ToggleGroup, ToggleGroupItem } from "@wagesav3/ui/components/toggle-group";
 import { resolveActiveWage } from "~/lib/account";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,

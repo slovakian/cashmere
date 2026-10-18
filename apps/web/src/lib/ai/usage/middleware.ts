@@ -33,7 +33,7 @@ export function createAiUsageMiddleware(userId: string): ChatMiddleware {
 	};
 
 	return {
-		name: "wageslav3-ai-usage",
+		name: "wagesav3-ai-usage",
 		onStart(ctx) {
 			requestId = ctx.requestId;
 			model = ctx.model;

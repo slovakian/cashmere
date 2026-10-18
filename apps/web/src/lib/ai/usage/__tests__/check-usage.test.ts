@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUnique = vi.fn<() => Promise<{ totalTokens: number } | null>>();
 
-vi.mock("@wageslav3/db", () => ({
+vi.mock("@wagesav3/db", () => ({
 	createPrismaClient: () => ({
 		aiChatUsageDaily: { findUnique },
 	}),
@@ -10,7 +10,7 @@ vi.mock("@wageslav3/db", () => ({
 
 const envMock = vi.hoisted(() => ({ APP_STAGE: "jason" }));
 
-vi.mock("@wageslav3/env/server", () => ({
+vi.mock("@wagesav3/env/server", () => ({
 	env: envMock,
 }));
 

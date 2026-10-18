@@ -1,10 +1,10 @@
 {
-	"extends": "@wageslav3/config/tsconfig.base.json",
+	"extends": "@wagesav3/config/tsconfig.base.json",
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
 		"paths": {
-			"@wageslav3/ui/*": ["./src/*"]
+			"@wagesav3/ui/*": ["./src/*"]
 		}
 	},
 	"include": ["src/**/*.ts", "src/**/*.tsx"],

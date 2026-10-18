@@ -21,7 +21,7 @@
 		"noUncheckedSideEffectImports": true,
 		"paths": {
 			"~/*": ["./src/*"],
-			"@wageslav3/ui/*": ["../../packages/ui/src/*"]
+			"@wagesav3/ui/*": ["../../packages/ui/src/*"]
 		}
 	}
 }

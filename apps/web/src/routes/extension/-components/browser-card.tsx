@@ -1,9 +1,9 @@
 import * as React from "react";
 
-import { Button } from "@wageslav3/ui/components/button";
-import { Card, CardFooter, CardHeader, CardTitle } from "@wageslav3/ui/components/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@wageslav3/ui/components/tooltip";
-import { cn } from "@wageslav3/ui/lib/utils";
+import { Button } from "@wagesav3/ui/components/button";
+import { Card, CardFooter, CardHeader, CardTitle } from "@wagesav3/ui/components/card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@wagesav3/ui/components/tooltip";
+import { cn } from "@wagesav3/ui/lib/utils";
 
 const COMING_SOON = "Coming soon... I promise!";
 

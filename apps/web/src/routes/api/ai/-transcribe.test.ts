@@ -6,11 +6,11 @@ const mocks = vi.hoisted(() => ({
 	recordAiUsage: vi.fn<(input: unknown) => Promise<void>>(),
 }));
 
-vi.mock("@wageslav3/auth", () => ({
+vi.mock("@wagesav3/auth", () => ({
 	createAuth: () => ({ api: { getSession: mocks.getSession } }),
 }));
-vi.mock("@wageslav3/env/server", () => ({
-	env: { OPENROUTER_API_KEY: "test-key", APP_URL: "https://wageslav3.test" },
+vi.mock("@wagesav3/env/server", () => ({
+	env: { OPENROUTER_API_KEY: "test-key", APP_URL: "https://wagesav3.test" },
 }));
 vi.mock("@tanstack/react-start/server", () => ({
 	getRequestHeaders: () => new Headers(),
@@ -42,7 +42,7 @@ function audioRequest(form: FormData = audioForm()): Request {
 	const signal = new AbortController().signal;
 	const fake = {
 		method: "POST",
-		url: "https://wageslav3.local/api/ai/transcribe",
+		url: "https://wagesav3.local/api/ai/transcribe",
 		headers: new Headers(),
 		signal,
 		formData: async () => form,

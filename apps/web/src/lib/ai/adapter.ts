@@ -1,6 +1,6 @@
 import { createOpenRouterText } from "@tanstack/ai-openrouter";
 
-import { env } from "@wageslav3/env/server";
+import { env } from "@wagesav3/env/server";
 
 import { OPENROUTER_APP_TITLE, OPENROUTER_DEFAULT_MODEL } from "./constants";
 

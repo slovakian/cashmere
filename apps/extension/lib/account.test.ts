@@ -1,7 +1,7 @@
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AccountSnapshot } from "@wageslav3/schemas";
+import type { AccountSnapshot } from "@wagesav3/schemas";
 
 import {
 	accountSnapshot,

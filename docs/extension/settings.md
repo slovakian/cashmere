@@ -48,7 +48,7 @@ re-read → rescan), so edits take effect immediately and cleanly.
 
 ## A note on where the schema lives
 
-The spec suggested the settings shape live in `@wageslav3/schemas` so web and
+The spec suggested the settings shape live in `@wagesav3/schemas` so web and
 extension agree. It currently lives **extension-local** to avoid touching the web
 sign-in sync path. Moving it into the shared package is a sensible follow-up if you
 want signed-in sync of the new engine fields.

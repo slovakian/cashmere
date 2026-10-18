@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { countryCodeEnum } from "@wageslav3/schemas";
+import { countryCodeEnum } from "@wagesav3/schemas";
 
-export type { CountryCode } from "@wageslav3/schemas";
+export type { CountryCode } from "@wagesav3/schemas";
 
 export const countrySchema = z.object({
 	code: countryCodeEnum,

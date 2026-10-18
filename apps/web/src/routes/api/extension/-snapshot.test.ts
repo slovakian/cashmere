@@ -5,13 +5,13 @@ import { Route } from "./snapshot";
 const getSession = vi.fn<() => Promise<unknown>>();
 const findMany = vi.fn<() => Promise<unknown>>();
 
-vi.mock("@wageslav3/auth", () => ({
+vi.mock("@wagesav3/auth", () => ({
 	createAuth: () => ({ api: { getSession } }),
 }));
-vi.mock("@wageslav3/db", () => ({
+vi.mock("@wagesav3/db", () => ({
 	createPrismaClient: () => ({ job: { findMany } }),
 }));
-vi.mock("@wageslav3/env/server", () => ({
+vi.mock("@wagesav3/env/server", () => ({
 	env: { EXTENSION_ALLOWED_ORIGINS: "chrome-extension://abc" },
 }));
 
@@ -21,7 +21,7 @@ const handler = (Route.options as any).server.handlers.GET as (ctx: {
 }) => Promise<Response>;
 
 function request(originHeader: string | null = "chrome-extension://abc") {
-	return new Request("https://wageslav3.procka.org/api/extension/snapshot", {
+	return new Request("https://wagesav3.procka.org/api/extension/snapshot", {
 		headers: originHeader ? { origin: originHeader } : {},
 	});
 }
