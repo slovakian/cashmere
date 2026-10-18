@@ -42,6 +42,59 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      - name: Probe Cloudflare token APIs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          if not token.strip():
+              print("CLOUDFLARE_API_TOKEN is empty")
+              sys.exit(1)
+
+          def call(path):
+              req = urllib.request.Request(
+                  f"https://api.cloudflare.com/client/v4{path}",
+                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      body = json.loads(r.read().decode())
+                      return r.status, body
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode("utf-8", "replace")
+                  try:
+                      body = json.loads(raw)
+                  except json.JSONDecodeError:
+                      body = {"raw": raw[:400]}
+                  return e.code, body
+
+          st, verify = call("/user/tokens/verify")
+          token_id = (verify.get("result") or {}).get("id")
+          print(f"verify HTTP {st} token_id={token_id} success={verify.get('success')} errors={verify.get('errors')}")
+          probes = [
+              ("d1_list", f"/accounts/{acct}/d1/database?per_page=1"),
+              ("secrets_store", f"/accounts/{acct}/secrets_store/stores"),
+              ("workers_subdomain", f"/accounts/{acct}/workers/subdomain"),
+          ]
+          failed = False
+          for name, path in probes:
+              st, body = call(path)
+              print(f"{name} HTTP {st} success={body.get('success')} errors={body.get('errors')}")
+              if name == "d1_list" and st != 200:
+                  failed = True
+          if failed:
+              print(
+                  "Alchemy v2 adopt lists D1 by name. The repo CLOUDFLARE_API_TOKEN cannot "
+                  "GET /accounts/.../d1/database. Use the account token github-CIToken-dev-jason "
+                  "(D1 Write + Workers Scripts Write + Secrets Store Write), not a user token."
+              )
+              sys.exit(1)
+          PY
+
       - name: Deploy
         run: bun run deploy
         env:
