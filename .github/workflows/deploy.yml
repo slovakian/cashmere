@@ -74,7 +74,11 @@ jobs:
 
           st, verify = call("/user/tokens/verify")
           token_id = (verify.get("result") or {}).get("id")
-          print(f"verify HTTP {st} token_id={token_id} success={verify.get('success')} errors={verify.get('errors')}")
+          print(
+              f"verify HTTP {st} token_id={token_id} success={verify.get('success')} "
+              f"errors={verify.get('errors')} "
+              "(401 on /user/tokens/verify is normal for account-owned tokens)"
+          )
           probes = [
               ("d1_list", f"/accounts/{acct}/d1/database?per_page=1"),
               ("secrets_store", f"/accounts/{acct}/secrets_store/stores"),
@@ -88,9 +92,10 @@ jobs:
                   failed = True
           if failed:
               print(
-                  "Alchemy v2 adopt lists D1 by name. The repo CLOUDFLARE_API_TOKEN cannot "
-                  "GET /accounts/.../d1/database. Use the account token github-CIToken-dev-jason "
-                  "(D1 Write + Workers Scripts Write + Secrets Store Write), not a user token."
+                  "Repo secret CLOUDFLARE_API_TOKEN is rejected by the Cloudflare API "
+                  "(D1 list did not return 200). Replace it with a valid account token "
+                  "that has D1 Write, Workers Scripts Write, DNS Write, SSL Write, "
+                  "Account Settings Write, and Secrets Store Write, then re-run this workflow."
               )
               sys.exit(1)
           PY
