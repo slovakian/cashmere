@@ -1,24 +1,23 @@
-// apps/extension/lib/extension-origin.ts
 // WXT exposes import.meta.env.WXT_* values at build time.
 // See https://wxt.dev/guide/essentials/config/environment-variables.html
 
 const FALLBACK_ORIGIN = "http://localhost:3000";
 
-export const WAGESLAV_ORIGIN: string =
-	(import.meta.env.WXT_WAGESLAV_ORIGIN as string | undefined) ?? FALLBACK_ORIGIN;
+export const WAGESAV3_ORIGIN: string =
+	(import.meta.env.WXT_WAGESAV3_ORIGIN as string | undefined) ?? FALLBACK_ORIGIN;
 
 export function snapshotUrl(): string {
-	return `${WAGESLAV_ORIGIN}/api/extension/snapshot`;
+	return `${WAGESAV3_ORIGIN}/api/extension/snapshot`;
 }
 
 export function signInUrl(): string {
-	return `${WAGESLAV_ORIGIN}/login?return=extension`;
+	return `${WAGESAV3_ORIGIN}/login?return=extension`;
 }
 
 export function manageJobsUrl(): string {
-	return `${WAGESLAV_ORIGIN}/jobs`;
+	return `${WAGESAV3_ORIGIN}/jobs`;
 }
 
 export function signOutUrl(): string {
-	return `${WAGESLAV_ORIGIN}/`;
+	return `${WAGESAV3_ORIGIN}/`;
 }

@@ -1,8 +1,8 @@
 {
 	"name": "extension",
-	"version": "1.2.0",
+	"version": "1.3.0",
 	"private": true,
-	"description": "WageSlav3 browser extension",
+	"description": "WageSav3 browser extension",
 	"type": "module",
 	"scripts": {
 		"dev": "wxt --port 5555",

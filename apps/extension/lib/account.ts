@@ -9,7 +9,7 @@ import type { ExtensionSettings } from "./settings";
 export type { AccountSnapshot } from "@wagesav3/schemas";
 
 export const accountSnapshot = storage.defineItem<AccountSnapshot | null>(
-	"local:wageslav3AccountSnapshot",
+	"local:wagesav3AccountSnapshot",
 	{ fallback: null },
 );
 

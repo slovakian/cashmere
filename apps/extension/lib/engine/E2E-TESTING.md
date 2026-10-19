@@ -59,7 +59,7 @@ The E2E doc's recommended approach:
    every tick and the page does not freeze (§6.6). This is the key regression test
    for the freeze the previous build hit.
 5. **Self-exclusion** — a page carrying
-   `<meta name="wageslav3-extension" content="disabled">` (as `apps/web` now does)
+   `<meta name="wagesav3-extension" content="disabled">` (as `apps/web` now does)
    → zero badges (§6.14).
 
 ### Suggested location

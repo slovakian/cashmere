@@ -7,8 +7,6 @@ import { createPrismaClient } from "@wagesav3/db";
 import { env } from "@wagesav3/env/server";
 
 const CANONICAL_URL = "https://wagesav3.procka.org";
-/** Live Chrome extension still authenticates against this host until a new zip ships. */
-const LEGACY_URL = "https://wageslav3.procka.org";
 const PRODUCTION_URL = CANONICAL_URL;
 
 function isPullRequestDeploy(appUrl: string) {
@@ -25,9 +23,7 @@ export function createAuth() {
 		trustedOrigins: [
 			env.APP_URL,
 			CANONICAL_URL,
-			LEGACY_URL,
 			"https://pr-*.wagesav3.procka.org",
-			"https://pr-*.wageslav3.procka.org",
 			...(env.EXTENSION_ALLOWED_ORIGINS ?? "")
 				.split(",")
 				.map((s) => s.trim())

@@ -73,7 +73,7 @@ layers:
 `createEngineController(deps)` → `{ isDisabled, annotate, rescan, start, stop }`.
 
 - **Self-exclusion (§6.14).** On `start()`, if the page carries
-  `<meta name="wageslav3-extension" content="disabled">`, the controller returns
+  `<meta name="wagesav3-extension" content="disabled">`, the controller returns
   immediately. The WageSav3 app sets this tag (see
   [`apps/web/src/routes/__root.tsx`](../../apps/web/src/routes/__root.tsx)), so the
   engine never fights our own React timer — and it's domain-independent, surviving

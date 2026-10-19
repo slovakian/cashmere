@@ -45,7 +45,7 @@ Firefox/Edge are not configured in this repo's submit env; Chrome-only unless `.
 - Do **not** run `wxt submit` without explicit user approval (uploads to the live listing).
 - Do **not** commit `.output/` ZIPs or build artifacts.
 - Do **not** duplicate version in `wxt.config.ts` — only `package.json`.
-- Do **not** weaken production host patterns: `wxt.config.ts` always includes `https://wageslav3.procka.org/*` (live CWS zip) and `https://wagesav3.procka.org/*` (canonical). Do not rotate the Chrome extension ID.
+- Do **not** weaken production host patterns: `wxt.config.ts` always includes `https://wagesav3.procka.org/*`. Do not rotate the Chrome extension ID (`anhkcmapjhiiofpcgglfljphdgppilof`).
 
 ## Day-to-day development
 

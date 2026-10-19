@@ -1,7 +1,7 @@
 import type { PreferencesSlice, TimerPersistence, TimerSliceCreator } from "../types";
 
 /** Kept identical to the legacy timer so existing localStorage carries over. */
-export const PREFERENCES_STORAGE_KEY = "wageslav3.timer.preferences";
+export const PREFERENCES_STORAGE_KEY = "wagesav3.timer.preferences";
 export const DEFAULT_HOURLY_WAGE = "25";
 export const DEFAULT_HOME_COUNTRY = "US";
 export const MAX_COMPARISON_COUNTRIES = 3;
