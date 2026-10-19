@@ -29,4 +29,9 @@ declare module "@tanstack/react-router" {
 	interface Register {
 		router: ReturnType<typeof getRouter>;
 	}
+
+	interface StaticDataRouteOption {
+		/** Route is prerendered at build time; must also be listed in `prerender` pages in vite.config.ts. */
+		prerender?: boolean;
+	}
 }

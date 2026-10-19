@@ -12,7 +12,9 @@ export interface RouterAppContext {
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
-	beforeLoad: async ({ context }) => {
+	beforeLoad: async ({ context, matches }) => {
+		// Prerendered pages are built without a request, so they must not bake a session into HTML.
+		if (matches.some((match) => match.staticData.prerender)) return;
 		await prefetchAuth(context.queryClient);
 	},
 	head: () => ({

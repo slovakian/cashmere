@@ -47,6 +47,7 @@
 		"zustand": "^5.0.8"
 	},
 	"devDependencies": {
+		"@alchemy.run/cloudflare-runtime": "2.0.0-beta.83",
 		"@cloudflare/vite-plugin": "^1.17.1",
 		"@tanstack/devtools-vite": "latest",
 		"@tanstack/react-router-devtools": "^1.166.13",

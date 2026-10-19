@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
@@ -29,6 +30,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExtensionRoute = ExtensionRouteImport.update({
   id: '/extension',
   path: '/extension',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/jobs': typeof MainJobsRouteRouteWithChildren
   '/sessions': typeof MainSessionsRouteRouteWithChildren
   '/login': typeof AuthLoginRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/login': typeof AuthLoginRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/extension': typeof ExtensionRouteWithChildren
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/_main/jobs': typeof MainJobsRouteRouteWithChildren
   '/_main/sessions': typeof MainSessionsRouteRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/'
     | '/settings'
     | '/extension'
+    | '/privacy-policy'
     | '/jobs'
     | '/sessions'
     | '/login'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/privacy-policy'
     | '/login'
     | '/settings/account'
     | '/settings/danger-zone'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/_auth'
     | '/extension'
+    | '/privacy-policy'
     | '/_main/jobs'
     | '/_main/sessions'
     | '/_auth/login'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   ExtensionRoute: typeof ExtensionRouteWithChildren
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAiTranscribeRoute: typeof ApiAiTranscribeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -251,6 +264,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/extension': {
       id: '/extension'
       path: '/extension'
@@ -471,6 +491,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   ExtensionRoute: ExtensionRouteWithChildren,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAiTranscribeRoute: ApiAiTranscribeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
