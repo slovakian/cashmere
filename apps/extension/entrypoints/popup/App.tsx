@@ -181,7 +181,7 @@ export default function App() {
 	return (
 		<Card size="sm" className="w-[22rem] rounded-none border-0 shadow-none ring-0">
 			<CardHeader className="gap-1.5">
-				<CardTitle className="font-mono text-xl">WageSlav3</CardTitle>
+				<CardTitle className="font-mono text-xl">WageSav3</CardTitle>
 				<CardDescription>
 					Convert prices into work time using your hourly wage in{" "}
 					<code className="bg-muted rounded-sm px-1 py-px text-[0.6875rem]">{currency.code}</code>.
@@ -196,7 +196,7 @@ export default function App() {
 							onClick={() => void browser.tabs.create({ url: signInUrl() })}
 							className="border-border text-foreground hover:bg-accent flex w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors"
 						>
-							Sign in to wageslav3
+							Sign in to WageSav3
 						</button>
 						<p className="text-muted-foreground text-center text-xs">
 							Sign in to use your real job&apos;s wage.
@@ -220,7 +220,7 @@ export default function App() {
 								onClick={() => void browser.tabs.create({ url: manageJobsUrl() })}
 								className="border-border text-foreground hover:bg-accent flex w-full items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors"
 							>
-								Create a job on wageslav3 →
+								Create a job on WageSav3 →
 							</button>
 						</div>
 					</div>
@@ -257,7 +257,7 @@ export default function App() {
 							onClick={() => void browser.tabs.create({ url: manageJobsUrl() })}
 							className="text-muted-foreground hover:text-foreground self-start text-xs transition-colors"
 						>
-							Manage on wageslav3 →
+							Manage on WageSav3 →
 						</button>
 					</div>
 				)}
@@ -316,7 +316,7 @@ export default function App() {
 									<InputGroupText className="text-xs">/hr</InputGroupText>
 								</InputGroupAddon>
 							</InputGroup>
-							{lockedToJob && <p className="text-muted-foreground text-xs">Edit on wageslav3.</p>}
+							{lockedToJob && <p className="text-muted-foreground text-xs">Edit on WageSav3.</p>}
 						</Field>
 
 						<Field data-disabled={!ready || lockedToJob ? true : undefined}>

@@ -18,12 +18,9 @@ import {
 config({ path: "./.env" });
 config({ path: "../../apps/web/.env" });
 
-/** Canonical public host after the WageSav3 rename. */
+/** Canonical public host. */
 const CANONICAL_DOMAIN = "wagesav3.procka.org";
 const CANONICAL_URL = `https://${CANONICAL_DOMAIN}`;
-/** Live Chrome extension still calls this host until a new CWS zip ships. */
-const LEGACY_DOMAIN = "wageslav3.procka.org";
-const LEGACY_URL = `https://${LEGACY_DOMAIN}`;
 
 /**
  * Published Chrome Web Store extension — do not rotate.
@@ -40,7 +37,7 @@ function v1PhysicalName(id: string, stage: string) {
 	return `wageslav3-${id}-${stage}`;
 }
 
-/** Zone that already hosts wageslav3.procka.org. Both product hosts live here. */
+/** Zone that hosts wagesav3.procka.org. */
 const ZONE_NAME = "procka.org";
 
 const STATE_STORE_URL =
@@ -80,7 +77,6 @@ function workerDomain(stage: string) {
 	if (stage === "prod") {
 		return {
 			name: CANONICAL_DOMAIN,
-			aliases: [LEGACY_DOMAIN],
 			zoneName: ZONE_NAME,
 		};
 	}
@@ -88,7 +84,6 @@ function workerDomain(stage: string) {
 		const prNumber = stage.slice("pr-".length);
 		return {
 			name: `pr-${prNumber}.${CANONICAL_DOMAIN}`,
-			aliases: [`pr-${prNumber}.${LEGACY_DOMAIN}`],
 			zoneName: ZONE_NAME,
 		};
 	}
@@ -192,7 +187,6 @@ Built from commit ${process.env.GITHUB_SHA?.slice(0, 7) ?? "unknown"}
 
 		return {
 			url: website.url,
-			legacyOrigin: LEGACY_URL,
 		};
 	}),
 );

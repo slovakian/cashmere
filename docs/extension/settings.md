@@ -1,7 +1,7 @@
 # Settings
 
 Settings live in [`apps/extension/lib/settings.ts`](../../apps/extension/lib/settings.ts),
-stored in `storage.local` under `local:wageslav3ExtensionSettings`.
+stored in `storage.local` under `local:wagesav3ExtensionSettings`.
 `normalizeExtensionSettings(partial)` validates and fills defaults for any stored
 shape, so a missing or corrupt field never crashes the engine.
 

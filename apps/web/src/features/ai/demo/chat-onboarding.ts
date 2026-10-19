@@ -1,6 +1,6 @@
 import type { OnboardingReason, OnboardingStatus } from "./types";
 
-export const CHAT_ONBOARDING_STORAGE_KEY = "wageslav3.ai.chatOnboarding";
+export const CHAT_ONBOARDING_STORAGE_KEY = "wagesav3.ai.chatOnboarding";
 
 export type StoredChatOnboarding = {
 	status: OnboardingStatus;

@@ -18,7 +18,7 @@ describe("engine-controller — self-exclusion (§6.14)", () => {
 	it("reports disabled when the opt-out meta tag is present", () => {
 		expect.hasAssertions();
 		document.head.innerHTML =
-			'<meta name="wageslav3-extension" content="disabled">';
+			'<meta name="wagesav3-extension" content="disabled">';
 		const controller = createEngineController({
 			resolveContext: ctx,
 			buildBadge: badge,
@@ -29,7 +29,7 @@ describe("engine-controller — self-exclusion (§6.14)", () => {
 	it("annotates nothing when start() runs on a disabled page", () => {
 		expect.hasAssertions();
 		document.head.innerHTML =
-			'<meta name="wageslav3-extension" content="disabled">';
+			'<meta name="wagesav3-extension" content="disabled">';
 		document.body.innerHTML = "<p>$5</p>";
 		createEngineController({ resolveContext: ctx, buildBadge: badge }).start();
 		expect(document.querySelectorAll("[data-ws3]")).toHaveLength(0);

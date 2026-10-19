@@ -15,7 +15,7 @@ export const ANIMATION_PHASE1_DURATION = 1400; // Ramp up
 export const ANIMATION_HOLD_DURATION = 500; // Pause at peak
 export const ANIMATION_PHASE2_DURATION = 1100; // Settle down
 
-export const COOKIE_NAME = "wageslav3_intro_seen";
+export const COOKIE_NAME = "wagesav3_intro_seen";
 // Set to true to start checking/writing the cookie
 export const ENABLE_INTRO_COOKIE = false;
 

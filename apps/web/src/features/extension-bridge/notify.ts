@@ -5,7 +5,7 @@ import { authQueryOptions } from "~/features/auth/query";
 
 export type ExtensionEventKind = "login" | "logout" | "jobChange";
 
-export const EXTENSION_EVENT_NAME = "wageslav3:auth-changed";
+export const EXTENSION_EVENT_NAME = "wagesav3:auth-changed";
 
 export function notifyExtension(kind: ExtensionEventKind): void {
 	if (typeof window === "undefined") return;

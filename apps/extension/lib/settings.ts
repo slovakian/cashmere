@@ -52,7 +52,7 @@ export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
 
 /** Stored in chrome.storage.local. */
 export const extensionSettings = storage.defineItem<ExtensionSettings>(
-	"local:wageslav3ExtensionSettings",
+	"local:wagesav3ExtensionSettings",
 	{
 		fallback: DEFAULT_EXTENSION_SETTINGS,
 	},

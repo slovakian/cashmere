@@ -27,7 +27,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 			{
 				// Tells the WageSav3 price-detection extension to leave this app alone
 				// (§6.14). Domain-independent, so it survives preview/staging branches.
-				name: "wageslav3-extension",
+				name: "wagesav3-extension",
 				content: "disabled",
 			},
 			{

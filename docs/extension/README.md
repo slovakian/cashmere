@@ -42,8 +42,8 @@ the popup, never in the page.
 ## Foundation (unchanged, supporting context)
 
 - **WXT (MV3)** across Chrome (primary), Firefox, and Safari.
-- The **account bridge**: `wageslav-bridge.content.ts` listens for
-  `wageslav3:auth-changed` on the app origin; the background fetches
+- The **account bridge**: `wagesav3-bridge.content.ts` listens for
+  `wagesav3:auth-changed` on the app origin; the background fetches
   `/api/extension/snapshot` and caches it in `storage.local`.
 - Shared packages `@wagesav3/schemas` (snapshot schema), `@wagesav3/config`,
   `@wagesav3/ui` (popup only).

@@ -9,6 +9,6 @@ export const ASCII_TITLE = String.raw`
 	.replace(/^\n/, "")
 	.trimEnd();
 
-export const STORAGE_KEY = "wageslav3.timer.preferences";
+export const STORAGE_KEY = "wagesav3.timer.preferences";
 
 export const DEFAULT_HOME_COUNTRY = "US";
