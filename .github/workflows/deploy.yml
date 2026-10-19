@@ -136,30 +136,46 @@ jobs:
         run: bun install
 
       - name: Safety check
+        id: safety
         run: |
           if [ "${{ env.STAGE }}" = "prod" ]; then
             echo "ERROR: Cannot destroy prod environment in cleanup job"
             exit 1
           fi
+          case "${{ env.STAGE }}" in
+            ""|*prod*)
+              echo "ERROR: Refusing cleanup for STAGE='${{ env.STAGE }}'"
+              exit 1
+              ;;
+          esac
 
       - name: Destroy preview environment
+        continue-on-error: true
         run: bun run destroy
         env:
           ALCHEMY_STAGE: ${{ env.STAGE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PULL_REQUEST: ${{ github.event.number }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ALCHEMY_STATE_STORE_TOKEN: ${{ secrets.ALCHEMY_STATE_STORE_TOKEN }}
           ALCHEMY_STATE_STORE_URL: https://alchemy-state-store.slovakia.workers.dev
 
       - name: Delete preview worker by v1 physical name
-        if: ${{ env.STAGE != 'prod' }}
+        if: ${{ always() && steps.safety.outcome == 'success' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           name="wageslav3-web-${STAGE}"
+          if [ "$name" = "wageslav3-web-prod" ]; then
+            echo "ERROR: refusing to delete prod worker"
+            exit 1
+          fi
           echo "Deleting Worker ${name} if it exists"
           code=$(curl -sS -o /tmp/cf-del.json -w "%{http_code}" -X DELETE \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${name}" \
@@ -170,3 +186,68 @@ jobs:
             200|404) exit 0 ;;
             *) echo "Cloudflare delete Worker returned HTTP ${code}"; exit 1 ;;
           esac
+
+      - name: Delete preview D1 by v1 physical name
+        if: ${{ always() && steps.safety.outcome == 'success' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          name="wageslav3-database-${STAGE}"
+          if [ "$name" = "wageslav3-database-prod" ]; then
+            echo "ERROR: refusing to delete prod D1"
+            exit 1
+          fi
+          python3 <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          name = f"wageslav3-database-{os.environ['STAGE']}"
+          if name == "wageslav3-database-prod":
+              print("ERROR: refusing to delete prod D1")
+              sys.exit(1)
+
+          def call(method, path):
+              req = urllib.request.Request(
+                  f"https://api.cloudflare.com/client/v4{path}",
+                  method=method,
+                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, json.loads(r.read().decode())
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode("utf-8", "replace")
+                  try:
+                      body = json.loads(raw)
+                  except json.JSONDecodeError:
+                      body = {"raw": raw[:400]}
+                  return e.code, body
+
+          dbid = None
+          page = 1
+          while page <= 20:
+              st, body = call("GET", f"/accounts/{acct}/d1/database?per_page=50&page={page}")
+              if st != 200:
+                  print(f"D1 list HTTP {st} {body}")
+                  sys.exit(1)
+              rows = body.get("result") or []
+              for row in rows:
+                  if row.get("name") == name:
+                      dbid = row.get("uuid") or row.get("id")
+                      break
+              if dbid or len(rows) < 50:
+                  break
+              page += 1
+          if not dbid:
+              print(f"No D1 named {name} (already gone)")
+              sys.exit(0)
+          print(f"Deleting D1 {name} {dbid}")
+          st, body = call("DELETE", f"/accounts/{acct}/d1/database/{dbid}")
+          print(json.dumps(body)[:1000])
+          if st in (200, 404):
+              sys.exit(0)
+          print(f"Cloudflare delete D1 returned HTTP {st}")
+          sys.exit(1)
+          PY
