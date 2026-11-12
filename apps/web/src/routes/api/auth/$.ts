@@ -5,13 +5,15 @@ import { createAuth } from "@wagesav3/auth";
 export const Route = createFileRoute("/api/auth/$")({
 	server: {
 		handlers: {
-			GET: ({ request }) => {
+			GET: async ({ request }) => {
 				const auth = createAuth();
-				return auth.handler(request);
+
+				return await auth.handler(request);
 			},
-			POST: ({ request }) => {
+			POST: async ({ request }) => {
 				const auth = createAuth();
-				return auth.handler(request);
+
+				return await auth.handler(request);
 			},
 		},
 	},

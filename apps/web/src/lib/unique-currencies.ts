@@ -2,9 +2,11 @@ import { COUNTRIES } from "@wagesav3/ppp";
 
 function buildSupportedCurrencyCodes(): string[] {
 	const set = new Set<string>();
+
 	for (const c of Object.values(COUNTRIES)) {
 		set.add(c.currency);
 	}
+
 	return [...set].sort((a, b) => a.localeCompare(b));
 }
 

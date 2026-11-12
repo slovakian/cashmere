@@ -11,6 +11,7 @@ describe("createJobDef.inputSchema", () => {
 			countryCode: "US",
 			hourlyRateMinor: 1800,
 		});
+
 		expect(parsed.success).toBe(true);
 	});
 
@@ -20,10 +21,12 @@ describe("createJobDef.inputSchema", () => {
 			wageType: "SALARY",
 			currency: "USD",
 			countryCode: "US",
-			annualSalaryMinor: 25000000,
+			annualSalaryMinor: 25_000_000,
 			annualHours: 1932,
-			notes: "45h/week × (52 − 4 weeks vacation) − ~12 holidays; lunch as job-time.",
+			notes:
+				"45h/week × (52 − 4 weeks vacation) − ~12 holidays; lunch as job-time.",
 		});
+
 		expect(parsed.success).toBe(true);
 	});
 
@@ -34,6 +37,7 @@ describe("createJobDef.inputSchema", () => {
 			currency: "USD",
 			hourlyRateMinor: 1800,
 		});
+
 		expect(parsed.success).toBe(false);
 	});
 
@@ -45,6 +49,7 @@ describe("createJobDef.inputSchema", () => {
 			countryCode: "USA",
 			hourlyRateMinor: 100,
 		});
+
 		expect(parsed.success).toBe(false);
 	});
 
@@ -56,6 +61,7 @@ describe("createJobDef.inputSchema", () => {
 			countryCode: "US",
 			hourlyRateMinor: 100,
 		});
+
 		expect(parsed.success).toBe(false);
 	});
 
@@ -69,6 +75,7 @@ describe("createJobDef.inputSchema", () => {
 			annualHours: 1000,
 			notes: "x".repeat(2001),
 		});
+
 		expect(parsed.success).toBe(false);
 	});
 });
@@ -85,8 +92,14 @@ describe("createSessionDef.inputSchema", () => {
 		const parsed = createSessionDef.inputSchema!.safeParse({
 			startedAt: "2026-05-20T08:00:00-07:00",
 			endedAt: "2026-05-20T14:00:00-07:00",
-			breaks: [{ startedAt: "2026-05-20T11:00:00-07:00", endedAt: "2026-05-20T11:30:00-07:00" }],
+			breaks: [
+				{
+					startedAt: "2026-05-20T11:00:00-07:00",
+					endedAt: "2026-05-20T11:30:00-07:00",
+				},
+			],
 		});
+
 		expect(parsed.success).toBe(true);
 	});
 });

@@ -43,30 +43,37 @@ export const sessionFormSchema = z
 	.superRefine((v, ctx) => {
 		const start = v.startedAt.getTime();
 		const end = computeEndedAt(v).getTime();
+
 		if (!Number.isFinite(end)) {
 			ctx.addIssue({
 				code: "custom",
 				message: "Enter an end time or duration",
 				path: ["endedAt"],
 			});
+
 			return;
 		}
+
 		if (end <= start) {
 			ctx.addIssue({
 				code: "custom",
 				message: "End must be after start",
 				path: v.timeMode === "endTime" ? ["endedAt"] : ["durationHours"],
 			});
+
 			return;
 		}
 
 		const sorted = [...v.breaks]
-			.map((b, i) => Object.assign({}, b, { originalIndex: i }))
+			.map((b, i) => ({ ...b, originalIndex: i }))
 			.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
+
 		let prevEnd = -Infinity;
+
 		for (const br of sorted) {
 			const s = br.startedAt.getTime();
 			const e = br.endedAt.getTime();
+
 			if (e <= s) {
 				ctx.addIssue({
 					code: "custom",
@@ -74,6 +81,7 @@ export const sessionFormSchema = z
 					path: ["breaks", br.originalIndex, "endedAt"],
 				});
 			}
+
 			if (s < start || e > end) {
 				ctx.addIssue({
 					code: "custom",
@@ -81,6 +89,7 @@ export const sessionFormSchema = z
 					path: ["breaks", br.originalIndex],
 				});
 			}
+
 			if (s < prevEnd) {
 				ctx.addIssue({
 					code: "custom",
@@ -88,19 +97,20 @@ export const sessionFormSchema = z
 					path: ["breaks", br.originalIndex],
 				});
 			}
+
 			prevEnd = Math.max(prevEnd, e);
 		}
 	});
 
 type SessionFormValues = z.infer<typeof sessionFormSchema>;
 
-export type SessionFormParsed = {
+export interface SessionFormParsed {
 	jobId: string;
 	startedAt: Date;
 	endedAt: Date;
 	note: string | null;
-	breaks: Array<{ id?: string; startedAt: Date; endedAt: Date }>;
-};
+	breaks: { id?: string; startedAt: Date; endedAt: Date }[];
+}
 
 function computeEndedAt(v: {
 	timeMode: "endTime" | "duration";
@@ -110,23 +120,31 @@ function computeEndedAt(v: {
 	durationMinutes?: number;
 }): Date {
 	if (v.timeMode === "endTime") {
-		return v.endedAt ?? new Date(NaN);
+		return v.endedAt ?? new Date(Number.NaN);
 	}
+
 	const hours = v.durationHours ?? 0;
 	const minutes = v.durationMinutes ?? 0;
 	const totalMs = (hours * 60 + minutes) * 60_000;
-	if (totalMs <= 0) return new Date(NaN);
+
+	if (totalMs <= 0) {
+		return new Date(Number.NaN);
+	}
+
 	return new Date(v.startedAt.getTime() + totalMs);
 }
 
-export type SessionFormProps = {
+export interface SessionFormProps {
 	mode: "create" | "edit";
-	jobs: ReadonlyArray<TimerSnapshotJob>;
-	initialValues?: Partial<SessionFormValues> & { jobId: string; startedAt: Date };
+	jobs: readonly TimerSnapshotJob[];
+	initialValues?: Partial<SessionFormValues> & {
+		jobId: string;
+		startedAt: Date;
+	};
 	submitLabel: string;
 	onSubmit: (parsed: SessionFormParsed) => Promise<void>;
 	onCancel?: () => void;
-};
+}
 
 const FALLBACK_DATE = () => new Date();
 
@@ -156,16 +174,19 @@ export function SessionForm({
 		validators: {
 			onSubmit: ({ value }) => {
 				const result = sessionFormSchema.safeParse(value);
+
 				if (!result.success) {
 					return result.error.issues.map((i) => i.message).join(", ");
 				}
-				return undefined;
+
+				return;
 			},
 		},
 		onSubmit: async ({ value }) => {
 			setSubmitError(null);
 			const parsed = sessionFormSchema.parse(value);
 			const endedAt = computeEndedAt(parsed);
+
 			try {
 				await onSubmit({
 					jobId: parsed.jobId,
@@ -179,15 +200,24 @@ export function SessionForm({
 					})),
 				});
 			} catch (error) {
-				const message = error instanceof Error ? error.message : "Failed to save session";
+				const message =
+					error instanceof Error ? error.message : "Failed to save session";
+
 				setSubmitError(message);
 			}
 		},
 	});
 
 	const jobIsLocked = mode === "edit";
-	const lockedJob = jobIsLocked ? jobs.find((j) => j.id === defaultValues.jobId) : undefined;
-	const jobItems = useMemo(() => jobs.map((job) => ({ value: job.id, label: job.name })), [jobs]);
+
+	const lockedJob = jobIsLocked
+		? jobs.find((j) => j.id === defaultValues.jobId)
+		: undefined;
+
+	const jobItems = useMemo(
+		() => jobs.map((job) => ({ value: job.id, label: job.name })),
+		[jobs]
+	);
 
 	return (
 		<form
@@ -203,7 +233,8 @@ export function SessionForm({
 					<form.Field
 						name="jobId"
 						validators={{
-							onBlur: ({ value }) => (value.length === 0 ? "Pick a job" : undefined),
+							onBlur: ({ value }) =>
+								value.length === 0 ? "Pick a job" : undefined,
 						}}
 					>
 						{(field) => (
@@ -218,7 +249,9 @@ export function SessionForm({
 										items={jobItems}
 										value={field.state.value}
 										onValueChange={(value) => {
-											if (value) field.handleChange(value);
+											if (value) {
+												field.handleChange(value);
+											}
 										}}
 									>
 										<SelectTrigger className="w-full font-mono">
@@ -255,7 +288,9 @@ export function SessionForm({
 									type="datetime-local"
 									value={dateToInputValue(field.state.value)}
 									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(inputValueToDate(e.target.value))}
+									onChange={(e) => {
+										field.handleChange(inputValueToDate(e.target.value));
+									}}
 									className="font-mono"
 								/>
 							</Field>
@@ -271,19 +306,27 @@ export function SessionForm({
 								<div className="flex gap-2">
 									<Button
 										type="button"
-										variant={field.state.value === "endTime" ? "default" : "outline"}
+										variant={
+											field.state.value === "endTime" ? "default" : "outline"
+										}
 										size="sm"
 										className="font-mono text-xs"
-										onClick={() => field.handleChange("endTime")}
+										onClick={() => {
+											field.handleChange("endTime");
+										}}
 									>
 										End time
 									</Button>
 									<Button
 										type="button"
-										variant={field.state.value === "duration" ? "default" : "outline"}
+										variant={
+											field.state.value === "duration" ? "default" : "outline"
+										}
 										size="sm"
 										className="font-mono text-xs"
-										onClick={() => field.handleChange("duration")}
+										onClick={() => {
+											field.handleChange("duration");
+										}}
 									>
 										Duration
 									</Button>
@@ -308,13 +351,19 @@ export function SessionForm({
 												id={field.name}
 												name={field.name}
 												type="datetime-local"
-												value={field.state.value ? dateToInputValue(field.state.value) : ""}
-												onBlur={field.handleBlur}
-												onChange={(e) =>
-													field.handleChange(
-														e.target.value ? inputValueToDate(e.target.value) : undefined,
-													)
+												value={
+													field.state.value
+														? dateToInputValue(field.state.value)
+														: ""
 												}
+												onBlur={field.handleBlur}
+												onChange={(e) => {
+													field.handleChange(
+														e.target.value
+															? inputValueToDate(e.target.value)
+															: undefined
+													);
+												}}
 												className="font-mono"
 											/>
 										</Field>
@@ -341,7 +390,11 @@ export function SessionForm({
 													value={field.state.value ?? ""}
 													onBlur={field.handleBlur}
 													onChange={(e) => {
-														const next = e.target.value === "" ? undefined : Number(e.target.value);
+														const next =
+															e.target.value === ""
+																? undefined
+																: Number(e.target.value);
+
 														field.handleChange(next);
 													}}
 													className="font-mono tabular-nums"
@@ -369,7 +422,11 @@ export function SessionForm({
 													value={field.state.value ?? ""}
 													onBlur={field.handleBlur}
 													onChange={(e) => {
-														const next = e.target.value === "" ? undefined : Number(e.target.value);
+														const next =
+															e.target.value === ""
+																? undefined
+																: Number(e.target.value);
+
 														field.handleChange(next);
 													}}
 													className="font-mono tabular-nums"
@@ -399,7 +456,9 @@ export function SessionForm({
 									name={field.name}
 									value={field.state.value ?? ""}
 									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
+									onChange={(e) => {
+										field.handleChange(e.target.value);
+									}}
 									rows={3}
 									className="font-mono"
 								/>
@@ -414,73 +473,82 @@ export function SessionForm({
 									Breaks
 								</FieldLabel>
 								<FieldDescription>
-									Time within this session you weren't working. Subtracted from billable time.
+									Time within this session you weren't working. Subtracted from
+									billable time.
 								</FieldDescription>
 								<div className="flex min-w-0 flex-col gap-3">
-									{field.state.value.map((_, index) => {
-										return (
-											<div
-												// biome-ignore lint/suspicious/noArrayIndexKey: indices are stable for the lifetime of the form
-												key={index} // eslint-disable-line react/no-array-index-key -- stable for form lifetime
-												className="border-border bg-muted/30 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @min-[480px]/field-group:grid-cols-2 @min-[480px]/field-group:items-end"
+									{field.state.value.map((_, index) => (
+										<div
+											// biome-ignore lint/suspicious/noArrayIndexKey: indices are stable for the lifetime of the form
+											key={index} // eslint-disable-line react/no-array-index-key -- stable for form lifetime
+											className="border-border bg-muted/30 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @min-[480px]/field-group:grid-cols-2 @min-[480px]/field-group:items-end"
+										>
+											<form.Field name={`breaks[${index}].startedAt`}>
+												{(subField) => (
+													<Field className="min-w-0">
+														<FieldLabel
+															htmlFor={subField.name}
+															className="font-mono text-[10px] tracking-[0.2em] uppercase"
+														>
+															Start
+														</FieldLabel>
+														<Input
+															id={subField.name}
+															type="datetime-local"
+															value={
+																subField.state.value
+																	? dateToInputValue(subField.state.value)
+																	: ""
+															}
+															onChange={(e) => {
+																subField.handleChange(
+																	inputValueToDate(e.target.value)
+																);
+															}}
+															className="font-mono"
+														/>
+													</Field>
+												)}
+											</form.Field>
+											<form.Field name={`breaks[${index}].endedAt`}>
+												{(subField) => (
+													<Field className="min-w-0">
+														<FieldLabel
+															htmlFor={subField.name}
+															className="font-mono text-[10px] tracking-[0.2em] uppercase"
+														>
+															End
+														</FieldLabel>
+														<Input
+															id={subField.name}
+															type="datetime-local"
+															value={
+																subField.state.value
+																	? dateToInputValue(subField.state.value)
+																	: ""
+															}
+															onChange={(e) => {
+																subField.handleChange(
+																	inputValueToDate(e.target.value)
+																);
+															}}
+															className="font-mono"
+														/>
+													</Field>
+												)}
+											</form.Field>
+											<Button
+												type="button"
+												variant="ghost"
+												className="justify-self-end font-mono text-xs @min-[480px]/field-group:col-span-2"
+												onClick={() => {
+													field.removeValue(index);
+												}}
 											>
-												<form.Field name={`breaks[${index}].startedAt`}>
-													{(subField) => (
-														<Field className="min-w-0">
-															<FieldLabel
-																htmlFor={subField.name}
-																className="font-mono text-[10px] tracking-[0.2em] uppercase"
-															>
-																Start
-															</FieldLabel>
-															<Input
-																id={subField.name}
-																type="datetime-local"
-																value={
-																	subField.state.value ? dateToInputValue(subField.state.value) : ""
-																}
-																onChange={(e) =>
-																	subField.handleChange(inputValueToDate(e.target.value))
-																}
-																className="font-mono"
-															/>
-														</Field>
-													)}
-												</form.Field>
-												<form.Field name={`breaks[${index}].endedAt`}>
-													{(subField) => (
-														<Field className="min-w-0">
-															<FieldLabel
-																htmlFor={subField.name}
-																className="font-mono text-[10px] tracking-[0.2em] uppercase"
-															>
-																End
-															</FieldLabel>
-															<Input
-																id={subField.name}
-																type="datetime-local"
-																value={
-																	subField.state.value ? dateToInputValue(subField.state.value) : ""
-																}
-																onChange={(e) =>
-																	subField.handleChange(inputValueToDate(e.target.value))
-																}
-																className="font-mono"
-															/>
-														</Field>
-													)}
-												</form.Field>
-												<Button
-													type="button"
-													variant="ghost"
-													className="justify-self-end font-mono text-xs @min-[480px]/field-group:col-span-2"
-													onClick={() => field.removeValue(index)}
-												>
-													Remove
-												</Button>
-											</div>
-										);
-									})}
+												Remove
+											</Button>
+										</div>
+									))}
 									<Button
 										type="button"
 										variant="outline"
@@ -501,20 +569,33 @@ export function SessionForm({
 					</form.Field>
 				</FieldGroup>
 
-				{submitError ? <p className="text-destructive mt-4 text-sm">{submitError}</p> : null}
+				{submitError ? (
+					<p className="text-destructive mt-4 text-sm">{submitError}</p>
+				) : null}
 			</div>
 
 			<DialogFooter>
 				{onCancel ? (
-					<DialogClose render={<Button type="button" variant="outline" className="font-mono" />}>
+					<DialogClose
+						render={
+							<Button type="button" variant="outline" className="font-mono" />
+						}
+					>
 						Cancel
 					</DialogClose>
 				) : null}
 				<form.Subscribe
-					selector={(state) => ({ canSubmit: state.canSubmit, isSubmitting: state.isSubmitting })}
+					selector={(state) => ({
+						canSubmit: state.canSubmit,
+						isSubmitting: state.isSubmitting,
+					})}
 				>
 					{({ canSubmit, isSubmitting }) => (
-						<Button type="submit" disabled={!canSubmit || isSubmitting} className="font-mono">
+						<Button
+							type="submit"
+							disabled={!canSubmit || isSubmitting}
+							className="font-mono"
+						>
 							{isSubmitting ? "Saving…" : submitLabel}
 						</Button>
 					)}

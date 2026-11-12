@@ -25,17 +25,23 @@ const inputSchema = z
 				message: "endedAt must be after startedAt",
 				path: ["endedAt"],
 			});
+
 			return;
 		}
+
 		const sessionStart = value.startedAt.getTime();
 		const sessionEnd = value.endedAt.getTime();
+
 		const sorted = [...value.breaks]
-			.map((b, i) => Object.assign({}, b, { originalIndex: i }))
+			.map((b, i) => ({ ...b, originalIndex: i }))
 			.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
+
 		let prevEnd = -Infinity;
+
 		for (const br of sorted) {
 			const s = br.startedAt.getTime();
 			const e = br.endedAt.getTime();
+
 			if (e <= s) {
 				ctx.addIssue({
 					code: "custom",
@@ -43,6 +49,7 @@ const inputSchema = z
 					path: ["breaks", br.originalIndex, "endedAt"],
 				});
 			}
+
 			if (s < sessionStart || e > sessionEnd) {
 				ctx.addIssue({
 					code: "custom",
@@ -50,6 +57,7 @@ const inputSchema = z
 					path: ["breaks", br.originalIndex],
 				});
 			}
+
 			if (s < prevEnd) {
 				ctx.addIssue({
 					code: "custom",
@@ -57,6 +65,7 @@ const inputSchema = z
 					path: ["breaks", br.originalIndex],
 				});
 			}
+
 			prevEnd = Math.max(prevEnd, e);
 		}
 	});
@@ -71,6 +80,7 @@ export const createManualWorkSession = createServerFn({ method: "POST" })
 		const job = await prisma.job.findFirst({
 			where: { id: data.jobId, userId },
 		});
+
 		if (!job) {
 			throw new Error("Job not found");
 		}
@@ -78,8 +88,11 @@ export const createManualWorkSession = createServerFn({ method: "POST" })
 		const existingLive = await prisma.workSession.findFirst({
 			where: { userId, endedAt: null },
 		});
+
 		if (existingLive) {
-			throw new Error("Finish your live work session before adding a manual one");
+			throw new Error(
+				"Finish your live work session before adding a manual one"
+			);
 		}
 
 		const session = await prisma.workSession.create({

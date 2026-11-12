@@ -1,15 +1,17 @@
-import { accountSnapshot, type AccountSnapshot, resolveActiveWage } from "~/lib/account";
+import { accountSnapshot, resolveActiveWage } from "~/lib/account";
+import type { AccountSnapshot } from "~/lib/account";
 import { computeBadgeContent } from "~/lib/engine/badge";
-import { type CurrencyResolveContext } from "~/lib/engine/currency-resolver";
-import { createEngineController, type EngineController } from "~/lib/engine/engine-controller";
+import type { CurrencyResolveContext } from "~/lib/engine/currency-resolver";
+import { createEngineController } from "~/lib/engine/engine-controller";
+import type { EngineController } from "~/lib/engine/engine-controller";
 import { BUNDLED_FX, mergeFxOverrides } from "~/lib/engine/fx-table";
-import { type PriceMatch } from "~/lib/engine/price-detector";
+import type { PriceMatch } from "~/lib/engine/price-detector";
 import {
 	DEFAULT_EXTENSION_SETTINGS,
-	type ExtensionSettings,
 	extensionSettings,
 	normalizeExtensionSettings,
 } from "~/lib/settings";
+import type { ExtensionSettings } from "~/lib/settings";
 
 export default defineContentScript({
 	matches: ["http://*/*", "https://*/*"],
@@ -19,12 +21,12 @@ export default defineContentScript({
 		let snapshot: AccountSnapshot | null = null;
 		let controller: EngineController | null = null;
 
-		const hostname = location.hostname;
+		const { hostname } = location;
 		const tld = hostname.split(".").pop() ?? null;
 
 		const isDomainBlocked = (): boolean =>
 			settings.blockedDomains.some(
-				(domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+				(domain) => hostname === domain || hostname.endsWith(`.${domain}`)
 			);
 
 		const resolveContext = (): CurrencyResolveContext => ({
@@ -36,6 +38,7 @@ export default defineContentScript({
 
 		const buildBadge = (match: PriceMatch) => {
 			const wage = resolveActiveWage(settings, snapshot);
+
 			return computeBadgeContent(match, {
 				wageCurrency: wage.currency,
 				hourlyRate: wage.hourlyRate,
@@ -47,8 +50,12 @@ export default defineContentScript({
 		};
 
 		const shouldRun = (): boolean => {
-			if (!settings.enabled || isDomainBlocked()) return false;
+			if (!settings.enabled || isDomainBlocked()) {
+				return false;
+			}
+
 			const wage = resolveActiveWage(settings, snapshot);
+
 			return wage.source !== "unavailable" && wage.hourlyRate > 0;
 		};
 
@@ -60,7 +67,10 @@ export default defineContentScript({
 
 			controller?.stop();
 			controller = null;
-			if (document.body == null || !shouldRun()) return;
+
+			if (document.body == null || !shouldRun()) {
+				return;
+			}
 
 			controller = createEngineController({
 				resolveContext,

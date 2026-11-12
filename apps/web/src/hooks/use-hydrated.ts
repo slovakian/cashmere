@@ -6,5 +6,6 @@ export function useHydrated(): boolean {
 	useEffect(() => {
 		setHydrated(true);
 	}, []);
+
 	return hydrated;
 }

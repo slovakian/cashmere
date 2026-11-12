@@ -21,8 +21,11 @@ export const createJobSlice: TimerSliceCreator<JobSlice> = (set) => ({
 
 export function findSelectedJob(
 	jobs: TimerSnapshotJob[],
-	selectedJobId: string | null,
+	selectedJobId: string | null
 ): TimerSnapshotJob | null {
-	if (!selectedJobId) return null;
+	if (!selectedJobId) {
+		return null;
+	}
+
 	return jobs.find((job) => job.id === selectedJobId) ?? null;
 }

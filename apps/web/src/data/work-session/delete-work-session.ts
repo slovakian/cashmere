@@ -15,6 +15,7 @@ export const deleteWorkSession = createServerFn({ method: "POST" })
 			where: { id: data.workSessionId, userId },
 			select: { id: true },
 		});
+
 		if (!session) {
 			throw new Error("Work session not found");
 		}

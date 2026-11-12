@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { flagEmoji } from "./flag";
 
-describe("flagEmoji", () => {
+describe(flagEmoji, () => {
 	it("maps a two-letter code to regional-indicator emoji", () => {
 		expect(flagEmoji("TH")).toBe("🇹🇭");
 		expect(flagEmoji("US")).toBe("🇺🇸");

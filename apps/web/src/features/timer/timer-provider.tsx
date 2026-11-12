@@ -1,17 +1,22 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useStore } from "zustand";
 
-import { createTimerStore, type TimerStoreApi } from "./store/create-timer-store";
-import type { TimerInitState, TimerPersistence, TimerStore } from "./store/types";
+import { createTimerStore } from "./store/create-timer-store";
+import type { TimerStoreApi } from "./store/create-timer-store";
+import type {
+	TimerInitState,
+	TimerPersistence,
+	TimerStore,
+} from "./store/types";
 
 const TimerStoreContext = createContext<TimerStoreApi | null>(null);
 
-export type TimerStoreProviderProps = {
+export interface TimerStoreProviderProps {
 	initialState?: TimerInitState;
 	persistence: TimerPersistence;
 	onStoreReady?: (store: TimerStoreApi) => void;
 	children: React.ReactNode;
-};
+}
 
 export function TimerStoreProvider({
 	initialState,
@@ -21,7 +26,10 @@ export function TimerStoreProvider({
 }: TimerStoreProviderProps) {
 	// Factory in useState → store is created once per provider instance, never
 	// a module singleton (no SSR cross-request leakage).
-	const [store] = useState(() => createTimerStore({ initialState, persistence }));
+	// oxlint-disable-next-line react/hook-use-state -- Zustand store is intentionally never replaced
+	const [store] = useState(() =>
+		createTimerStore({ initialState, persistence })
+	);
 
 	useEffect(() => {
 		onStoreReady?.(store);
@@ -29,15 +37,19 @@ export function TimerStoreProvider({
 
 	// Keep jobs in sync when the route loader refreshes (e.g. after creating a job).
 	useEffect(() => {
-		if (!initialState?.signedIn) return;
+		if (!initialState?.signedIn) {
+			return;
+		}
 
 		const { jobs, liveSession, activeJob } = initialState;
 		const current = store.getState().selectedJobId;
 
 		let selectedJobId = liveSession?.jobId ?? current;
+
 		if (selectedJobId && !jobs.some((job) => job.id === selectedJobId)) {
 			selectedJobId = activeJob?.id ?? null;
 		}
+
 		if (liveSession == null && selectedJobId === null && activeJob) {
 			selectedJobId = activeJob.id;
 		}
@@ -52,25 +64,38 @@ export function TimerStoreProvider({
 	// sync (defaults). For signed-in users this path also migrates any legacy
 	// localStorage prefs into the DB.
 	useEffect(() => {
-		if (initialState?.preferences) return;
+		if (initialState?.preferences) {
+			return;
+		}
+
 		store.getState().loadPreferencesFromStorage();
 	}, [initialState?.preferences, store]);
 
-	return <TimerStoreContext.Provider value={store}>{children}</TimerStoreContext.Provider>;
+	return (
+		<TimerStoreContext.Provider value={store}>
+			{children}
+		</TimerStoreContext.Provider>
+	);
 }
 
 export function useTimerStore<T>(selector: (state: TimerStore) => T): T {
 	const store = useContext(TimerStoreContext);
+
 	if (!store) {
 		throw new Error("useTimerStore must be used within a TimerStoreProvider");
 	}
+
 	return useStore(store, selector);
 }
 
 export function useTimerStoreApi(): TimerStoreApi {
 	const store = useContext(TimerStoreContext);
+
 	if (!store) {
-		throw new Error("useTimerStoreApi must be used within a TimerStoreProvider");
+		throw new Error(
+			"useTimerStoreApi must be used within a TimerStoreProvider"
+		);
 	}
+
 	return store;
 }

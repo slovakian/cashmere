@@ -40,7 +40,9 @@ export function DeleteSessionDialog({
 						type="button"
 						variant="ghost"
 						className="font-mono"
-						onClick={() => onOpenChange(false)}
+						onClick={() => {
+							onOpenChange(false);
+						}}
 						disabled={submitting}
 					>
 						Cancel
@@ -51,15 +53,21 @@ export function DeleteSessionDialog({
 						className="font-mono"
 						disabled={submitting}
 						onClick={async () => {
-							if (submitting) return;
+							if (submitting) {
+								return;
+							}
+
 							setSubmitting(true);
+
 							try {
 								await deleteWorkSession({ data: { workSessionId: sessionId } });
 								toast.success("Session deleted");
 								onOpenChange(false);
 								await router.invalidate();
 							} catch (error) {
-								const message = error instanceof Error ? error.message : "Failed to delete";
+								const message =
+									error instanceof Error ? error.message : "Failed to delete";
+
 								toast.error(message);
 							} finally {
 								setSubmitting(false);

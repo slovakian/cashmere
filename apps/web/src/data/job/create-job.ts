@@ -63,17 +63,21 @@ export const createJob = createServerFn({ method: "POST" })
 		} as const;
 
 		// D1: interactive `$transaction(fn)` is unsupported — use batch form only.
-		const job = shouldActivate
-			? (
-					await prisma.$transaction([
-						prisma.job.updateMany({
-							where: { userId, isActive: true },
-							data: { isActive: false },
-						}),
-						prisma.job.create({ data: createPayload }),
-					])
-				)[1]
-			: await prisma.job.create({ data: createPayload });
+		let job;
+
+		if (shouldActivate) {
+			const txResults = await prisma.$transaction([
+				prisma.job.updateMany({
+					where: { userId, isActive: true },
+					data: { isActive: false },
+				}),
+				prisma.job.create({ data: createPayload }),
+			]);
+
+			job = txResults[1];
+		} else {
+			job = await prisma.job.create({ data: createPayload });
+		}
 
 		return {
 			id: job.id,

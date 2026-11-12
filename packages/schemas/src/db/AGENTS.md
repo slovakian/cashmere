@@ -30,11 +30,11 @@ src/db/
 
 Each Prisma model generates **3 schema variants**:
 
-| Variant    | Export Name               | Purpose                                                                     |
-| ---------- | ------------------------- | --------------------------------------------------------------------------- |
-| **Full**   | `{ModelName}Schema`       | All scalar fields (no relations). Validates a complete model object.        |
-| **Input**  | `{ModelName}InputSchema`  | Fields for **create** operations. Omits auto-generated and relation fields. |
-| **Result** | `{ModelName}ResultSchema` | API response shape. Omits sensitive fields (tokens, secrets).               |
+| Variant | Export Name | Purpose |
+| --- | --- | --- |
+| **Full** | `{ModelName}Schema` | All scalar fields (no relations). Validates a complete model object. |
+| **Input** | `{ModelName}InputSchema` | Fields for **create** operations. Omits auto-generated and relation fields. |
+| **Result** | `{ModelName}ResultSchema` | API response shape. Omits sensitive fields (tokens, secrets). |
 
 ### Full Schema Rules
 

@@ -12,9 +12,15 @@ export function useTimerClock() {
 	const tick = useTimerStore((s) => s.tick);
 
 	useEffect(() => {
-		if (!isRunning) return;
+		if (!isRunning) {
+			return;
+		}
+
 		tick();
 		const id = window.setInterval(tick, 250);
-		return () => window.clearInterval(id);
+
+		return () => {
+			window.clearInterval(id);
+		};
 	}, [isRunning, tick]);
 }

@@ -16,6 +16,7 @@ export const createWorkSession = createServerFn({ method: "POST" })
 		const job = await prisma.job.findFirst({
 			where: { id: data.jobId, userId },
 		});
+
 		if (!job) {
 			throw new Error("Job not found");
 		}
@@ -23,6 +24,7 @@ export const createWorkSession = createServerFn({ method: "POST" })
 		const existingLive = await prisma.workSession.findFirst({
 			where: { userId, endedAt: null },
 		});
+
 		if (existingLive) {
 			throw new Error("A live work session already exists");
 		}

@@ -1,24 +1,42 @@
-import type { BreaksSlice, TimerPersistence, TimerSliceCreator } from "../types";
+import type {
+	BreaksSlice,
+	TimerPersistence,
+	TimerSliceCreator,
+} from "../types";
 
-export function createBreaksSlice(persistence: TimerPersistence): TimerSliceCreator<BreaksSlice> {
+export function createBreaksSlice(
+	persistence: TimerPersistence
+): TimerSliceCreator<BreaksSlice> {
 	return (set, get) => ({
 		breaks: [],
 
 		startBreak: async () => {
-			const session = get().session;
-			if (!session || session.endedAt !== null) return;
-			if (get().breaks.some((b) => b.endedAt === null)) return;
+			const { session } = get();
+
+			if (!session || session.endedAt !== null) {
+				return;
+			}
+
+			if (get().breaks.some((b) => b.endedAt === null)) {
+				return;
+			}
 
 			const startedAt = Date.now();
 			const localId = `local-break-${startedAt}`;
 			set((state) => ({
-				breaks: [...state.breaks, { id: localId, persisted: false, startedAt, endedAt: null }],
+				breaks: [
+					...state.breaks,
+					{ id: localId, persisted: false, startedAt, endedAt: null },
+				],
 			}));
 
-			if (!session.persisted) return;
+			if (!session.persisted) {
+				return;
+			}
 
 			try {
 				const persisted = await persistence.startBreak(session.id);
+
 				if (persisted) {
 					set((state) => ({
 						breaks: state.breaks.map((b) =>
@@ -29,7 +47,7 @@ export function createBreaksSlice(persistence: TimerPersistence): TimerSliceCrea
 										startedAt: persisted.startedAt,
 										endedAt: null,
 									}
-								: b,
+								: b
 						),
 					}));
 				}
@@ -40,14 +58,21 @@ export function createBreaksSlice(persistence: TimerPersistence): TimerSliceCrea
 
 		endBreak: async () => {
 			const open = get().breaks.find((b) => b.endedAt === null);
-			if (!open) return;
+
+			if (!open) {
+				return;
+			}
 
 			const endedAt = Date.now();
 			set((state) => ({
-				breaks: state.breaks.map((b) => (b.id === open.id ? { ...b, endedAt } : b)),
+				breaks: state.breaks.map((b) =>
+					b.id === open.id ? { ...b, endedAt } : b
+				),
 			}));
 
-			if (!open.persisted) return;
+			if (!open.persisted) {
+				return;
+			}
 
 			try {
 				await persistence.endBreak(open.id);

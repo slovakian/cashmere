@@ -10,6 +10,7 @@ import { SessionListItem } from "./-components/session-list-item";
 export const Route = createFileRoute("/_main/sessions/")({
 	loader: async () => {
 		const [sessions, jobs] = await Promise.all([getWorkSessions(), getJobs()]);
+
 		return { sessions, jobs };
 	},
 	component: SessionsPage,
@@ -22,7 +23,9 @@ function SessionsPage() {
 		<Page>
 			<Page.Header>
 				<Page.HeaderItem>
-					<span className="font-mono text-xs tracking-[0.2em] uppercase">Sessions</span>
+					<span className="font-mono text-xs tracking-[0.2em] uppercase">
+						Sessions
+					</span>
 				</Page.HeaderItem>
 				<Page.HeaderItem className="ml-auto">
 					<CreateSessionDialog jobs={jobs} />
@@ -31,7 +34,9 @@ function SessionsPage() {
 
 			<Page.Content className="flex flex-1 flex-col gap-6 p-8">
 				<header className="flex flex-col gap-1">
-					<h2 className="font-mono text-sm tracking-[0.2em] uppercase">Your sessions</h2>
+					<h2 className="font-mono text-sm tracking-[0.2em] uppercase">
+						Your sessions
+					</h2>
 					<p className="text-muted-foreground text-sm">
 						{sessions.length === 0
 							? "No sessions yet — log a shift with Add session, or start the timer."

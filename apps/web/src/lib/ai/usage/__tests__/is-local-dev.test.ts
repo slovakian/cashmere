@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 const envMock = vi.hoisted(() => ({ APP_STAGE: "jason" }));
 
-vi.mock("@wagesav3/env/server", () => ({
+vi.mock(import("@wagesav3/env/server"), () => ({
 	env: envMock,
 }));
 
 import { isLocalAiDev, shouldEnforceAiUsageLimits } from "../is-local-dev";
 
-describe("isLocalAiDev", () => {
+describe(isLocalAiDev, () => {
 	it("returns true for personal Alchemy dev stages", () => {
 		envMock.APP_STAGE = "jason";
 		expect(isLocalAiDev()).toBe(true);

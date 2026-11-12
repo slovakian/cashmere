@@ -4,7 +4,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 export default function Loader() {
 	return (
 		<div className="flex h-full items-center justify-center pt-8">
-			<HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin" />
+			<HugeiconsIcon
+				icon={Loading03Icon}
+				strokeWidth={2}
+				className="animate-spin"
+			/>
 		</div>
 	);
 }

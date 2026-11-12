@@ -13,6 +13,7 @@ export function dateToInputValue(d: Date): string {
 	const day = pad(d.getDate());
 	const hours = pad(d.getHours());
 	const minutes = pad(d.getMinutes());
+
 	return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 

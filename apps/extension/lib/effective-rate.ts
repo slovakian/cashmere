@@ -1,13 +1,24 @@
 import type { AccountSnapshotJob } from "@wagesav3/schemas";
 
-export type EffectiveRate = { hourlyRate: number; currency: string };
+export interface EffectiveRate {
+	hourlyRate: number;
+	currency: string;
+}
 
 const MINOR_UNITS_PER_MAJOR = 100;
 
-export function effectiveHourlyRate(job: AccountSnapshotJob): EffectiveRate | null {
+export function effectiveHourlyRate(
+	job: AccountSnapshotJob
+): EffectiveRate | null {
 	if (job.wageType === "HOURLY") {
-		if (job.hourlyRateMinor == null || job.hourlyRateMinor <= 0) return null;
-		return { hourlyRate: job.hourlyRateMinor / MINOR_UNITS_PER_MAJOR, currency: job.currency };
+		if (job.hourlyRateMinor == null || job.hourlyRateMinor <= 0) {
+			return null;
+		}
+
+		return {
+			hourlyRate: job.hourlyRateMinor / MINOR_UNITS_PER_MAJOR,
+			currency: job.currency,
+		};
 	}
 
 	if (
@@ -18,6 +29,11 @@ export function effectiveHourlyRate(job: AccountSnapshotJob): EffectiveRate | nu
 	) {
 		return null;
 	}
+
 	const hourlyMinor = job.annualSalaryMinor / job.annualHours;
-	return { hourlyRate: hourlyMinor / MINOR_UNITS_PER_MAJOR, currency: job.currency };
+
+	return {
+		hourlyRate: hourlyMinor / MINOR_UNITS_PER_MAJOR,
+		currency: job.currency,
+	};
 }

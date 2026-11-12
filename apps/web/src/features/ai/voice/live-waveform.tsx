@@ -85,6 +85,7 @@ export function LiveWaveform({
 		type WindowWithWebkit = Window & {
 			webkitAudioContext?: typeof AudioContext;
 		};
+
 		// SAFETY: Safari exposes the same ctor under webkitAudioContext when AudioContext is missing.
 		const webkitCtx = (window as WindowWithWebkit).webkitAudioContext;
 		const AC = window.AudioContext ?? webkitCtx;

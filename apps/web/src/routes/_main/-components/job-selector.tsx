@@ -18,10 +18,10 @@ import { formatJobWage } from "~/lib/format-job-wage";
 
 const NONE_VALUE = "__none__";
 
-export type JobSelectorProps = {
+export interface JobSelectorProps {
 	jobs: TimerSnapshotJob[];
 	selectedJobId: string | null;
-};
+}
 
 export function JobSelector({ jobs, selectedJobId }: JobSelectorProps) {
 	const setSelectedJobId = useTimerField.setSelectedJobId();
@@ -43,6 +43,7 @@ export function JobSelector({ jobs, selectedJobId }: JobSelectorProps) {
 	async function handleSelect(value: string) {
 		const jobId = value === NONE_VALUE ? null : value;
 		setSelectedJobId(jobId);
+
 		try {
 			await setActiveJob({ data: { jobId } });
 			notifyExtension("jobChange");
@@ -63,30 +64,52 @@ export function JobSelector({ jobs, selectedJobId }: JobSelectorProps) {
 			>
 				<span>Job</span>
 				<span className="text-primary max-w-40 truncate">{displayLabel}</span>
-				<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
+				<HugeiconsIcon
+					icon={ArrowDown01Icon}
+					strokeWidth={2}
+					className="size-3.5"
+				/>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="bg-card w-72">
-				<DropdownMenuItem onClick={() => handleSelect(NONE_VALUE)} className="font-mono text-xs">
+				<DropdownMenuItem
+					onClick={async () => {
+						await handleSelect(NONE_VALUE);
+					}}
+					className="font-mono text-xs"
+				>
 					<span className="flex-1">None — manual wage</span>
 					{selectedJobId === null ? (
-						<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+						<HugeiconsIcon
+							icon={Tick02Icon}
+							strokeWidth={2}
+							className="size-3.5"
+						/>
 					) : null}
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
 				{jobs.map((job) => {
 					const isSelected = job.id === selectedJobId;
+
 					return (
 						<DropdownMenuItem
 							key={job.id}
-							onClick={() => handleSelect(job.id)}
+							onClick={async () => {
+								await handleSelect(job.id);
+							}}
 							className="font-mono text-xs"
 						>
 							<span className="flex-1 truncate">
 								{job.name}
-								<span className="text-muted-foreground ml-2">{formatJobWage(job)}</span>
+								<span className="text-muted-foreground ml-2">
+									{formatJobWage(job)}
+								</span>
 							</span>
 							{isSelected ? (
-								<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+								<HugeiconsIcon
+									icon={Tick02Icon}
+									strokeWidth={2}
+									className="size-3.5"
+								/>
 							) : null}
 						</DropdownMenuItem>
 					);

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveTimerSnapshotUi, resolveSelectedJobId } from "./derive-timer-snapshot-ui";
+import {
+	deriveTimerSnapshotUi,
+	resolveSelectedJobId,
+} from "./derive-timer-snapshot-ui";
 import type { TimerSnapshot, TimerSnapshotJob } from "./get-timer-snapshot";
 
 const hourlyJob: TimerSnapshotJob = {
@@ -23,7 +26,9 @@ const inactiveJob: TimerSnapshotJob = {
 	isActive: false,
 };
 
-function signedInSnapshot(overrides: Partial<TimerSnapshot> = {}): TimerSnapshot {
+function signedInSnapshot(
+	overrides: Partial<TimerSnapshot> = {}
+): TimerSnapshot {
 	return {
 		signedIn: true,
 		jobs: [hourlyJob],
@@ -39,7 +44,7 @@ function signedInSnapshot(overrides: Partial<TimerSnapshot> = {}): TimerSnapshot
 	};
 }
 
-describe("resolveSelectedJobId", () => {
+describe(resolveSelectedJobId, () => {
 	it("prefers the live session job", () => {
 		const snapshot = signedInSnapshot({
 			liveSession: {
@@ -68,11 +73,12 @@ describe("resolveSelectedJobId", () => {
 			jobs: [{ ...hourlyJob, isActive: false }],
 			activeJob: null,
 		});
+
 		expect(resolveSelectedJobId(snapshot)).toBeNull();
 	});
 });
 
-describe("deriveTimerSnapshotUi", () => {
+describe(deriveTimerSnapshotUi, () => {
 	it("uses job currency and locks the country picker when a job is selected", () => {
 		const ui = deriveTimerSnapshotUi(signedInSnapshot());
 
@@ -96,7 +102,7 @@ describe("deriveTimerSnapshotUi", () => {
 					homeCountrySnapshot: "GB",
 					breaks: [],
 				},
-			}),
+			})
 		);
 
 		expect(ui.earningsCurrency).toBe("GBP");

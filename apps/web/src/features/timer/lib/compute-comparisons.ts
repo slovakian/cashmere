@@ -3,9 +3,8 @@ import {
 	convertFeelsLike,
 	flagEmoji,
 	getCountry,
-	type Country,
-	type FeelsLikeResult,
 } from "@wagesav3/ppp";
+import type { Country, FeelsLikeResult } from "@wagesav3/ppp";
 
 import { DEFAULT_HOME_COUNTRY } from "../store/slices/preferences-slice";
 
@@ -24,13 +23,18 @@ export interface Comparison {
 export function computeComparisons(
 	homeCountryCode: string,
 	comparisonCountryCodes: string[],
-	earnings: number,
+	earnings: number
 ): Comparison[] {
-	const home = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+	const home = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+
 	return comparisonCountryCodes
 		.map((code) => {
 			const country = getCountry(code);
-			if (!country) return null;
+
+			if (!country) {
+				return null;
+			}
+
 			return {
 				code,
 				country,

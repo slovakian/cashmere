@@ -9,29 +9,29 @@ export type DemoEvent =
 	| { type: "assistant"; text: string; encrypt?: boolean }
 	| { type: "tool"; name: string; activeMs: number };
 
-export type DemoScenario = {
+export interface DemoScenario {
 	id: string;
 	events: DemoEvent[];
-};
+}
 
-export type DemoTextPart = {
+export interface DemoTextPart {
 	type: "text";
 	content: string;
 	encrypt?: boolean;
-};
+}
 
-export type DemoToolPart = {
+export interface DemoToolPart {
 	type: "tool-call";
 	id: string;
 	name: string;
 	done: boolean;
 	inFlight: boolean;
-};
+}
 
 export type DemoPart = DemoTextPart | DemoToolPart;
 
-export type DemoMessage = {
+export interface DemoMessage {
 	id: string;
 	role: "user" | "assistant";
 	parts: DemoPart[];
-};
+}

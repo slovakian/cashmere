@@ -6,26 +6,39 @@ import { Button } from "@wagesav3/ui/components/button";
 import { LiveWaveform } from "./live-waveform";
 import type { RecorderState } from "./use-voice-recorder";
 
-type Props = {
+interface Props {
 	state: RecorderState;
 	stream: MediaStream | null;
 	elapsedMs: number;
 	maxSeconds: number;
 	onStop: () => void;
 	onCancel: () => void;
-};
+}
 
 function formatElapsed(ms: number): string {
 	const total = Math.floor(ms / 1000);
 	const m = Math.floor(total / 60);
 	const s = total % 60;
+
 	return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function VoiceInputRow({ state, stream, elapsedMs, maxSeconds, onStop, onCancel }: Props) {
+export function VoiceInputRow({
+	state,
+	stream,
+	elapsedMs,
+	maxSeconds,
+	onStop,
+	onCancel,
+}: Props) {
 	const isRecording = state === "recording" || state === "stopping";
 	const isUploading = state === "uploading";
-	const label = isUploading ? "transcribing" : isRecording ? "recording" : "preparing";
+
+	const label = isUploading
+		? "transcribing"
+		: isRecording
+			? "recording"
+			: "preparing";
 
 	const remainingMs = Math.max(0, maxSeconds * 1000 - elapsedMs);
 	const showRemaining = isRecording && remainingMs <= 10_000;
@@ -53,7 +66,9 @@ export function VoiceInputRow({ state, stream, elapsedMs, maxSeconds, onStop, on
 				{label}
 			</span>
 
-			<span className="text-foreground tabular-nums">{formatElapsed(elapsedMs)}</span>
+			<span className="text-foreground tabular-nums">
+				{formatElapsed(elapsedMs)}
+			</span>
 
 			<div className="min-w-0 flex-1">
 				<LiveWaveform stream={stream} processing={isUploading} height={28} />

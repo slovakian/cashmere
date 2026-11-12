@@ -6,11 +6,15 @@ import type { RecordAiUsageInput } from "./types";
 
 export async function recordAiUsage(input: RecordAiUsageInput): Promise<void> {
 	const { userId, requestId, model, finishReason, usage } = input;
-	if (usage.totalTokens <= 0) return;
+
+	if (usage.totalTokens <= 0) {
+		return;
+	}
 
 	const prisma = createPrismaClient();
 	const periodDate = getUtcPeriodDate();
 	const weight = weightFor(model);
+
 	const weighted = {
 		promptTokens: Math.round(usage.promptTokens * weight),
 		completionTokens: Math.round(usage.completionTokens * weight),

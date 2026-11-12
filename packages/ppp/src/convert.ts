@@ -8,9 +8,14 @@ export function fromIntlDollars(intlDollars: number, target: Country): number {
 	return intlDollars * target.pppFactor;
 }
 
-export function convertPpp(amountHome: number, home: Country, target: Country): ConversionResult {
+export function convertPpp(
+	amountHome: number,
+	home: Country,
+	target: Country
+): ConversionResult {
 	const intlDollars = toIntlDollars(amountHome, home);
 	const toAmount = fromIntlDollars(intlDollars, target);
+
 	return {
 		fromCountry: home,
 		toCountry: target,
@@ -29,11 +34,12 @@ export function convertPpp(amountHome: number, home: Country, target: Country): 
 export function convertFeelsLike(
 	amountHome: number,
 	home: Country,
-	target: Country,
+	target: Country
 ): FeelsLikeResult {
 	const homePriceLevel = home.pppFactor / home.marketFxRate;
 	const targetPriceLevel = target.pppFactor / target.marketFxRate;
 	const multiplier = homePriceLevel / targetPriceLevel;
+
 	return {
 		fromCountry: home,
 		toCountry: target,

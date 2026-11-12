@@ -48,18 +48,28 @@ export function useIntroAnimation() {
 			} else if (elapsed < ANIMATION_DELAY + ANIMATION_PHASE1_DURATION) {
 				const t = (elapsed - ANIMATION_DELAY) / ANIMATION_PHASE1_DURATION;
 				setWage(lerp(ANIMATION_START, ANIMATION_PEAK, easeInOut(t)));
-			} else if (elapsed < ANIMATION_DELAY + ANIMATION_PHASE1_DURATION + ANIMATION_HOLD_DURATION) {
+			} else if (
+				elapsed <
+				ANIMATION_DELAY + ANIMATION_PHASE1_DURATION + ANIMATION_HOLD_DURATION
+			) {
 				setWage(ANIMATION_PEAK);
 			} else if (elapsed < TOTAL) {
 				const t =
-					(elapsed - ANIMATION_DELAY - ANIMATION_PHASE1_DURATION - ANIMATION_HOLD_DURATION) /
+					(elapsed -
+						ANIMATION_DELAY -
+						ANIMATION_PHASE1_DURATION -
+						ANIMATION_HOLD_DURATION) /
 					ANIMATION_PHASE2_DURATION;
+
 				setWage(lerp(ANIMATION_PEAK, ANIMATION_SETTLE, easeInOut(t)));
 			} else {
 				setWage(ANIMATION_SETTLE);
+
 				if (ENABLE_INTRO_COOKIE) {
+					// oxlint-disable-next-line unicorn/no-document-cookie -- no Cookie Store in all target browsers; single intro flag
 					document.cookie = `${COOKIE_NAME}=1; max-age=31536000; path=/; SameSite=Lax`;
 				}
+
 				return;
 			}
 
@@ -67,6 +77,9 @@ export function useIntroAnimation() {
 		};
 
 		rafId = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(rafId);
+
+		return () => {
+			cancelAnimationFrame(rafId);
+		};
 	}, [setWage]);
 }

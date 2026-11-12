@@ -12,7 +12,11 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@wagesav3/ui/components/card";
-import { Field, FieldDescription, FieldLabel } from "@wagesav3/ui/components/field";
+import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+} from "@wagesav3/ui/components/field";
 import { Slider } from "@wagesav3/ui/components/slider";
 import { TooltipProvider } from "@wagesav3/ui/components/tooltip";
 
@@ -58,31 +62,38 @@ const priceFormatter = new Intl.NumberFormat("en-US", {
 function formatWorkTime(price: number, hourlyWage: number) {
 	const totalMinutes = Math.max(
 		MIN_VISIBLE_MINUTES,
-		Math.ceil((price / hourlyWage) * MINUTES_PER_HOUR),
+		Math.ceil((price / hourlyWage) * MINUTES_PER_HOUR)
 	);
+
 	const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
 	const minutes = totalMinutes % MINUTES_PER_HOUR;
 
 	if (hours === NO_TIME) {
 		return `${minutes} min`;
 	}
+
 	if (minutes === NO_TIME) {
 		return `${hours} hr`;
 	}
+
 	return `${hours} hr ${minutes} min`;
 }
 
 function getWorkTimeCn(price: number, hourlyWage: number): string {
 	const hours = price / hourlyWage;
+
 	if (hours < 0.5) {
 		return "text-emerald-600 dark:text-emerald-400 font-semibold";
 	}
+
 	if (hours < 2) {
 		return "text-amber-600 dark:text-amber-400 font-semibold";
 	}
+
 	if (hours < 8) {
 		return "text-orange-600 dark:text-orange-400 font-semibold";
 	}
+
 	return "text-rose-600 dark:text-rose-400 font-semibold";
 }
 
@@ -93,14 +104,16 @@ function ExtensionHomepage() {
 	// Controlled slider so the thumb round-trips through synchronous React state
 	// (useSyncExternalStore has different flushing semantics that snap the thumb back).
 	const animatedWage = useAtomValue(hourlyWageAtom);
-	const [wage, setWage] = React.useState(animatedWage);
-	React.useEffect(() => {
-		setWage(animatedWage);
-	}, [animatedWage]);
+	const [sliderWage, setSliderWage] = React.useState<number | null>(null);
+	const wage = sliderWage ?? animatedWage;
 
 	useIntroAnimation();
 
-	const [displayWage] = useThrottledValue(wage, { wait: 120, leading: true, trailing: true });
+	const [displayWage] = useThrottledValue(wage, {
+		wait: 120,
+		leading: true,
+		trailing: true,
+	});
 
 	return (
 		<TooltipProvider>
@@ -121,14 +134,16 @@ function ExtensionHomepage() {
 										See prices in hours, not just dollars.
 									</h1>
 									<p className="text-muted-foreground text-base leading-relaxed">
-										Set your hourly wage once. WageSav3 shows how much work a price costs right
-										beside the price on the page.
+										Set your hourly wage once. WageSav3 shows how much work a
+										price costs right beside the price on the page.
 									</p>
 								</div>
 								<Field>
 									<div className="flex items-center justify-between gap-3">
 										<FieldLabel htmlFor={wageId}>Hourly wage</FieldLabel>
-										<Badge variant="secondary">{priceFormatter.format(wage)} / hr</Badge>
+										<Badge variant="secondary">
+											{priceFormatter.format(wage)} / hr
+										</Badge>
 									</div>
 									<Slider
 										id={wageId}
@@ -138,12 +153,15 @@ function ExtensionHomepage() {
 										value={[wage]}
 										onValueChange={(value) => {
 											const raw = Array.isArray(value) ? value[0] : value;
-											if (typeof raw === "number" && !isNaN(raw)) {
-												setWage(raw);
+
+											if (typeof raw === "number" && !Number.isNaN(raw)) {
+												setSliderWage(raw);
 											}
 										}}
 									/>
-									<FieldDescription>Drag the slider to see the examples change.</FieldDescription>
+									<FieldDescription>
+										Drag the slider to see the examples change.
+									</FieldDescription>
 								</Field>
 							</div>
 
@@ -154,12 +172,21 @@ function ExtensionHomepage() {
 											<CardHeader>
 												<div className="flex flex-wrap items-start justify-between gap-3">
 													<div className="flex flex-col gap-1">
-														<CardTitle className="text-base">{product.name}</CardTitle>
-														<CardDescription>{product.description}</CardDescription>
+														<CardTitle className="text-base">
+															{product.name}
+														</CardTitle>
+														<CardDescription>
+															{product.description}
+														</CardDescription>
 													</div>
 													<p className="font-mono text-sm font-semibold">
 														{priceFormatter.format(product.price)}{" "}
-														<span className={getWorkTimeCn(product.price, displayWage)}>
+														<span
+															className={getWorkTimeCn(
+																product.price,
+																displayWage
+															)}
+														>
 															({formatWorkTime(product.price, displayWage)})
 														</span>
 													</p>
@@ -170,7 +197,8 @@ function ExtensionHomepage() {
 								</CardContent>
 								<CardFooter>
 									<p className="text-muted-foreground text-sm">
-										Small purchases stay small. Big ones become much easier to feel.
+										Small purchases stay small. Big ones become much easier to
+										feel.
 									</p>
 								</CardFooter>
 							</Card>
@@ -192,8 +220,18 @@ function ExtensionHomepage() {
 									name="Chrome"
 									href="https://chromewebstore.google.com/detail/wageslav3/anhkcmapjhiiofpcgglfljphdgppilof"
 								/>
-								<BrowserCard logo={<FirefoxLogo />} name="Firefox" href="#" disabled />
-								<BrowserCard logo={<SafariLogo />} name="Safari" href="#" disabled />
+								<BrowserCard
+									logo={<FirefoxLogo />}
+									name="Firefox"
+									href="#"
+									disabled
+								/>
+								<BrowserCard
+									logo={<SafariLogo />}
+									name="Safari"
+									href="#"
+									disabled
+								/>
 							</div>
 						</section>
 					</div>

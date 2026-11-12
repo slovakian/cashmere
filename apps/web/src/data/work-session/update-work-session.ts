@@ -32,6 +32,7 @@ export const updateWorkSession = createServerFn({ method: "POST" })
 			where: { id: data.workSessionId, userId },
 			include: { breaks: true },
 		});
+
 		if (!session) {
 			throw new Error("Work session not found");
 		}
@@ -42,9 +43,10 @@ export const updateWorkSession = createServerFn({ method: "POST" })
 		for (const br of session.breaks) {
 			const bs = br.startedAt.getTime();
 			const be = (br.endedAt ?? br.startedAt).getTime();
+
 			if (bs < startMs || be > endMs) {
 				throw new Error(
-					"Existing breaks fall outside the new session window — adjust or remove them first",
+					"Existing breaks fall outside the new session window — adjust or remove them first"
 				);
 			}
 		}

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Project-owned Vite+ pre-commit hook (committed).
+# Generated dispatcher lives under .vite-hooks/_ and is gitignored.
+
+set -euo pipefail
+
+# Block oversized agent-authored staged files before format/lint rewrites.
+bun scripts/check-staged-token-budget.mjs
+
+# Format + lint staged files via vite.config.ts `staged` block.
+vp staged

@@ -45,11 +45,11 @@ Then open the URL printed by the dev server (the web app listens on port **3000*
 
 GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
 
-| Trigger                 | What happens                                              |
-| ----------------------- | --------------------------------------------------------- |
-| **Push to `main`**      | Deploy production (`STAGE`: `prod`).                      |
-| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`).      |
-| **PR closed**           | Destroy that preview (`cleanup` job; never targets prod). |
+| Trigger | What happens |
+| --- | --- |
+| **Push to `main`** | Deploy production (`STAGE`: `prod`). |
+| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`). |
+| **PR closed** | Destroy that preview (`cleanup` job; never targets prod). |
 
 The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare token/account, auth/OAuth/API keys) must be configured on the repo; forks typically **won’t** have access—local development still works without them. Alchemy v2 no longer needs `ALCHEMY_PASSWORD` or `CLOUDFLARE_EMAIL`. Optional `ALCHEMY_STATE_STORE_TOKEN` (v2 HTTP state-store bearer) keeps preview destroy/state shared; without it, GitHub Actions deploys with local state plus `--adopt` so the v1 Cloudflare token is not asked to bootstrap Secrets Store. To use `Cloudflare.state()` in CI, grant the token **Account Secrets Store Write**.
 

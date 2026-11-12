@@ -1,12 +1,17 @@
-import { COUNTRIES, countryForCurrency, createMoneyFormatter } from "@wagesav3/ppp";
+import {
+	COUNTRIES,
+	countryForCurrency,
+	createMoneyFormatter,
+} from "@wagesav3/ppp";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
 import { minorToMajor } from "./money";
 
-const FALLBACK_COUNTRY = COUNTRIES.US!;
+const FALLBACK_COUNTRY = COUNTRIES.US;
 
 function formatAmount(amount: number, currencyCode: string): string {
 	const country = countryForCurrency(currencyCode) ?? FALLBACK_COUNTRY;
+
 	return createMoneyFormatter(country).format(amount);
 }
 
@@ -22,7 +27,10 @@ export function formatJobWage(job: TimerSnapshotJob): string {
 		job.annualHours &&
 		job.annualHours > 0
 	) {
-		const hourly = minorToMajor(Math.round(job.annualSalaryMinor / job.annualHours));
+		const hourly = minorToMajor(
+			Math.round(job.annualSalaryMinor / job.annualHours)
+		);
+
 		return `${formatAmount(hourly, job.currency)}/hr effective`;
 	}
 

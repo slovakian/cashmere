@@ -1,7 +1,7 @@
 import { storage } from "wxt/utils/storage";
 
 import { DEFAULT_CURRENCY_CODE, getCurrencyOption } from "./currencies";
-import { type DisplayFormat } from "./engine/time-format";
+import type { DisplayFormat } from "./engine/time-format";
 
 export const DEFAULT_HOURLY_RATE = 20;
 
@@ -55,11 +55,11 @@ export const extensionSettings = storage.defineItem<ExtensionSettings>(
 	"local:wagesav3ExtensionSettings",
 	{
 		fallback: DEFAULT_EXTENSION_SETTINGS,
-	},
+	}
 );
 
 export function normalizeExtensionSettings(
-	settings: Partial<ExtensionSettings>,
+	settings: Partial<ExtensionSettings>
 ): ExtensionSettings {
 	const hourlyRate =
 		typeof settings.hourlyRate === "number" &&
@@ -67,19 +67,24 @@ export function normalizeExtensionSettings(
 		settings.hourlyRate > 0
 			? settings.hourlyRate
 			: DEFAULT_HOURLY_RATE;
+
 	const currencyCode =
 		typeof settings.currencyCode === "string"
 			? getCurrencyOption(settings.currencyCode).code
 			: DEFAULT_CURRENCY_CODE;
 
 	const themeModeRaw = settings.themeMode;
+
 	const themeMode: ThemeMode =
-		themeModeRaw === "light" || themeModeRaw === "dark" || themeModeRaw === "system"
+		themeModeRaw === "light" ||
+		themeModeRaw === "dark" ||
+		themeModeRaw === "system"
 			? themeModeRaw
 			: DEFAULT_EXTENSION_SETTINGS.themeMode;
 
 	const displayFormat: DisplayFormat =
-		settings.displayFormat === "workDays" || settings.displayFormat === "hoursMinutes"
+		settings.displayFormat === "workDays" ||
+		settings.displayFormat === "hoursMinutes"
 			? settings.displayFormat
 			: DEFAULT_EXTENSION_SETTINGS.displayFormat;
 
@@ -92,14 +97,18 @@ export function normalizeExtensionSettings(
 
 	const symbolDefaults = sanitiseRecord(
 		settings.symbolDefaults,
-		(v): v is string => typeof v === "string",
+		(v): v is string => typeof v === "string"
 	);
+
 	const fxOverrides = sanitiseRecord(
 		settings.fxOverrides,
-		(v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0,
+		(v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0
 	);
+
 	const blockedDomains = Array.isArray(settings.blockedDomains)
-		? settings.blockedDomains.filter((d): d is string => typeof d === "string" && d.length > 0)
+		? settings.blockedDomains.filter(
+				(d): d is string => typeof d === "string" && d.length > 0
+			)
 		: [];
 
 	return {
@@ -108,14 +117,20 @@ export function normalizeExtensionSettings(
 		currencyCode,
 		themeMode,
 		selectedJobId:
-			typeof settings.selectedJobId === "string" && settings.selectedJobId.length > 0
+			typeof settings.selectedJobId === "string" &&
+			settings.selectedJobId.length > 0
 				? settings.selectedJobId
 				: null,
 		firstSyncCompleted:
-			typeof settings.firstSyncCompleted === "boolean" ? settings.firstSyncCompleted : false,
+			typeof settings.firstSyncCompleted === "boolean"
+				? settings.firstSyncCompleted
+				: false,
 		displayFormat,
 		minThreshold,
-		convertForeign: typeof settings.convertForeign === "boolean" ? settings.convertForeign : true,
+		convertForeign:
+			typeof settings.convertForeign === "boolean"
+				? settings.convertForeign
+				: true,
 		symbolDefaults,
 		fxOverrides,
 		blockedDomains,
@@ -125,12 +140,19 @@ export function normalizeExtensionSettings(
 /** Keep only the entries of a record whose values pass `valid`. */
 function sanitiseRecord<T>(
 	source: unknown,
-	valid: (value: unknown) => value is T,
+	valid: (value: unknown) => value is T
 ): Record<string, T> {
-	if (source == null || typeof source !== "object") return {};
-	const out: Record<string, T> = {};
-	for (const [key, value] of Object.entries(source)) {
-		if (valid(value)) out[key] = value;
+	if (source == null || typeof source !== "object") {
+		return {};
 	}
+
+	const out: Record<string, T> = {};
+
+	for (const [key, value] of Object.entries(source)) {
+		if (valid(value)) {
+			out[key] = value;
+		}
+	}
+
 	return out;
 }

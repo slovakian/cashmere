@@ -25,7 +25,7 @@ export function EditSessionDialog({
 	onOpenChange,
 }: {
 	session: WorkSessionRow;
-	jobs: ReadonlyArray<TimerSnapshotJob>;
+	jobs: readonly TimerSnapshotJob[];
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -41,7 +41,9 @@ export function EditSessionDialog({
 					<DialogTitle className="font-mono text-sm tracking-[0.2em] uppercase">
 						Edit session
 					</DialogTitle>
-					<DialogDescription>Adjust times, note, and breaks. Job is locked.</DialogDescription>
+					<DialogDescription>
+						Adjust times, note, and breaks. Job is locked.
+					</DialogDescription>
 				</DialogHeader>
 				<SessionForm
 					mode="edit"
@@ -59,10 +61,16 @@ export function EditSessionDialog({
 							endedAt: new Date(b.endedAt),
 						})),
 					}}
-					onCancel={() => onOpenChange(false)}
+					onCancel={() => {
+						onOpenChange(false);
+					}}
 					onSubmit={async (parsed) => {
-						if (submitting) return;
+						if (submitting) {
+							return;
+						}
+
 						setSubmitting(true);
+
 						try {
 							// 1. Update the session window/note first.
 							await updateWorkSession({
@@ -75,7 +83,10 @@ export function EditSessionDialog({
 							});
 
 							// 2. Diff breaks by id.
-							const originalById = new Map(originalBreaks.map((b) => [b.id, b]));
+							const originalById = new Map(
+								originalBreaks.map((b) => [b.id, b])
+							);
+
 							const submittedIds = new Set<string>();
 							const promises: Promise<unknown>[] = [];
 
@@ -83,10 +94,12 @@ export function EditSessionDialog({
 								if (br.id) {
 									submittedIds.add(br.id);
 									const orig = originalById.get(br.id);
+
 									const changed =
 										!orig ||
 										orig.startedAt !== br.startedAt.getTime() ||
 										orig.endedAt !== br.endedAt.getTime();
+
 									if (changed) {
 										promises.push(
 											updateWorkSessionBreak({
@@ -95,7 +108,7 @@ export function EditSessionDialog({
 													startedAt: br.startedAt,
 													endedAt: br.endedAt,
 												},
-											}),
+											})
 										);
 									}
 								} else {
@@ -106,16 +119,19 @@ export function EditSessionDialog({
 												startedAt: br.startedAt,
 												endedAt: br.endedAt,
 											},
-										}),
+										})
 									);
 								}
 							}
 
 							for (const orig of originalBreaks) {
 								if (!submittedIds.has(orig.id)) {
-									promises.push(deleteWorkSessionBreak({ data: { breakId: orig.id } }));
+									promises.push(
+										deleteWorkSessionBreak({ data: { breakId: orig.id } })
+									);
 								}
 							}
+
 							await Promise.all(promises);
 
 							toast.success("Session updated");

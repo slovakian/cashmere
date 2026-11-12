@@ -47,6 +47,7 @@ export class AiUsageLimitError extends Error {
 
 	constructor(summary: AiUsageSummary) {
 		super("Daily AI usage limit reached. Resets at midnight UTC.");
+		this.name = "AiUsageLimitError";
 		this.summary = summary;
 	}
 }

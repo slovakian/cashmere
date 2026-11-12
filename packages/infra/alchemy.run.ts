@@ -16,6 +16,7 @@ import {
 } from "./alchemy-migrations";
 
 config({ path: "./.env" });
+
 config({ path: "../../apps/web/.env" });
 
 /** Canonical public host. */
@@ -26,7 +27,8 @@ const CANONICAL_URL = `https://${CANONICAL_DOMAIN}`;
  * Published Chrome Web Store extension — do not rotate.
  * Ex: with Firefox: EXTENSION_ALLOWED_ORIGINS=chrome-extension://abc...,moz-extension://uuid...
  */
-const PROD_CHROME_EXTENSION_ORIGIN = "chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof";
+const PROD_CHROME_EXTENSION_ORIGIN =
+	"chrome-extension://anhkcmapjhiiofpcgglfljphdgppilof";
 
 /**
  * v1 physical names were `{app}-{id}-{stage}` with app `wageslav3`.
@@ -41,7 +43,8 @@ function v1PhysicalName(id: string, stage: string) {
 const ZONE_NAME = "procka.org";
 
 const STATE_STORE_URL =
-	process.env.ALCHEMY_STATE_STORE_URL ?? "https://alchemy-state-store.slovakia.workers.dev";
+	process.env.ALCHEMY_STATE_STORE_URL ??
+	"https://alchemy-state-store.slovakia.workers.dev";
 
 /**
  * Remote HTTP state when a bearer token is provided (skips Secrets Store
@@ -51,25 +54,31 @@ const STATE_STORE_URL =
  */
 function stackState() {
 	const authToken =
-		process.env.ALCHEMY_STATE_STORE_TOKEN || process.env.ALCHEMY_STATE_TOKEN || undefined;
+		process.env.ALCHEMY_STATE_STORE_TOKEN ||
+		process.env.ALCHEMY_STATE_TOKEN ||
+		undefined;
+
 	if (authToken) {
 		return Layer.effect(
 			State,
 			Effect.gen(function* () {
 				const http = yield* HttpClient.HttpClient;
+
 				return yield* Effect.cached(
 					makeHttpStateStore({
 						url: STATE_STORE_URL,
 						authToken,
 						id: "cloudflare-http",
-					}).pipe(Effect.provideService(HttpClient.HttpClient, http)),
+					}).pipe(Effect.provideService(HttpClient.HttpClient, http))
 				);
-			}),
+			})
 		);
 	}
+
 	if (process.env.GITHUB_ACTIONS === "true") {
 		return localState();
 	}
+
 	return Cloudflare.state();
 }
 
@@ -80,34 +89,40 @@ function workerDomain(stage: string) {
 			zoneName: ZONE_NAME,
 		};
 	}
+
 	if (stage.startsWith("pr-")) {
 		const prNumber = stage.slice("pr-".length);
+
 		return {
 			name: `pr-${prNumber}.${CANONICAL_DOMAIN}`,
 			zoneName: ZONE_NAME,
 		};
 	}
-	return undefined;
+
+	return;
 }
 
 const ALCHEMY_MIGRATIONS_DIR = materializeAlchemyMigrationsDir();
 
 export const Database = Cloudflare.D1.Database(
 	"database",
-	Effect.gen(function* () {
+	Effect.gen(function* Database() {
 		const stack = yield* Stack;
 		const name = v1PhysicalName("database", stack.stage);
-		yield* Effect.promise(() => alignLegacyInitMigrationName(name));
+		yield* Effect.promise(async () => {
+			await alignLegacyInitMigrationName(name);
+		});
+
 		return {
 			name,
 			migrations: ALCHEMY_MIGRATIONS_DIR,
 		};
-	}),
+	})
 );
 
 export const web = Cloudflare.Website.Vite(
 	"web",
-	Effect.gen(function* () {
+	Effect.gen(function* web() {
 		const stack = yield* Stack;
 		const isProd = stack.stage === "prod";
 		const isPr = stack.stage.startsWith("pr-");
@@ -152,7 +167,7 @@ export const web = Cloudflare.Website.Vite(
 					: (process.env.EXTENSION_ALLOWED_ORIGINS ?? ""),
 			},
 		};
-	}),
+	})
 );
 
 export type WebsiteEnv = Cloudflare.InferEnv<typeof web>;
@@ -188,5 +203,5 @@ Built from commit ${process.env.GITHUB_SHA?.slice(0, 7) ?? "unknown"}
 		return {
 			url: website.url,
 		};
-	}),
+	})
 );

@@ -48,12 +48,15 @@ describe("breaks slice", () => {
 
 	it("persists break start/end and reconciles the server id", async () => {
 		const persistence = mockPersistence({
-			createSession: vi.fn<TimerPersistence["createSession"]>(async () => persistedSession),
+			createSession: vi.fn<TimerPersistence["createSession"]>(
+				async () => persistedSession
+			),
 			startBreak: vi.fn<TimerPersistence["startBreak"]>(async () => ({
 				id: "break-1",
 				startedAt: 1234,
 			})),
 		});
+
 		const store = createTimerStore({ persistence });
 
 		await store.getState().startSession();

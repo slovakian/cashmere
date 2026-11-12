@@ -8,21 +8,33 @@ const { createJob, updateJob, getJobs } = vi.hoisted(() => ({
 	getJobs: vi.fn<() => Promise<unknown>>(),
 }));
 
-vi.mock("~/data/job/create-job", () => ({ createJob }));
-vi.mock("~/data/job/update-job", () => ({ updateJob }));
-vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn<() => Promise<unknown>>() }));
-vi.mock("~/data/job/get-jobs", () => ({ getJobs }));
-vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn<() => Promise<unknown>>() }));
-vi.mock("~/data/work-session/create-manual-work-session", () => ({
+vi.mock(import("~/data/job/create-job"), () => ({ createJob }));
+
+vi.mock(import("~/data/job/update-job"), () => ({ updateJob }));
+
+vi.mock(import("~/data/job/delete-job"), () => ({
+	deleteJob: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock(import("~/data/job/get-jobs"), () => ({ getJobs }));
+
+vi.mock(import("~/data/job/set-active-job"), () => ({
+	setActiveJob: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock(import("~/data/work-session/create-manual-work-session"), () => ({
 	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/delete-work-session", () => ({
+
+vi.mock(import("~/data/work-session/delete-work-session"), () => ({
 	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/get-work-sessions", () => ({
+
+vi.mock(import("~/data/work-session/get-work-sessions"), () => ({
 	getWorkSessions: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/update-work-session", () => ({
+
+vi.mock(import("~/data/work-session/update-work-session"), () => ({
 	updateWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
 
@@ -33,7 +45,7 @@ vi.mock("~/data/work-session/update-work-session", () => ({
 // used to make a network call — but the import must succeed.
 // ---------------------------------------------------------------------------
 
-vi.mock("@wagesav3/env/server", () => ({
+vi.mock(import("@wagesav3/env/server"), () => ({
 	env: {
 		OPENROUTER_API_KEY: "test-key",
 		APP_URL: "http://localhost:3000",
@@ -52,7 +64,11 @@ import { createScriptedAdapter } from "./_helpers/scripted-adapter";
 // Drain an async iterable and return all yielded values.
 async function drain(stream: AsyncIterable<unknown>) {
 	const out: unknown[] = [];
-	for await (const e of stream) out.push(e);
+
+	for await (const e of stream) {
+		out.push(e);
+	}
+
 	return out;
 }
 
@@ -70,7 +86,7 @@ beforeEach(() => {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("runChatTurn", () => {
+describe(runChatTurn, () => {
 	it("streams a plain text reply when the adapter emits text + finish", async () => {
 		const adapter = createScriptedAdapter({
 			turns: [
@@ -87,7 +103,8 @@ describe("runChatTurn", () => {
 				messages: [{ role: "user", content: "hi" }],
 				userName: "Jason",
 			});
-			return drain(stream);
+
+			return await drain(stream);
 		});
 
 		const names = events.map((e) => e.name);
@@ -131,14 +148,17 @@ describe("runChatTurn", () => {
 		const { events } = await collectAiEvents(async () => {
 			const stream = runChatTurn({
 				adapter,
-				messages: [{ role: "user", content: "add a job called Home Depot at $18/hr" }],
+				messages: [
+					{ role: "user", content: "add a job called Home Depot at $18/hr" },
+				],
 				userName: "Jason",
 			});
-			return drain(stream);
+
+			return await drain(stream);
 		});
 
 		// The tool must have been executed exactly once.
-		expect(createJob).toHaveBeenCalledTimes(1);
+		expect(createJob).toHaveBeenCalledOnce();
 		// Real call shape from server.ts: createJob({ data: { name, wageType, currency, countryCode, hourlyRateMinor, setActive } })
 		expect(createJob).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -148,7 +168,7 @@ describe("runChatTurn", () => {
 					countryCode: "US",
 					hourlyRateMinor: 1800,
 				}),
-			}),
+			})
 		);
 
 		// tools:call:completed fires after a tool call is dispatched and resolved.
@@ -158,7 +178,9 @@ describe("runChatTurn", () => {
 		// Verify toolName on the completed event.
 		const toolDone = events.find((e) => e.name === "tools:call:completed");
 		expect(toolDone).toBeDefined();
-		expect((toolDone!.payload as { toolName: string }).toolName).toBe("create_job");
+		expect((toolDone!.payload as { toolName: string }).toolName).toBe(
+			"create_job"
+		);
 	});
 
 	it("propagates a tool error without crashing the stream, and does NOT call createJob", async () => {
@@ -187,7 +209,8 @@ describe("runChatTurn", () => {
 				messages: [{ role: "user", content: "make me a salary job" }],
 				userName: null,
 			});
-			return drain(stream);
+
+			return await drain(stream);
 		});
 
 		// The tool guard threw, but the agentic loop surfaces it as a tool result

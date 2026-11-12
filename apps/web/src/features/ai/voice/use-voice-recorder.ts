@@ -70,9 +70,10 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 		}
 
 		if (streamRef.current) {
-			streamRef.current.getTracks().forEach((t) => {
-				t.stop();
-			});
+			for (const track of streamRef.current.getTracks()) {
+				track.stop();
+			}
+
 			streamRef.current = null;
 		}
 

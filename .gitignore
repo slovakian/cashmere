@@ -56,5 +56,5 @@ temp
 # Prisma local authoring DB (not runtime D1)
 packages/db/dev.db
 
-# Vite+ (hook payloads; `core.hooksPath` is set by `vp config` via `prepare`)
-.vite-hooks
+# Vite+ generated hook dispatcher (project scripts like pre-commit are committed)
+.vite-hooks/_

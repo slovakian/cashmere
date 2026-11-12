@@ -14,9 +14,11 @@ export const endWorkSession = createServerFn({ method: "POST" })
 		const session = await prisma.workSession.findFirst({
 			where: { id: data.workSessionId, userId },
 		});
+
 		if (!session) {
 			throw new Error("Work session not found");
 		}
+
 		if (session.endedAt) {
 			return { endedAt: session.endedAt.getTime() };
 		}

@@ -24,12 +24,13 @@ const SYMBOL_POOL = [
 
 function randomGlitchChar(exclude: string) {
 	const choices = SYMBOL_POOL.filter((c) => c !== exclude);
+
 	return choices[Math.floor(Math.random() * choices.length)] ?? DEFAULT_SYMBOL;
 }
 
-type GlitchSymbolProps = {
+interface GlitchSymbolProps {
 	className?: string;
-};
+}
 
 export function GlitchSymbol({ className }: GlitchSymbolProps) {
 	const [char, setChar] = useState<string>(DEFAULT_SYMBOL);
@@ -42,18 +43,24 @@ export function GlitchSymbol({ className }: GlitchSymbolProps) {
 			// Burst of 4–7 rapid swaps, each 40–90ms apart, then settle.
 			const burstCount = 4 + Math.floor(Math.random() * 4);
 			let elapsed = 0;
-			let last = DEFAULT_SYMBOL;
+			const glitchState = { last: DEFAULT_SYMBOL };
+
 			for (let i = 0; i < burstCount; i++) {
 				elapsed += 40 + Math.floor(Math.random() * 50);
 				const delay = elapsed;
 				glitchTimeouts.push(
 					setTimeout(() => {
-						last = randomGlitchChar(last);
-						setChar(last);
-					}, delay),
+						glitchState.last = randomGlitchChar(glitchState.last);
+						setChar(glitchState.last);
+					}, delay)
 				);
 			}
-			glitchTimeouts.push(setTimeout(() => setChar(DEFAULT_SYMBOL), elapsed + 60));
+
+			glitchTimeouts.push(
+				setTimeout(() => {
+					setChar(DEFAULT_SYMBOL);
+				}, elapsed + 60)
+			);
 			scheduleTimeout = setTimeout(runGlitch, 3000 + Math.random() * 6000);
 		};
 
@@ -61,7 +68,11 @@ export function GlitchSymbol({ className }: GlitchSymbolProps) {
 
 		return () => {
 			clearTimeout(scheduleTimeout);
-			for (const t of glitchTimeouts) clearTimeout(t);
+
+			for (const t of glitchTimeouts) {
+				clearTimeout(t);
+			}
+
 			glitchTimeouts = [];
 		};
 	}, []);

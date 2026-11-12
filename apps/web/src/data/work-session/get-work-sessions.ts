@@ -43,7 +43,7 @@ export const getWorkSessions = createServerFn({ method: "GET" })
 			jobName: session.job.name,
 			startedAt: session.startedAt.getTime(),
 			// SAFETY: Query filters `endedAt: { not: null }`; Prisma still types it nullable.
-			endedAt: (session.endedAt as Date).getTime(),
+			endedAt: session.endedAt!.getTime(),
 			note: session.note,
 			wageTypeSnapshot: session.wageTypeSnapshot,
 			hourlyRateMinorSnapshot: session.hourlyRateMinorSnapshot,

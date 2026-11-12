@@ -11,6 +11,9 @@ declare global {
 
 declare module "cloudflare:workers" {
 	namespace Cloudflare {
-		export interface Env extends CloudflareEnv {}
+		// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- module merge with WebsiteEnv bindings
+		export interface Env extends CloudflareEnv {
+			__wagesav3EnvBrand?: never;
+		}
 	}
 }

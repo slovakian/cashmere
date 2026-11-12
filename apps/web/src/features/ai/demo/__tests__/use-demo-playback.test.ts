@@ -13,42 +13,46 @@ import {
 function stubMatchMedia(matches = false) {
 	Object.defineProperty(window, "matchMedia", {
 		writable: true,
-		value: vi.fn<(query: string) => MediaQueryList>().mockImplementation((query: string) => ({
-			matches,
-			media: query,
-			onchange: null,
-			addListener: vi.fn<() => void>(),
-			removeListener: vi.fn<() => void>(),
-			addEventListener: vi.fn<() => void>(),
-			removeEventListener: vi.fn<() => void>(),
-			dispatchEvent: vi.fn<() => boolean>(),
-		})),
+		value: vi
+			.fn<(query: string) => MediaQueryList>()
+			.mockImplementation((query: string) => ({
+				matches,
+				media: query,
+				onchange: null,
+				addListener: vi.fn<() => void>(),
+				removeListener: vi.fn<() => void>(),
+				addEventListener: vi.fn<() => void>(),
+				removeEventListener: vi.fn<() => void>(),
+				dispatchEvent: vi.fn<() => boolean>(),
+			})),
 	});
 }
 
-describe("shuffleDemoScenarios", () => {
+describe(shuffleDemoScenarios, () => {
 	it("returns every scenario exactly once", () => {
 		const order = shuffleDemoScenarios([
 			{ id: "a", events: [] },
 			{ id: "b", events: [] },
 			{ id: "c", events: [] },
 		]);
+
 		expect(order.map((s) => s.id).sort()).toEqual(["a", "b", "c"]);
 	});
 });
 
-describe("scenarioPlaybackDurationMs", () => {
+describe(scenarioPlaybackDurationMs, () => {
 	it("sums waits, thinking, and tool durations", () => {
 		const events: DemoEvent[] = [
 			{ type: "wait", ms: 100 },
 			{ type: "thinking", ms: 200 },
 			{ type: "tool", name: "create_job", activeMs: 300 },
 		];
+
 		expect(scenarioPlaybackDurationMs(events)).toBe(600);
 	});
 });
 
-describe("useDemoPlayback", () => {
+describe(useDemoPlayback, () => {
 	beforeEach(() => {
 		stubMatchMedia(false);
 		vi.useFakeTimers();
@@ -60,14 +64,19 @@ describe("useDemoPlayback", () => {
 	});
 
 	it("plays every scenario once and keeps the final transcript without finishing onboarding", () => {
-		const { result, unmount } = renderHook(() => useDemoPlayback({ enabled: true }));
+		const { result, unmount } = renderHook(() =>
+			useDemoPlayback({ enabled: true })
+		);
 
 		const totalMs =
-			DEMO_SCENARIOS.reduce((sum, s) => sum + scenarioPlaybackDurationMs(s.events), 0) +
+			DEMO_SCENARIOS.reduce(
+				(sum, s) => sum + scenarioPlaybackDurationMs(s.events),
+				0
+			) +
 			HOLD_BETWEEN_SCENARIOS_MS * (DEMO_SCENARIOS.length - 1);
 
 		act(() => {
-			vi.advanceTimersByTime(totalMs + 5_000);
+			vi.advanceTimersByTime(totalMs + 5000);
 		});
 
 		expect(result.current.messages.length).toBeGreaterThan(0);

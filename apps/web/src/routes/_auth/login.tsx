@@ -8,6 +8,7 @@ import { WageSav3Wordmark } from "~/routes/extension/-components/wagesav3-wordma
 export const Route = createFileRoute("/_auth/login")({
 	beforeLoad: async ({ context }) => {
 		const session = await prefetchAuth(context.queryClient);
+
 		if (session) {
 			throw redirect({ to: "/" });
 		}
@@ -56,13 +57,17 @@ function BrandingSection() {
 function SignInCard() {
 	return (
 		<div className="bg-card border-border w-full rounded-2xl border p-8 shadow-sm">
-			<p className="mb-1 text-center text-xl font-semibold tracking-tight">Sign in</p>
-			<p className="text-muted-foreground mb-6 text-center text-sm">Continue to your account</p>
+			<p className="mb-1 text-center text-xl font-semibold tracking-tight">
+				Sign in
+			</p>
+			<p className="text-muted-foreground mb-6 text-center text-sm">
+				Continue to your account
+			</p>
 			<Button
 				variant="outline"
 				className="w-full gap-3"
-				onClick={() =>
-					authClient.signIn.social({
+				onClick={async () =>
+					await authClient.signIn.social({
 						provider: "google",
 						callbackURL: "/",
 					})

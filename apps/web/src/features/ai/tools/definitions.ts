@@ -103,7 +103,8 @@ export const deleteJobDef = toolDefinition({
 
 export const setActiveJobDef = toolDefinition({
 	name: "set_active_job",
-	description: "Set which job is active. Pass jobId=null to clear the active job.",
+	description:
+		"Set which job is active. Pass jobId=null to clear the active job.",
 	inputSchema: z.object({ jobId: z.string().nullable() }),
 	outputSchema: z.object({ ok: z.boolean() }),
 });
@@ -112,7 +113,8 @@ export const setActiveJobDef = toolDefinition({
 
 export const listSessionsDef = toolDefinition({
 	name: "list_sessions",
-	description: "List the user's completed work sessions, newest first. Limit defaults to 20.",
+	description:
+		"List the user's completed work sessions, newest first. Limit defaults to 20.",
 	inputSchema: z.object({
 		limit: z.number().int().min(1).max(100).optional(),
 	}),
@@ -128,7 +130,9 @@ export const createSessionDef = toolDefinition({
 		startedAt: isoDate,
 		endedAt: isoDate,
 		note: z.string().max(2000).optional(),
-		breaks: z.array(z.object({ startedAt: isoDate, endedAt: isoDate })).optional(),
+		breaks: z
+			.array(z.object({ startedAt: isoDate, endedAt: isoDate }))
+			.optional(),
 	}),
 	outputSchema: z.object({ id: z.string() }),
 });
@@ -148,7 +152,8 @@ export const updateSessionDef = toolDefinition({
 
 export const deleteSessionDef = toolDefinition({
 	name: "delete_session",
-	description: "Permanently delete a work session. Requires user approval before running.",
+	description:
+		"Permanently delete a work session. Requires user approval before running.",
 	inputSchema: z.object({ workSessionId: z.string().min(1) }),
 	outputSchema: z.object({ id: z.string() }),
 	needsApproval: true,

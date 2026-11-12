@@ -20,7 +20,7 @@
 
 import { EventType } from "@tanstack/ai";
 
-import { createOpenRouterAdapter } from "~/lib/ai";
+import type { createOpenRouterAdapter } from "~/lib/ai";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -71,7 +71,9 @@ type RealAdapter = ReturnType<typeof createOpenRouterAdapter>;
  * option.  Drives `chat()` via the real AG-UI event protocol without calling
  * OpenRouter.
  */
-export function createScriptedAdapter(opts: ScriptedAdapterOptions): RealAdapter {
+export function createScriptedAdapter(
+	opts: ScriptedAdapterOptions
+): RealAdapter {
 	const turns = [...opts.turns];
 	const model = opts.model ?? "test/scripted-model";
 
@@ -115,6 +117,7 @@ export function createScriptedAdapter(opts: ScriptedAdapterOptions): RealAdapter
 						} as const;
 						hasTextContent = true;
 					}
+
 					yield {
 						type: EventType.TEXT_MESSAGE_CONTENT,
 						messageId,
@@ -164,6 +167,7 @@ export function createScriptedAdapter(opts: ScriptedAdapterOptions): RealAdapter
 
 			// Emit RUN_FINISHED.
 			const fr = finishAction?.finishReason ?? "stop";
+
 			const usage = finishAction?.usage ?? {
 				promptTokens: 0,
 				completionTokens: 0,

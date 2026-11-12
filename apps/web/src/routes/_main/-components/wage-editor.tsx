@@ -10,18 +10,22 @@ import {
 	DrawerTrigger,
 } from "@wagesav3/ui/components/drawer";
 import { Input } from "@wagesav3/ui/components/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@wagesav3/ui/components/popover";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@wagesav3/ui/components/popover";
 import { useIsMobile } from "@wagesav3/ui/hooks/use-mobile";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { useTimerField } from "~/features/timer";
 import { formatJobWage } from "~/lib/format-job-wage";
 
-export type WageEditorProps = {
+export interface WageEditorProps {
 	usesManualWage: boolean;
 	selectedJob: TimerSnapshotJob | null;
 	hourlyWage: string;
 	homeCountry: Country;
-};
+}
 
 export function WageEditor({
 	usesManualWage,
@@ -63,7 +67,9 @@ export function WageEditor({
 			placeholder="25"
 			type="number"
 			value={hourlyWage}
-			onChange={(event) => setHourlyWage(event.target.value)}
+			onChange={(event) => {
+				setHourlyWage(event.target.value);
+			}}
 			className="font-mono tabular-nums"
 		/>
 	);
@@ -75,7 +81,9 @@ export function WageEditor({
 				<DrawerContent>
 					<DrawerHeader>
 						<DrawerTitle>Hourly wage</DrawerTitle>
-						<DrawerDescription>Your wage in {homeCountry.currency} per hour.</DrawerDescription>
+						<DrawerDescription>
+							Your wage in {homeCountry.currency} per hour.
+						</DrawerDescription>
 					</DrawerHeader>
 					<div className="px-4 pb-6">{input}</div>
 				</DrawerContent>

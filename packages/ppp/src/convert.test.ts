@@ -2,15 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { convertFeelsLike, convertPpp } from "./convert";
 import { COUNTRIES } from "./data";
-import { type Country, countrySchema } from "./types";
+import { countrySchema } from "./types";
+import type { Country } from "./types";
 
-const US = COUNTRIES.US as Country;
-const TH = COUNTRIES.TH as Country;
-const DE = COUNTRIES.DE as Country;
-const GB = COUNTRIES.GB as Country;
-const JP = COUNTRIES.JP as Country;
+const { US } = COUNTRIES;
+const { TH } = COUNTRIES;
+const { DE } = COUNTRIES;
+const { GB } = COUNTRIES;
+const { JP } = COUNTRIES;
 
-describe("convertPpp", () => {
+describe(convertPpp, () => {
 	it("converts USD earnings into Thai baht via the intl-$ pivot", () => {
 		const result = convertPpp(40, US, TH);
 		expect(result.intlDollars).toBeCloseTo(40, 5);
@@ -34,13 +35,16 @@ describe("convertPpp", () => {
 	});
 });
 
-describe("convertFeelsLike", () => {
+describe(convertFeelsLike, () => {
 	it("gives a multiplier > 1 for a cheaper target (US → Thailand)", () => {
 		const result = convertFeelsLike(40, US, TH);
 		expect(result.multiplier).toBeGreaterThan(1);
 		// US priceLevel 1.0, TH priceLevel 11.5/34.8 ≈ 0.330 → ≈ 3.03×
 		expect(result.multiplier).toBeCloseTo(3.03, 1);
-		expect(result.equivalentInHomeCurrency).toBeCloseTo(40 * result.multiplier, 5);
+		expect(result.equivalentInHomeCurrency).toBeCloseTo(
+			40 * result.multiplier,
+			5
+		);
 	});
 
 	it("gives a multiplier < 1 for a pricier target (Thailand → US)", () => {
@@ -74,7 +78,11 @@ describe("country dataset", () => {
 	});
 
 	it("rejects non-positive pppFactor", () => {
-		expect(() => countrySchema.parse({ ...US, pppFactor: 0 })).toThrow(expect.any(Error));
-		expect(() => countrySchema.parse({ ...US, pppFactor: -1 })).toThrow(expect.any(Error));
+		expect(() => countrySchema.parse({ ...US, pppFactor: 0 })).toThrow(
+			expect.any(Error)
+		);
+		expect(() => countrySchema.parse({ ...US, pppFactor: -1 })).toThrow(
+			expect.any(Error)
+		);
 	});
 });

@@ -3,10 +3,10 @@ import { useEffect } from "react";
 import { DemoChatView } from "./demo-chat-view";
 import { useDemoPlayback } from "./use-demo-playback";
 
-type DemoChatClientProps = {
+interface DemoChatClientProps {
 	onSkip: () => void;
 	onActivity?: () => void;
-};
+}
 
 /** Client-only demo playback — mount inside `<ClientOnly>`. */
 export function DemoChatClient({ onSkip, onActivity }: DemoChatClientProps) {
@@ -16,7 +16,13 @@ export function DemoChatClient({ onSkip, onActivity }: DemoChatClientProps) {
 		onActivity?.();
 	}, [demo.messages, demo.thinking, onActivity]);
 
-	return <DemoChatView messages={demo.messages} thinking={demo.thinking} onSkip={onSkip} />;
+	return (
+		<DemoChatView
+			messages={demo.messages}
+			thinking={demo.thinking}
+			onSkip={onSkip}
+		/>
+	);
 }
 
 export function DemoChatFallback() {
@@ -26,7 +32,9 @@ export function DemoChatFallback() {
 				<span className="relative inline-flex size-1.5">
 					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
 				</span>
-				<span className="text-muted-foreground font-mono">wagesav3 // online</span>
+				<span className="text-muted-foreground font-mono">
+					wagesav3 // online
+				</span>
 			</div>
 		</div>
 	);

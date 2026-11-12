@@ -47,9 +47,15 @@ export function createRenderer(): Renderer {
 	let annotated = new WeakSet<Node>();
 
 	function annotate(anchor: Node, content: BadgeContent): boolean {
-		if (annotated.has(anchor)) return false;
+		if (annotated.has(anchor)) {
+			return false;
+		}
+
 		const parent = anchor.parentNode;
-		if (parent == null) return false;
+
+		if (parent == null) {
+			return false;
+		}
 
 		const host = document.createElement("span");
 		host.setAttribute(BADGE_ATTR, "1");
@@ -65,8 +71,9 @@ export function createRenderer(): Renderer {
 		badge.textContent = content.text;
 		shadow.append(style, badge);
 
-		parent.insertBefore(host, anchor.nextSibling);
+		anchor.after(host);
 		annotated.add(anchor);
+
 		return true;
 	}
 
@@ -74,6 +81,7 @@ export function createRenderer(): Renderer {
 		for (const host of root.querySelectorAll(`[${BADGE_ATTR}]`)) {
 			host.remove();
 		}
+
 		annotated = new WeakSet();
 	}
 
