@@ -1,221 +1,74 @@
-import {
-	ArrowDown01Icon,
-	Coffee02Icon,
-	PauseIcon,
-	PlayIcon,
-	ReloadIcon,
-	Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@wagesav3/ui/components/dropdown-menu";
-import { Separator } from "@wagesav3/ui/components/separator";
+import { buttonVariants } from "@wagesav3/ui/components/button";
+import { cn } from "@wagesav3/ui/lib/utils";
 import { Page } from "~/components/page";
-import { TimerButton } from "~/components/timer-button";
-import {
-	useBillableMs,
-	useEarnings,
-	useHasSession,
-	useIsOnBreak,
-	useIsRunning,
-	useMoneyFormatter,
-	useTimerClock,
-	useTimerField,
-	useTimerHeaderUi,
-} from "~/features/timer";
-import { HOME_COUNTRIES, HOME_COUNTRY_CODES } from "~/lib/currency-meta";
-
-import { JobSelector } from "./-components/job-selector";
-import { WageEditor } from "./-components/wage-editor";
-import { formatDuration } from "./-lib/format-duration";
-
-const mainRouteApi = getRouteApi("/_main");
+import { useAuth } from "~/features/auth/query";
 
 export const Route = createFileRoute("/_main/")({
 	component: HomeComponent,
 });
 
 function HomeComponent() {
-	useTimerClock();
-	const timerSnapshot = mainRouteApi.useLoaderData();
-	const header = useTimerHeaderUi(timerSnapshot);
-
-	const setHomeCountryCode = useTimerField.setHomeCountryCode();
-
-	const isRunning = useIsRunning();
-	const isOnBreak = useIsOnBreak();
-	const hasSession = useHasSession();
-	const billableMs = useBillableMs();
-	const earnings = useEarnings();
-	const moneyFormatter = useMoneyFormatter();
-
-	const startSession = useTimerField.startSession();
-	const endSession = useTimerField.endSession();
-	const resetSession = useTimerField.resetSession();
-	const startBreak = useTimerField.startBreak();
-	const endBreak = useTimerField.endBreak();
+	const { data: session } = useAuth();
 
 	return (
 		<Page>
 			<Page.Header>
-				{timerSnapshot.signedIn ? (
-					<>
-						<Page.HeaderItem>
-							<JobSelector
-								jobs={header.jobs}
-								selectedJobId={header.selectedJobId}
-							/>
-						</Page.HeaderItem>
-						<Separator orientation="vertical" />
-					</>
-				) : null}
-
 				<Page.HeaderItem>
-					<WageEditor
-						usesManualWage={header.usesManualWage}
-						selectedJob={header.selectedJob}
-						hourlyWage={header.hourlyWage}
-						homeCountry={header.homeCountry}
-					/>
-				</Page.HeaderItem>
-
-				<Separator orientation="vertical" />
-
-				<Page.HeaderItem>
-					{header.countryPickerLocked ? (
-						<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
-							<span>Currency</span>
-							<span className="text-primary">
-								{header.lockedCurrencyCountry.name} (
-								{header.lockedCurrencyCountry.currency})
-							</span>
-						</span>
-					) : (
-						<DropdownMenu>
-							<DropdownMenuTrigger
-								render={
-									<button
-										type="button"
-										className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-none"
-									/>
-								}
-							>
-								<span>Country</span>
-								<span className="text-primary">
-									{header.homeCountry.name} ({header.homeCountry.currency})
-								</span>
-								<HugeiconsIcon
-									icon={ArrowDown01Icon}
-									strokeWidth={2}
-									className="size-3.5"
-								/>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent
-								align="start"
-								className="bg-card max-h-80 w-72 overflow-y-auto"
-							>
-								{HOME_COUNTRY_CODES.map((code) => {
-									const country = HOME_COUNTRIES[code];
-									const isSelected = code === header.homeCountryCode;
-
-									return (
-										<DropdownMenuItem
-											key={code}
-											onClick={() => {
-												setHomeCountryCode(code);
-											}}
-											className="font-mono text-xs"
-										>
-											<span className="flex-1">
-												{country.name} ({country.currency})
-											</span>
-											{isSelected ? (
-												<HugeiconsIcon
-													icon={Tick02Icon}
-													strokeWidth={2}
-													className="size-3.5"
-												/>
-											) : null}
-										</DropdownMenuItem>
-									);
-								})}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					)}
+					<span className="font-mono text-xs tracking-[0.2em] uppercase">
+						Home
+					</span>
 				</Page.HeaderItem>
 			</Page.Header>
 
 			<Page.Content className="flex flex-1 flex-col">
-				<div className="flex flex-1 flex-col items-center justify-center gap-10 p-8">
-					<div className="flex flex-col items-center gap-2">
+				<div className="flex flex-1 flex-col items-start justify-center gap-8 p-8">
+					<div className="flex max-w-xl flex-col gap-3">
 						<p className="text-muted-foreground font-mono text-xs tracking-[0.24em] uppercase">
-							earned
+							time is money
 						</p>
-						<p className="font-mono text-7xl tracking-tight tabular-nums sm:text-8xl lg:text-9xl">
-							{moneyFormatter.format(earnings)}
-						</p>
-					</div>
-
-					<div className="flex flex-col items-center gap-2">
-						<p className="text-muted-foreground/60 font-mono text-xs tracking-[0.24em] uppercase">
-							{isOnBreak ? "on break" : "elapsed"}
-						</p>
-						<p className="text-muted-foreground font-mono text-5xl tracking-tight tabular-nums sm:text-6xl lg:text-7xl">
-							{formatDuration(billableMs)}
+						<h1 className="font-mono text-3xl tracking-tight sm:text-4xl">
+							See prices as work time.
+						</h1>
+						<p className="text-muted-foreground text-sm leading-relaxed">
+							Save your wage as a job, then use the browser extension to turn
+							product prices into life-time cost — how long you work to afford
+							them.
 						</p>
 					</div>
 
-					<div className="flex flex-wrap items-center justify-center gap-3">
-						{isRunning ? (
-							isOnBreak ? (
-								<TimerButton type="button" onClick={() => void endBreak()}>
-									<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
-									Resume
-								</TimerButton>
-							) : (
-								<TimerButton
-									type="button"
-									variant="secondary"
-									onClick={() => void startBreak()}
-								>
-									<HugeiconsIcon icon={Coffee02Icon} strokeWidth={2} />
-									Take break
-								</TimerButton>
-							)
+					<div className="flex flex-wrap items-center gap-3">
+						{session ? (
+							<Link
+								to="/jobs"
+								className={cn(
+									buttonVariants(),
+									"font-mono text-xs tracking-[0.16em] uppercase"
+								)}
+							>
+								Manage jobs
+							</Link>
 						) : (
-							<TimerButton type="button" onClick={() => void startSession()}>
-								<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
-								Start
-							</TimerButton>
+							<Link
+								to="/login"
+								className={cn(
+									buttonVariants(),
+									"font-mono text-xs tracking-[0.16em] uppercase"
+								)}
+							>
+								Sign in
+							</Link>
 						)}
-
-						{isRunning ? (
-							<TimerButton
-								type="button"
-								variant="secondary"
-								onClick={() => void endSession()}
-							>
-								<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
-								Stop
-							</TimerButton>
-						) : null}
-
-						{hasSession ? (
-							<TimerButton
-								type="button"
-								variant="outline"
-								onClick={() => void resetSession()}
-							>
-								<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
-								Reset
-							</TimerButton>
-						) : null}
+						<Link
+							to="/extension"
+							className={cn(
+								buttonVariants({ variant: "outline" }),
+								"font-mono text-xs tracking-[0.16em] uppercase"
+							)}
+						>
+							Get the extension
+						</Link>
 					</div>
 				</div>
 			</Page.Content>

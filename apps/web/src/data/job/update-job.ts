@@ -3,14 +3,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPrismaClient } from "@wagesav3/db";
 import type { CountryCode } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
-import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
+import type { JobRecord } from "./types";
 import { updateJobSchema } from "./update-job-schema";
 
 export const updateJob = createServerFn({ method: "POST" })
 	.inputValidator(updateJobSchema)
 	.middleware([protectedMiddleware])
-	.handler(async ({ data, context }): Promise<TimerSnapshotJob> => {
+	.handler(async ({ data, context }): Promise<JobRecord> => {
 		const userId = context.session.user.id;
 		const prisma = createPrismaClient();
 

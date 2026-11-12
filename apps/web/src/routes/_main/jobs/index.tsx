@@ -31,8 +31,8 @@ function JobsPage() {
 							Add a job
 						</h2>
 						<p className="text-muted-foreground text-sm">
-							Save wage details for each income source. Pick a job on the timer,
-							or choose None to enter a wage manually.
+							Save wage details for each income source. Set one as active so the
+							browser extension can convert prices into life-time cost.
 						</p>
 					</header>
 					<CreateJobForm />
@@ -45,7 +45,7 @@ function JobsPage() {
 						</h2>
 						<p className="text-muted-foreground text-sm">
 							{jobs.length === 0
-								? "No jobs yet — create one above to use it on the timer."
+								? "No jobs yet — create one above for the extension."
 								: `${jobs.length} saved ${jobs.length === 1 ? "job" : "jobs"}.`}
 						</p>
 					</header>

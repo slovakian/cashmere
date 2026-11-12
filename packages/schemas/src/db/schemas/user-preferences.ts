@@ -31,8 +31,8 @@ export const userPreferencesResultSchema = userPreferencesSchema.pick({
 });
 
 /**
- * App-level preferences written by the timer / preferences API.
- * Country codes are plain strings (ISO alpha-2) for home currency selection.
+ * App-level preferences value shape (legacy; site timer prefs API removed).
+ * Country codes are plain strings (ISO alpha-2).
  */
 export const userPreferencesValueSchema = z.object({
 	hourlyWage: z.string(),

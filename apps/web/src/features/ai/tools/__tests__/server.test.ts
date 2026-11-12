@@ -20,22 +20,6 @@ vi.mock(import("~/data/job/set-active-job"), () => ({
 	setActiveJob: vi.fn<() => Promise<unknown>>(),
 }));
 
-vi.mock(import("~/data/work-session/create-manual-work-session"), () => ({
-	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/delete-work-session"), () => ({
-	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/get-work-sessions"), () => ({
-	getWorkSessions: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/update-work-session"), () => ({
-	updateWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
 import { serverTools } from "../server";
 
 // Tool objects from def.server() have shape { name, execute, ... }

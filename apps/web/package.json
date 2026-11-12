@@ -43,8 +43,7 @@
 		"sonner": "^2.0.7",
 		"tailwind-merge": "^3.4.0",
 		"tailwindcss": "^4.2.2",
-		"zod": "catalog:",
-		"zustand": "^5.0.8"
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@alchemy.run/cloudflare-runtime": "2.0.0-beta.85",

@@ -13,24 +13,19 @@ export const deleteJob = createServerFn({ method: "POST" })
 
 		const existing = await prisma.job.findFirst({
 			where: { id: data.jobId, userId },
-			select: { id: true, isActive: true },
+			select: { id: true },
 		});
 
 		if (!existing) {
 			throw new Error("Job not found");
 		}
 
-		const sessionCount = await prisma.workSession.count({
-			where: { jobId: existing.id },
+		// Historical work sessions used Restrict; with the site timer gone, clear
+		// orphaned sessions (breaks cascade) so jobs remain deletable.
+		await prisma.$transaction(async (tx) => {
+			await tx.workSession.deleteMany({ where: { jobId: existing.id } });
+			await tx.job.delete({ where: { id: existing.id } });
 		});
-
-		if (sessionCount > 0) {
-			throw new Error(
-				`Job has ${sessionCount} work session(s) and cannot be deleted. Delete its sessions first or keep the job for history.`
-			);
-		}
-
-		await prisma.job.delete({ where: { id: existing.id } });
 
 		return { id: existing.id };
 	});

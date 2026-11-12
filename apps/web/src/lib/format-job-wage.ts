@@ -1,4 +1,4 @@
-import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+import type { JobRecord } from "~/data/job/types";
 import {
 	countryForCurrency,
 	createMoneyFormatter,
@@ -15,8 +15,8 @@ function formatAmount(amount: number, currencyCode: string): string {
 	return createMoneyFormatter(country).format(amount);
 }
 
-/** Human-readable wage label for job lists and the timer dropdown. */
-export function formatJobWage(job: TimerSnapshotJob): string {
+/** Human-readable wage label for job lists. */
+export function formatJobWage(job: JobRecord): string {
 	if (job.wageType === "HOURLY" && job.hourlyRateMinor != null) {
 		return `${formatAmount(minorToMajor(job.hourlyRateMinor), job.currency)}/hr`;
 	}
@@ -38,7 +38,7 @@ export function formatJobWage(job: TimerSnapshotJob): string {
 }
 
 /** Stored annual salary for SALARY jobs; null when not applicable or missing. */
-export function formatJobAnnualSalary(job: TimerSnapshotJob): string | null {
+export function formatJobAnnualSalary(job: JobRecord): string | null {
 	if (job.wageType !== "SALARY" || job.annualSalaryMinor == null) {
 		return null;
 	}
