@@ -1,6 +1,6 @@
-# WageSav3
+# Seneca
 
-Monorepo for the WageSav3 product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
+Monorepo for the Seneca product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
 
 ## Stack (high level)
 

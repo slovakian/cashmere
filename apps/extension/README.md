@@ -1,4 +1,4 @@
-# WageSav3 extension (WXT + React)
+# Seneca extension (WXT + React)
 
 This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](https://wxt.dev/guide/essentials/project-structure) for day-to-day development.
 
@@ -8,7 +8,7 @@ This app is a [WXT](https://wxt.dev) browser extension. See the [WXT guide](http
 
 ## Account link
 
-Anyone can use the popup as a standalone hourly-wage entry tool. Signing in to WageSav3 unlocks an extra job picker that swaps the manual wage for the real gross hourly rate of a chosen job (currency follows the job). Pick **"No job (set wage manually)"** at any time to fall back to manual entry.
+Anyone can use the popup as a standalone hourly-wage entry tool. Signing in to Seneca unlocks an extra job picker that swaps the manual wage for the real gross hourly rate of a chosen job (currency follows the job). Pick **"No job (set wage manually)"** at any time to fall back to manual entry.
 
 The backend origin is set per build via `WXT_WAGESAV3_ORIGIN` in `.env.development` / `.env.production` (production zip uses `https://wagesav3.procka.org`). Account state syncs through a bridge content script on the app origin plus a background fetch of `/api/extension/snapshot`.
 
@@ -16,14 +16,14 @@ The backend origin is set per build via `WXT_WAGESAV3_ORIGIN` in `.env.developme
 
 Listing ID **`anhkcmapjhiiofpcgglfljphdgppilof`** — never rotate the signing key or create a new listing.
 
-1. Version is already bumped in `package.json` for this cutover (`1.3.0`).
-2. From `apps/extension`: `bun run zip` → `.output/extension-1.3.0-chrome.zip` (gitignored).
-3. In [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), open the existing WageSav3 / WageSlav3 item (same ID).
-4. Upload the zip. Set listing **name** to WageSav3. Refresh screenshots if the popup wordmark changed.
+1. Version is already bumped in `package.json` for this cutover (`1.4.0`).
+2. From `apps/extension`: `bun run zip` → `.output/extension-1.4.0-chrome.zip` (gitignored).
+3. In [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), open the existing Seneca listing (same ID; formerly WageSav3 / WageSlav3).
+4. Upload the zip. Set listing **name** to Seneca. Refresh screenshots if the popup wordmark changed.
 5. Submit for review. Do **not** unpublish or republish as a new item.
-6. After approval, if Google changes the URL slug, update the marketing href in `apps/web/src/routes/extension/index.tsx` (keep the ID segment).
+6. After approval, if Google changes the URL slug, update `CHROME_EXTENSION_STORE_URL` in `apps/web/src/lib/brand.ts` (keep the ID segment).
 
-Submit from a laptop with `.env.submit` (`bun run wxt submit --chrome-zip .output/extension-1.3.0-chrome.zip`). Agents must not run submit.
+Submit from a laptop with `.env.submit` (`bun run wxt submit --chrome-zip .output/extension-1.4.0-chrome.zip`). Agents must not run submit.
 
 ## Scripts
 

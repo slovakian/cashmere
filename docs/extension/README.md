@@ -1,4 +1,4 @@
-# WageSav3 browser extension
+# Seneca browser extension
 
 The extension converts every price you see on the web into **life-time cost** — how
 much of your working life a purchase costs at your wage. A `$60` game gets a small

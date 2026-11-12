@@ -3,7 +3,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Button } from "@wagesav3/ui/components/button";
 import { authClient } from "~/features/auth/client";
 import { prefetchAuth } from "~/features/auth/query";
-import { WageSav3Wordmark } from "~/routes/extension/-components/wagesav3-wordmark";
+import { PRODUCT_TAGLINE } from "~/lib/brand";
+import { SenecaWordmark } from "~/routes/extension/-components/seneca-wordmark";
 
 export const Route = createFileRoute("/_auth/login")({
 	beforeLoad: async ({ context }) => {
@@ -48,8 +49,10 @@ function GoogleIcon() {
 function BrandingSection() {
 	return (
 		<div className="flex flex-col items-center gap-2 text-center">
-			<WageSav3Wordmark className="text-2xl" />
-			<p className="text-muted-foreground text-sm">money == time</p>
+			<SenecaWordmark className="text-2xl" />
+			<p className="text-muted-foreground font-heading text-sm">
+				{PRODUCT_TAGLINE}
+			</p>
 		</div>
 	);
 }

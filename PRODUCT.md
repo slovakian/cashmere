@@ -1,4 +1,4 @@
-# WageSav3 — Product Vision
+# Seneca — Product Vision
 
 The authoritative product brief. Agents should read this before touching jobs, the extension bridge, deductions, or the sidebar. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
 
@@ -77,7 +77,7 @@ Goals are user-level by default but can be **scoped to a specific job** at creat
 
 Goals are **signed-in only**, alongside jobs / deductions. Anonymous users see a teaser in the sidebar — a sample goal card with a "Sign in to set a goal" CTA — so the feature is discoverable without being usable.
 
-## AI in WageSav3
+## AI in Seneca
 
 AI is a **money interface**, not a feature. Prefer a **guided** wage-estimation coach (option lists + questions) over open chat. Code mode for math; validate user replies so off-topic answers fail closed.
 

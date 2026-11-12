@@ -1,4 +1,4 @@
-# WageSav3 extension — agent instructions
+# Seneca extension — agent instructions
 
 This app is a **WXT** browser extension (`wxt` 0.20.26). Human-oriented docs live in [README.md](./README.md). Engine architecture: [`docs/extension/`](../../docs/extension/README.md).
 

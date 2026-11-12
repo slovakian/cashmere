@@ -4,10 +4,10 @@ export const Route = createFileRoute("/privacy-policy")({
 	staticData: { prerender: true },
 	head: () => ({
 		meta: [
-			{ title: "Privacy Policy · WageSav3" },
+			{ title: "Privacy Policy · Seneca" },
 			{
 				name: "description",
-				content: "Privacy policy for the WageSav3 browser extension.",
+				content: "Privacy policy for the Seneca browser extension.",
 			},
 		],
 	}),
@@ -25,7 +25,7 @@ function PrivacyPolicy() {
 						to="/"
 						className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-1.5 text-sm transition-colors"
 					>
-						← WageSav3
+						← Seneca
 					</Link>
 					<h1 className="mt-6 text-3xl font-bold tracking-tight">
 						Privacy Policy
@@ -39,7 +39,7 @@ function PrivacyPolicy() {
 					<section className="space-y-3">
 						<h2>Overview</h2>
 						<p>
-							WageSav3 ("we", "our", or "the extension") is a browser extension
+							Seneca ("we", "our", or "the extension") is a browser extension
 							that converts prices on webpages into equivalent work time based
 							on your hourly wage. We are committed to protecting your privacy.
 							This policy explains what information the extension accesses and

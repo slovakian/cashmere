@@ -19,11 +19,12 @@ import {
 } from "@wagesav3/ui/components/field";
 import { Slider } from "@wagesav3/ui/components/slider";
 import { TooltipProvider } from "@wagesav3/ui/components/tooltip";
+import { CHROME_EXTENSION_STORE_URL, PRODUCT_NAME } from "~/lib/brand";
 
 import { BrowserCard } from "./-components/browser-card";
 import { ChromeLogo, FirefoxLogo } from "./-components/browser-logos";
 import { SafariLogo } from "./-components/safari-logo";
-import { WageSav3Wordmark } from "./-components/wagesav3-wordmark";
+import { SenecaWordmark } from "./-components/seneca-wordmark";
 import { useIntroAnimation } from "./-hooks/use-intro-animation";
 import { MAX_WAGE, MIN_WAGE, hourlyWageAtom } from "./-store/wage-atom";
 
@@ -120,7 +121,7 @@ function ExtensionHomepage() {
 			<div className="bg-background min-h-svh">
 				<div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-6 sm:py-8">
 					<header className="flex items-center">
-						<WageSav3Wordmark className="text-xl" />
+						<SenecaWordmark className="text-xl" />
 					</header>
 
 					<div className="flex flex-col gap-12">
@@ -134,8 +135,8 @@ function ExtensionHomepage() {
 										See prices in hours, not just dollars.
 									</h1>
 									<p className="text-muted-foreground text-base leading-relaxed">
-										Set your hourly wage once. WageSav3 shows how much work a
-										price costs right beside the price on the page.
+										Set your hourly wage once. {PRODUCT_NAME} shows how much
+										work a price costs right beside the price on the page.
 									</p>
 								</div>
 								<Field>
@@ -218,7 +219,7 @@ function ExtensionHomepage() {
 								<BrowserCard
 									logo={<ChromeLogo />}
 									name="Chrome"
-									href="https://chromewebstore.google.com/detail/wageslav3/anhkcmapjhiiofpcgglfljphdgppilof"
+									href={CHROME_EXTENSION_STORE_URL}
 								/>
 								<BrowserCard
 									logo={<FirefoxLogo />}
