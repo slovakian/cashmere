@@ -35,7 +35,7 @@ function PrivacyPolicy() {
 					</p>
 				</div>
 
-				<div className="prose prose-sm dark:prose-invert [&_p]:text-muted-foreground [&_ul]:text-muted-foreground max-w-none space-y-8 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:leading-relaxed [&_ul]:leading-relaxed">
+				<div className="prose prose-sm [&_p]:text-muted-foreground [&_ul]:text-muted-foreground max-w-none space-y-8 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:leading-relaxed [&_ul]:leading-relaxed">
 					<section className="space-y-3">
 						<h2>Overview</h2>
 						<p>

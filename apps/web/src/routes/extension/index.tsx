@@ -83,18 +83,18 @@ function getWorkTimeCn(price: number, hourlyWage: number): string {
 	const hours = price / hourlyWage;
 
 	if (hours < 0.5) {
-		return "text-emerald-600 dark:text-emerald-400 font-semibold";
+		return "text-emerald-600 font-semibold";
 	}
 
 	if (hours < 2) {
-		return "text-amber-600 dark:text-amber-400 font-semibold";
+		return "text-amber-600 font-semibold";
 	}
 
 	if (hours < 8) {
-		return "text-orange-600 dark:text-orange-400 font-semibold";
+		return "text-orange-600 font-semibold";
 	}
 
-	return "text-rose-600 dark:text-rose-400 font-semibold";
+	return "text-rose-600 font-semibold";
 }
 
 function ExtensionHomepage() {

@@ -1,24 +1,25 @@
 {
-	"$schema": "https://ui.shadcn.com/schema.json",
-	"style": "base-nova",
-	"rsc": false,
-	"tsx": true,
-	"tailwind": {
-		"config": "",
-		"css": "src/styles/globals.css",
-		"baseColor": "taupe",
-		"cssVariables": true,
-		"prefix": ""
-	},
-	"iconLibrary": "hugeicons",
-	"aliases": {
-		"components": "@wagesav3/ui/components",
-		"utils": "@wagesav3/ui/lib/utils",
-		"hooks": "@wagesav3/ui/hooks",
-		"lib": "@wagesav3/ui/lib",
-		"ui": "@wagesav3/ui/components"
-	},
-	"menuColor": "inverted",
-	"menuAccent": "subtle",
-	"registries": {}
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-luma",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "olive",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@wagesav3/ui/components",
+    "utils": "@wagesav3/ui/lib/utils",
+    "hooks": "@wagesav3/ui/hooks",
+    "lib": "@wagesav3/ui/lib",
+    "ui": "@wagesav3/ui/components"
+  },
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "registries": {},
+  "rtl": false
 }

@@ -70,13 +70,13 @@ function RootDocument() {
 	useEmitExtensionAuthChange();
 
 	return (
-		<html lang="en" className="dark">
+		<html lang="en">
 			<head>
 				<HeadContent />
 			</head>
 			<body>
 				<Outlet />
-				<Toaster richColors />
+				<Toaster theme="light" richColors />
 				{/* DevTools temporarily disabled */}
 				{/* <TanStackDevtools
 					config={{

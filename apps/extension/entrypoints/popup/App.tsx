@@ -30,10 +30,6 @@ import {
 	NativeSelectOptGroup,
 	NativeSelectOption,
 } from "@wagesav3/ui/components/native-select";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@wagesav3/ui/components/toggle-group";
 import { resolveActiveWage } from "~/lib/account";
 import {
 	ALPHABETICAL_CURRENCY_OPTIONS,
@@ -47,8 +43,7 @@ import {
 	extensionSettings,
 	normalizeExtensionSettings,
 } from "~/lib/settings";
-import type { ThemeMode } from "~/lib/settings";
-import { applyThemeToDocument } from "~/lib/theme";
+import { applyLightThemeToDocument } from "~/lib/theme";
 import { useAccountSnapshot } from "~/lib/use-account-snapshot";
 
 function formatRate(job: AccountSnapshotJob): string {
@@ -71,7 +66,6 @@ export default function App() {
 	const [hourlyRate, setHourlyRate] = useState(DEFAULT_HOURLY_RATE);
 	const [wageInput, setWageInput] = useState(String(DEFAULT_HOURLY_RATE));
 	const [currencyCode, setCurrencyCode] = useState("USD");
-	const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
 	const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
 
 	const snapshot = useAccountSnapshot();
@@ -84,42 +78,20 @@ export default function App() {
 			setHourlyRate(settings.hourlyRate);
 			setWageInput(String(settings.hourlyRate));
 			setCurrencyCode(settings.currencyCode);
-			setThemeMode(settings.themeMode);
 			setSelectedJobId(settings.selectedJobId);
 			setReady(true);
 		});
 	}, []);
 
 	useEffect(() => {
-		if (!ready) {
-			return;
-		}
-
-		applyThemeToDocument(themeMode);
-
-		if (themeMode !== "system") {
-			return;
-		}
-
-		const media = globalThis.matchMedia("(prefers-color-scheme: dark)");
-
-		const onChange = () => {
-			applyThemeToDocument("system");
-		};
-
-		media.addEventListener("change", onChange);
-
-		return () => {
-			media.removeEventListener("change", onChange);
-		};
-	}, [ready, themeMode]);
+		applyLightThemeToDocument();
+	}, []);
 
 	const persist = useCallback(
 		async (next: {
 			enabled?: boolean;
 			hourlyRate?: number;
 			currencyCode?: string;
-			themeMode?: ThemeMode;
 			selectedJobId?: string | null;
 		}) => {
 			const current = normalizeExtensionSettings(
@@ -131,7 +103,6 @@ export default function App() {
 					enabled: next.enabled ?? current.enabled,
 					hourlyRate: next.hourlyRate ?? current.hourlyRate,
 					currencyCode: next.currencyCode ?? current.currencyCode,
-					themeMode: next.themeMode ?? current.themeMode,
 					selectedJobId:
 						next.selectedJobId === undefined
 							? current.selectedJobId
@@ -174,11 +145,6 @@ export default function App() {
 		void persist({ currencyCode: normalizedCurrencyCode });
 	};
 
-	const onThemeModeChange = (next: ThemeMode) => {
-		setThemeMode(next);
-		void persist({ themeMode: next });
-	};
-
 	const onSelectedJobChange = (nextId: string | null) => {
 		setSelectedJobId(nextId);
 		void persist({ selectedJobId: nextId });
@@ -209,12 +175,6 @@ export default function App() {
 
 	const currency = getCurrencyOption(displayedCurrency);
 	const currencyInputToken = getCurrencyInputToken(currency);
-
-	const themeOptions: { value: ThemeMode; label: string }[] = [
-		{ value: "light", label: "Light" },
-		{ value: "dark", label: "Dark" },
-		{ value: "system", label: "System" },
-	];
 
 	return (
 		<Card
@@ -402,39 +362,6 @@ export default function App() {
 							</NativeSelect>
 						</Field>
 					</div>
-
-					<Field data-disabled={ready ? undefined : true}>
-						<FieldTitle id="theme-mode-label">Appearance</FieldTitle>
-						<ToggleGroup
-							value={[themeMode]}
-							onValueChange={(values) => {
-								const next = values[0];
-
-								if (next === "light" || next === "dark" || next === "system") {
-									onThemeModeChange(next);
-								}
-							}}
-							disabled={!ready}
-							variant="outline"
-							spacing={0}
-							className="w-full"
-							aria-labelledby="theme-mode-label"
-						>
-							{themeOptions.map((option) => (
-								<ToggleGroupItem
-									key={option.value}
-									value={option.value}
-									size="sm"
-									className="min-w-0 flex-1 text-xs"
-								>
-									{option.label}
-								</ToggleGroupItem>
-							))}
-						</ToggleGroup>
-						<FieldDescription className="text-xs">
-							System matches your OS or browser light/dark setting.
-						</FieldDescription>
-					</Field>
 				</FieldGroup>
 			</CardContent>
 			<CardFooter className="text-muted-foreground rounded-none text-xs">

@@ -25,7 +25,6 @@ describe("extensionSettings", () => {
 			enabled: false,
 			hourlyRate: 35,
 			currencyCode: "EUR",
-			themeMode: "dark" as const,
 		};
 		await extensionSettings.setValue(stored);
 
@@ -42,11 +41,7 @@ describe("extensionSettings", () => {
 		expect(normalizeExtensionSettings({ hourlyRate: -1, currencyCode: "wat" })).toEqual(
 			DEFAULT_EXTENSION_SETTINGS,
 		);
-		expect(normalizeExtensionSettings({ themeMode: "light" })).toEqual({
-			...DEFAULT_EXTENSION_SETTINGS,
-			themeMode: "light",
-		});
-		expect(normalizeExtensionSettings({ themeMode: "bogus" as never })).toEqual(
+		expect(normalizeExtensionSettings({ themeMode: "dark" } as never)).toEqual(
 			DEFAULT_EXTENSION_SETTINGS,
 		);
 	});
