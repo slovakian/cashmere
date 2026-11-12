@@ -19,7 +19,6 @@ WageSav3 is a lightweight monorepo for a "time is money" product:
 
 - A web app where users track earnings in real time during a shift.
 - A browser extension that translates product prices into "life time cost" (how much work time is needed to afford something).
-- PPP-based comparisons so users can see what their earnings are worth across different countries.
 
 ## Monorepo shape
 
@@ -34,7 +33,7 @@ WageSav3 is a lightweight monorepo for a "time is money" product:
 
 - Keep the core loop simple: track earnings -> contextualize value -> motivate better money decisions.
 - Favor practical, understandable features over feature bloat.
-- Treat values shown to users (earnings, PPP conversions, time-cost estimates) as product-critical data.
+- Treat values shown to users (earnings, time-cost estimates) as product-critical data.
 
 ## Page layout (apps/web `_main` routes)
 

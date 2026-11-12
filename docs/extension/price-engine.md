@@ -33,7 +33,7 @@ Two non-obvious bits:
   `USD 12` / `12 EUR` are recognised.
 
 ℹ️ The spec's `isoNumberCode` field is intentionally omitted — nothing consumes it,
-so populating ~160 of them would be dead data. Add it later for PPP if needed.
+so populating ~160 of them would be dead data. Add it later for multi-currency display if needed.
 
 ## `number-parser.ts`
 
@@ -88,7 +88,7 @@ nothing is read from globals.
 
 `findPrices(text, context) → PriceMatch[]` ties the three together. A `PriceMatch`
 is `{ start, end, amount, currencyCode, raw }` (offsets into the text; the resolved
-code is kept on the match for PPP forward-compat).
+code is kept on the match for multi-currency display later).
 
 How it matches:
 

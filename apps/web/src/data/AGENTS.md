@@ -19,7 +19,7 @@ Group server functions by **entity/domain**. Each file exports exactly one serve
 
 | What | Pattern | Example |
 | --- | --- | --- |
-| Directory | `kebab-case` entity name | `shift/`, `user/`, `ppp-rate/` |
+| Directory | `kebab-case` entity name | `shift/`, `user/`, `timer/` |
 | File | `verb-entity.ts` | `get-shifts.ts`, `create-shift.ts` |
 | Export | `camelCase` matching filename | `export const getShifts = ...` |
 | Verbs | `get`, `create`, `update`, `delete` | `get-user.ts`, `update-shift.ts` |

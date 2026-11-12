@@ -31,7 +31,6 @@
 		"@wagesav3/auth": "workspace:*",
 		"@wagesav3/db": "workspace:*",
 		"@wagesav3/env": "workspace:*",
-		"@wagesav3/ppp": "workspace:*",
 		"@wagesav3/schemas": "workspace:*",
 		"@wagesav3/ui": "workspace:*",
 		"better-auth": "catalog:",

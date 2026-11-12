@@ -59,14 +59,13 @@ export function createTimerStore({
 				: [],
 		});
 
-		// Server-persisted preferences seed the store before first paint so the
-		// "feels like abroad" table renders during SSR. `null` means no row yet
-		// (or anonymous) — the provider then loads/migrates from localStorage.
+		// Server-persisted preferences seed the store before first paint.
+		// `null` means no row yet (or anonymous) — the provider then
+		// loads/migrates from localStorage.
 		if (initialState.preferences) {
 			store.setState({
 				hourlyWage: initialState.preferences.hourlyWage,
 				homeCountryCode: initialState.preferences.homeCountryCode,
-				comparisonCountryCodes: initialState.preferences.comparisonCountryCodes,
 				hasLoadedPreferences: true,
 			});
 		}

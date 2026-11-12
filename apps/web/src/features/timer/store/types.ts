@@ -46,7 +46,7 @@ export interface TimerPersistence {
 	) => Promise<{ id: string; startedAt: number } | null>;
 	endBreak: (breakId: string) => Promise<void>;
 	/**
-	 * Persist preferences (home country, comparison countries, manual wage).
+	 * Persist preferences (home country, manual wage).
 	 * Present only for signed-in users (server adapter); when absent, the
 	 * preferences slice falls back to localStorage. Its presence is the signal
 	 * that writes should go to the server rather than the browser.
@@ -54,19 +54,15 @@ export interface TimerPersistence {
 	savePreferences?: (prefs: {
 		hourlyWage: string;
 		homeCountryCode: string;
-		comparisonCountryCodes: string[];
 	}) => Promise<void>;
 }
 
 export interface PreferencesSlice {
 	hourlyWage: string;
 	homeCountryCode: string;
-	comparisonCountryCodes: string[];
 	hasLoadedPreferences: boolean;
 	setHourlyWage: (value: string) => void;
 	setHomeCountryCode: (code: string) => void;
-	addComparisonCountry: (code: string) => void;
-	removeComparisonCountry: (code: string) => void;
 	loadPreferencesFromStorage: () => void;
 }
 

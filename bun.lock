@@ -69,7 +69,6 @@
         "@wagesav3/auth": "workspace:*",
         "@wagesav3/db": "workspace:*",
         "@wagesav3/env": "workspace:*",
-        "@wagesav3/ppp": "workspace:*",
         "@wagesav3/schemas": "workspace:*",
         "@wagesav3/ui": "workspace:*",
         "better-auth": "catalog:",
@@ -161,18 +160,6 @@
         "alchemy": "catalog:",
         "dotenv": "catalog:",
         "effect": "catalog:",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@wagesav3/config": "workspace:*",
-        "typescript": "catalog:",
-      },
-    },
-    "packages/ppp": {
-      "name": "@wagesav3/ppp",
-      "version": "0.0.0",
-      "dependencies": {
-        "@wagesav3/schemas": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1344,8 +1331,6 @@
     "@wagesav3/env": ["@wagesav3/env@workspace:packages/env"],
 
     "@wagesav3/infra": ["@wagesav3/infra@workspace:packages/infra"],
-
-    "@wagesav3/ppp": ["@wagesav3/ppp@workspace:packages/ppp"],
 
     "@wagesav3/schemas": ["@wagesav3/schemas@workspace:packages/schemas"],
 

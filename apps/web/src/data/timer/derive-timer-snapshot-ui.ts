@@ -1,9 +1,9 @@
-import { COUNTRIES, getCountry } from "@wagesav3/ppp";
 import { findSelectedJob } from "~/features/timer/store/slices/job-slice";
 import {
 	DEFAULT_HOME_COUNTRY,
 	DEFAULT_HOURLY_WAGE,
 } from "~/features/timer/store/slices/preferences-slice";
+import { getHomeCountry, HOME_COUNTRIES } from "~/lib/currency-meta";
 
 import type { TimerSnapshot, TimerSnapshotJob } from "./get-timer-snapshot";
 
@@ -36,7 +36,7 @@ export function deriveTimerSnapshotUi(
 	snapshot: TimerSnapshot
 ): TimerSnapshotUi {
 	if (!snapshot.signedIn) {
-		const homeCountry = COUNTRIES[DEFAULT_HOME_COUNTRY];
+		const homeCountry = HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 		return {
 			jobs: [],
@@ -59,7 +59,7 @@ export function deriveTimerSnapshotUi(
 		snapshot.preferences?.homeCountryCode ?? DEFAULT_HOME_COUNTRY;
 
 	const homeCountry =
-		getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+		getHomeCountry(homeCountryCode) ?? HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	let earningsCurrency: string;
 

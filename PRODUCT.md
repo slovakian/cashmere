@@ -1,41 +1,14 @@
 # WageSav3 — Product Vision
 
-The authoritative product brief. Agents should read this before touching the timer, PPP, sessions, jobs, deductions, or the sidebar. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
+The authoritative product brief. Agents should read this before touching the timer, sessions, jobs, deductions, or the sidebar. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
 
 ## Core loop
 
-Track earnings in real time → contextualize what that money is worth → motivate better money decisions.
+Track earnings in real time → contextualize what that money is worth (life-time cost via the extension) → motivate better money decisions.
 
-Anyone can use the timer without an account. An account unlocks **jobs**, **sessions history**, and **deductions** — features that turn the timer from a novelty into an accurate picture of someone's earnings. Goals and AI close the loop: PPP says what money is worth across space, goals say what it's worth across intent.
+Anyone can use the timer without an account. An account unlocks **jobs**, **sessions history**, and **deductions** — features that turn the timer from a novelty into an accurate picture of someone's earnings. Goals and AI close the loop: life-cost shows what money costs in hours; goals say what it's worth across intent.
 
-## The PPP experience
-
-The point of PPP in this product is **not** currency conversion. It is to show a user that their money is worth a different amount of _life_ in another place. Two framings, both shown:
-
-### 1. Feels-like framing (primary)
-
-"$40 here feels like **$110** in Chiang Mai." / "฿1,800 here feels like **$15** in NYC."
-
-Math: convert home → international dollars → target country, then convert _back to home currency_ at the target's PPP factor. The result is a multiplier (or de-multiplier) in the unit the user already understands. This is the headline number.
-
-**The name is directionally neutral by design.** A user in Thailand looking at the US sees their money buy _less_, not more. "Uplift" or "multiplier" framing would mislead. "Feels-like" works in both directions — going from cheap to expensive countries is just as motivating in reverse ("you'd need $X more to live the same way over there").
-
-Internal code/types should use `equivalent` (e.g. `equivalentInHomeCurrency`); user-facing copy uses "feels like."
-
-The current package math (`packages/ppp/src/convert.ts`) already produces the target-currency number (฿540 THB). The feels-like number is the same intl-dollar pivot, re-expressed in home currency. Both numbers should be shown — feels-like as the lead, local currency as supporting context.
-
-### 2. Basket framing (secondary, the charm)
-
-"= ~5 pad thais, ~2 hour-long massages, ~8 Big Macs"
-
-Each country gets a hand-curated list of **5–10 iconic items** with approximate local prices. Iconic = recognizable, evocative, locally meaningful (street food, transit, a beer, a haircut, a massage, a movie ticket). One slot per country is reserved for a **universal anchor** (Big Mac) so users can compare across countries using a rung they recognize.
-
-Curation principles:
-
-- Accuracy is approximate by design. "About 5 pad thais" not "$3.42 cheaper."
-- Refresh prices on a slow cadence (quarterly or yearly). Drift is fine.
-- Don't automate. The whole appeal is that a human picked these items.
-- Big Mac is the only required item across countries; everything else is country-specific.
+Purchasing-power-parity (PPP) country comparisons were removed from the product (WAG-5). Do not reintroduce feels-like / basket PPP UI or a `@wagesav3/ppp` package unless product direction changes.
 
 ## Data model direction (not yet implemented)
 
@@ -70,13 +43,12 @@ A derived view over sessions, not a stored quantity. We compute gross from sessi
 A session's stored data is **what was earned**, not how that money feels today. Rules:
 
 - **Wage is frozen** at session creation. If the user changes their hourly rate next month, last week's sessions still reflect the old rate.
-- **PPP factors recompute live.** When World Bank data updates and Thailand's factor moves, every historical session's feels-like / basket comparison reflects the new factor. The user is seeing "what this old money would feel like _today_," which is the honest answer.
-- **Home country is snapshotted** on the session (digital nomad case). PPP comparisons compute from that snapshot forward.
+- **Home country is snapshotted** on the session (digital nomad / currency context).
 - **Deductions are snapshotted** at session creation in shape, but the _rates_ (tax brackets etc.) may still be looked up live depending on jurisdiction. TBD when we build deductions.
 
 ## Goals & allocations (not yet implemented)
 
-The third leg of the core loop: **motivate better money decisions.** PPP shows what a dollar feels like in _another place_. Goals show what a dollar feels like for _another purpose_ — the Xbox, next month's rent, a trip. Same trick, new axis.
+The third leg of the core loop: **motivate better money decisions.** Life-cost shows what a dollar costs in _hours_. Goals show what a dollar means for _another purpose_ — the Xbox, next month's rent, a trip.
 
 ### The allocation abstraction
 
@@ -122,7 +94,6 @@ While the timer runs, the insights sidebar shows the **single pinned goal** with
 - Progress bar (percentage filled).
 - Live dollar contribution from the current session.
 - Hours remaining (in user's working time, not wall time).
-- Feels-like / PPP context where it adds signal — e.g. "this Xbox is 42 hours here, 28 hours in NYC."
 
 The single-pinned UI is the v1. Multi-goal stacked bars and per-goal cards arrive when goals graduate past the validation phase.
 
@@ -155,7 +126,7 @@ AI must always be grounded in the user's actual data. Numbers it produces should
 
 ## Anonymous → signed-in
 
-The timer works without an account. Preferences (home country, comparisons, hourly wage) live in localStorage. When a user signs in:
+The timer works without an account. Preferences (home country, hourly wage) live in localStorage. When a user signs in:
 
 - If they came in as an anonymous Better Auth user and then upgrade to a real auth method, **transfer their assets and delete the original anonymous account**. Better Auth's anonymous plugin exposes a hook for this transfer — use it; do not roll our own.
 - LocalStorage preferences migrate into the user's DB record on first sign-in. After that the DB is the source of truth and the user edits from there.
@@ -164,21 +135,18 @@ The timer works without an account. Preferences (home country, comparisons, hour
 
 - User-selectable (current behavior).
 - Eventually: IP-based default guess on first load. User can always override.
-- Home country can change (digital nomad case is real). Sessions store the home country snapshot at the time they were created so historical PPP doesn't shift retroactively.
+- Home country can change (digital nomad case is real). Sessions store the home country snapshot at the time they were created.
 
 ## Out of scope (for now)
 
 - Pay stub OCR / upload.
 - Financial-grade accuracy. We are a motivational tool, not TurboTax.
-- Automated basket pricing. Humans pick the items and the numbers.
+- Purchasing-power-parity (PPP) country comparisons / feels-like framing.
 - Multi-currency wages within a single job.
 - Generic chatbot behavior. AI must be grounded in the user's actual data; we don't ship a general assistant.
 
 ## Glossary
 
-- **PPP factor**: local currency units per international dollar. Source: World Bank `PA.NUS.PPP`.
-- **Feels-like** (user copy) / **equivalent** (code): PPP-equivalent value of an amount, expressed back in the user's home currency. Directionally neutral — works whether the user's money goes further or less far in the target country.
-- **Basket**: the curated list of iconic items used to render the "= X of Y" framing.
 - **Session**: a single tracked work period, with optional breaks, owned by a user and (when signed in) a job.
 - **Job**: a user-defined income source with wage and deductions, used to compute after-tax earnings on sessions.
 - **Allocation**: a percentage of a user's earnings directed toward a specific purpose. The unifying primitive behind goals and expenses.

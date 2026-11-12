@@ -9,7 +9,6 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
-import { COUNTRIES, SUPPORTED_COUNTRY_CODES } from "@wagesav3/ppp";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -30,14 +29,13 @@ import {
 	useTimerField,
 	useTimerHeaderUi,
 } from "~/features/timer";
+import { HOME_COUNTRIES, HOME_COUNTRY_CODES } from "~/lib/currency-meta";
 
 import { JobSelector } from "./-components/job-selector";
-import { TimerComparison } from "./-components/timer-comparison";
-
-const mainRouteApi = getRouteApi("/_main");
-
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
+
+const mainRouteApi = getRouteApi("/_main");
 
 export const Route = createFileRoute("/_main/")({
 	component: HomeComponent,
@@ -122,8 +120,8 @@ function HomeComponent() {
 								align="start"
 								className="bg-card max-h-80 w-72 overflow-y-auto"
 							>
-								{SUPPORTED_COUNTRY_CODES.map((code) => {
-									const country = COUNTRIES[code];
+								{HOME_COUNTRY_CODES.map((code) => {
+									const country = HOME_COUNTRIES[code];
 									const isSelected = code === header.homeCountryCode;
 
 									return (
@@ -220,19 +218,6 @@ function HomeComponent() {
 						) : null}
 					</div>
 				</div>
-
-				<Separator orientation="horizontal" />
-
-				<TimerComparison
-					signedIn={timerSnapshot.signedIn}
-					ssrComparisons={timerSnapshot.ssrComparisons}
-					ssrHomeCountryCode={
-						timerSnapshot.preferences?.homeCountryCode ?? null
-					}
-					ssrComparisonCodes={
-						timerSnapshot.preferences?.comparisonCountryCodes ?? []
-					}
-				/>
 			</Page.Content>
 		</Page>
 	);

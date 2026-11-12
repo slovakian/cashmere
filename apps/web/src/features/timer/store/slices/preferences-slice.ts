@@ -8,20 +8,14 @@ import type {
 export const PREFERENCES_STORAGE_KEY = "wagesav3.timer.preferences";
 export const DEFAULT_HOURLY_WAGE = "25";
 export const DEFAULT_HOME_COUNTRY = "US";
-export const MAX_COMPARISON_COUNTRIES = 3;
 
 interface StoredPreferences {
 	hourlyWage?: unknown;
 	homeCountry?: unknown;
-	comparisonCountryCodes?: unknown;
 }
 
 /** Persist the whole preferences blob so callers can't forget a field. */
-function writePreferences(prefs: {
-	hourlyWage: string;
-	homeCountry: string;
-	comparisonCountryCodes: string[];
-}) {
+function writePreferences(prefs: { hourlyWage: string; homeCountry: string }) {
 	if (typeof window === "undefined") {
 		return;
 	}
@@ -46,7 +40,6 @@ export function createPreferencesSlice(
 					.savePreferences({
 						hourlyWage: get().hourlyWage,
 						homeCountryCode: get().homeCountryCode,
-						comparisonCountryCodes: get().comparisonCountryCodes,
 					})
 					.catch(() => {
 						// Network failure — local state stays correct; a later change retries.
@@ -58,14 +51,12 @@ export function createPreferencesSlice(
 			writePreferences({
 				hourlyWage: get().hourlyWage,
 				homeCountry: get().homeCountryCode,
-				comparisonCountryCodes: get().comparisonCountryCodes,
 			});
 		};
 
 		return {
 			hourlyWage: DEFAULT_HOURLY_WAGE,
 			homeCountryCode: DEFAULT_HOME_COUNTRY,
-			comparisonCountryCodes: [],
 			hasLoadedPreferences: false,
 
 			setHourlyWage: (value) => {
@@ -74,37 +65,7 @@ export function createPreferencesSlice(
 			},
 
 			setHomeCountryCode: (code) => {
-				// Home-country invariant: a country can't be both home and a comparison.
-				set({
-					homeCountryCode: code,
-					comparisonCountryCodes: get().comparisonCountryCodes.filter(
-						(c) => c !== code
-					),
-				});
-				persist();
-			},
-
-			addComparisonCountry: (code) => {
-				const current = get().comparisonCountryCodes;
-
-				if (
-					current.includes(code) ||
-					code === get().homeCountryCode ||
-					current.length >= MAX_COMPARISON_COUNTRIES
-				) {
-					return;
-				}
-
-				set({ comparisonCountryCodes: [...current, code] });
-				persist();
-			},
-
-			removeComparisonCountry: (code) => {
-				set({
-					comparisonCountryCodes: get().comparisonCountryCodes.filter(
-						(c) => c !== code
-					),
-				});
+				set({ homeCountryCode: code });
 				persist();
 			},
 
@@ -129,13 +90,6 @@ export function createPreferencesSlice(
 
 						if (typeof prefs.homeCountry === "string") {
 							next.homeCountryCode = prefs.homeCountry;
-						}
-
-						if (
-							Array.isArray(prefs.comparisonCountryCodes) &&
-							prefs.comparisonCountryCodes.every((c) => typeof c === "string")
-						) {
-							next.comparisonCountryCodes = prefs.comparisonCountryCodes;
 						}
 
 						set(next);

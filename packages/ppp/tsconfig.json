@@ -1,4 +1,0 @@
-{
-	"extends": "@wagesav3/config/tsconfig.base.json",
-	"include": ["src/**/*.ts"]
-}

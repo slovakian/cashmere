@@ -5,7 +5,7 @@ import { countryCodeEnum } from "@wagesav3/schemas";
 
 const countryCodeField = countryCodeEnum.meta({
 	description:
-		"ISO 3166-1 alpha-2 country where this job's pay is economically based (e.g. US, DE, TH). Required on create_job. Anchors PPP feels-like comparisons.",
+		"ISO 3166-1 alpha-2 country where this job's pay is economically based (e.g. US, DE, TH). Required on create_job.",
 });
 
 const jobShape = z.object({

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// `comparisonCountryCodes` is stored as a JSON-encoded string[] (SQLite/D1 has no
-// array type). The full schema mirrors the Prisma column (a string); callers that
-// want the decoded array use `userPreferencesValueSchema` below.
+// `comparisonCountryCodes` remains on the Prisma model as a legacy JSON TEXT
+// column (cleared to `[]` on write). Full/input/result schemas still mirror the
+// column for row-shaped validation; the app-level value schema omits it.
 export const userPreferencesSchema = z.object({
 	id: z.string(),
 	userId: z.string(),
@@ -31,15 +31,12 @@ export const userPreferencesResultSchema = userPreferencesSchema.pick({
 });
 
 /**
- * The app-level (decoded) shape, used at the API boundary where
- * `comparisonCountryCodes` is a real array rather than a JSON string. Country
- * codes are validated as plain strings (not the PPP-supported subset) so a code
- * that later loses PPP data still round-trips — display filtering handles it.
+ * App-level preferences written by the timer / preferences API.
+ * Country codes are plain strings (ISO alpha-2) for home currency selection.
  */
 export const userPreferencesValueSchema = z.object({
 	hourlyWage: z.string(),
 	homeCountryCode: z.string(),
-	comparisonCountryCodes: z.array(z.string()),
 });
 
 export type UserPreferencesValue = z.infer<typeof userPreferencesValueSchema>;
