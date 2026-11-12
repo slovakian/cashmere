@@ -1,11 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { buttonVariants } from "@wagesav3/ui/components/button";
 import { cn } from "@wagesav3/ui/lib/utils";
 import { useAuth } from "~/features/auth/query";
-
-const linkClass = cn(buttonVariants({ variant: "link" }), "h-auto p-0 text-sm");
+import { senecaLinkClass } from "~/lib/seneca-link";
 
 /** In-content site links — used instead of a top nav bar. */
 export function SiteLinks({ className }: { className?: string }) {
@@ -21,7 +19,7 @@ export function SiteLinks({ className }: { className?: string }) {
 
 	if (!onHome) {
 		parts.push(
-			<Link key="home" to="/" className={linkClass}>
+			<Link key="home" to="/" className={senecaLinkClass}>
 				Home
 			</Link>
 		);
@@ -29,13 +27,13 @@ export function SiteLinks({ className }: { className?: string }) {
 
 	if (session) {
 		parts.push(
-			<Link key="chat" to="/chat" className={linkClass}>
+			<Link key="chat" to="/chat" className={senecaLinkClass}>
 				Chat
 			</Link>,
-			<Link key="jobs" to="/jobs" className={linkClass}>
+			<Link key="jobs" to="/jobs" className={senecaLinkClass}>
 				Jobs
 			</Link>,
-			<Link key="settings" to="/settings/account" className={linkClass}>
+			<Link key="settings" to="/settings/account" className={senecaLinkClass}>
 				Settings
 			</Link>
 		);

@@ -1,7 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { buttonVariants } from "@wagesav3/ui/components/button";
-import { cn } from "@wagesav3/ui/lib/utils";
 import { Page } from "~/components/page";
 import { getActiveJob } from "~/data/job/get-active-job";
 import { useAuth } from "~/features/auth/query";
@@ -12,6 +10,7 @@ import {
 	UPDATE_EARNINGS_CHAT_MESSAGE,
 } from "~/lib/brand";
 import { describeActiveWage } from "~/lib/format-job-wage";
+import { senecaLinkClass } from "~/lib/seneca-link";
 
 import { PriceHoursExample } from "./-components/price-hours-demo";
 import { SiteLinks } from "./-components/site-links";
@@ -21,8 +20,6 @@ export const Route = createFileRoute("/_main/")({
 	component: HomeComponent,
 });
 
-const linkClass = cn(buttonVariants({ variant: "link" }), "h-auto p-0 text-sm");
-
 function HomeComponent() {
 	const { data: session } = useAuth();
 	const { activeJob } = Route.useLoaderData();
@@ -30,8 +27,8 @@ function HomeComponent() {
 
 	return (
 		<Page>
-			<Page.Content className="section-soft flex flex-1 flex-col">
-				<article className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-16 sm:px-8">
+			<Page.Content className="flex min-h-dvh flex-1 flex-col justify-center">
+				<article className="mx-auto flex w-full max-w-xl flex-col gap-6 px-6 py-24 sm:px-8 sm:py-32">
 					<img
 						src="/favicon32.png"
 						alt=""
@@ -74,7 +71,7 @@ function HomeComponent() {
 											message: UPDATE_EARNINGS_CHAT_MESSAGE,
 											send: true,
 										}}
-										className={linkClass}
+										className={senecaLinkClass}
 									>
 										Update my earnings
 									</Link>
@@ -89,7 +86,7 @@ function HomeComponent() {
 											message: UPDATE_EARNINGS_CHAT_MESSAGE,
 											send: true,
 										}}
-										className={linkClass}
+										className={senecaLinkClass}
 									>
 										Set your earnings
 									</Link>{" "}
@@ -99,7 +96,7 @@ function HomeComponent() {
 						</div>
 					) : (
 						<p className="text-foreground text-sm leading-relaxed">
-							<Link to="/login" className={linkClass}>
+							<Link to="/login" className={senecaLinkClass}>
 								Sign in
 							</Link>{" "}
 							to save your wage so the extension can convert prices into hours
@@ -112,7 +109,7 @@ function HomeComponent() {
 							href={CHROME_EXTENSION_STORE_URL}
 							target="_blank"
 							rel="noreferrer"
-							className={linkClass}
+							className={senecaLinkClass}
 						>
 							Get the Chrome Extension
 						</a>

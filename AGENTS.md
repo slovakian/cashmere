@@ -53,7 +53,8 @@ export function MyRoute() {
 }
 ```
 
-- Home should feel like a short centered text document: only **Seneca** bolded in the title line; explainer + static price→hours example; link-style CTAs (shadcn `buttonVariants({ variant: "link" })`), no traditional buttons; Chrome Web Store link is direct (Firefox/Safari not supported yet).
+- Home should feel like a short mid-page text document: only **Seneca** bolded in the title line; explainer + static price→hours example; link-style CTAs (`senecaLinkClass` — dashed underline, solid on hover), no traditional buttons; Chrome Web Store link is direct (Firefox/Safari not supported yet).
+- Site background is the warm create-page `--surface` token applied as `--background` on `html`/`body` (not a contrasting `section-soft` box on home).
 - `Page.Header` is optional on inner routes.
 - Theme is light-only (no dark mode / theme switcher).
 

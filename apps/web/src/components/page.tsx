@@ -1,7 +1,7 @@
 import * as React from "react";
 
 function Page({ children }: { children: React.ReactNode }) {
-	return <div className="flex min-h-full flex-col">{children}</div>;
+	return <div className="flex min-h-dvh flex-col">{children}</div>;
 }
 
 function PageHeader({ children }: { children: React.ReactNode }) {

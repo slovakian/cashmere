@@ -6,10 +6,8 @@ export const Route = createFileRoute("/_main")({
 
 function MainLayout() {
 	return (
-		<div className="flex min-h-screen w-full flex-col">
-			<div className="relative flex min-h-0 flex-1 flex-col">
-				<Outlet />
-			</div>
+		<div className="flex min-h-dvh w-full flex-col">
+			<Outlet />
 		</div>
 	);
 }
