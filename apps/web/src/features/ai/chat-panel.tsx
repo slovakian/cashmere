@@ -1,9 +1,14 @@
-import { ArrowUp01Icon, Mic01Icon, StopCircleIcon } from "@hugeicons/core-free-icons";
+import {
+	ArrowUp01Icon,
+	Mic01Icon,
+	StopCircleIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClientOnly, useRouter } from "@tanstack/react-router";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@wagesav3/ui/components/button";
@@ -26,12 +31,25 @@ import {
 } from "./demo";
 import { mutationToolNames } from "./tools/definitions";
 import { AiUsageMeter } from "./usage-meter";
-import { TranscribeLimitError, VoiceInputRow, transcribeAudio, useVoiceRecorder } from "./voice";
+import {
+	TranscribeLimitError,
+	VoiceInputRow,
+	transcribeAudio,
+	useVoiceRecorder,
+} from "./voice";
 
 export function ChatPanel() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { messages, sendMessage, isLoading, error, stop, addToolApprovalResponse } = useChat({
+
+	const {
+		messages,
+		sendMessage,
+		isLoading,
+		error,
+		stop,
+		addToolApprovalResponse,
+	} = useChat({
 		connection: fetchServerSentEvents("/api/ai/chat"),
 		onFinish: () => {
 			void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
@@ -40,24 +58,33 @@ export function ChatPanel() {
 			void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
 		},
 	});
+
 	const [input, setInput] = useState("");
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 	const hydrated = useHydrated();
-	const [onboardingStatus, setOnboardingStatus] = useState<"pending" | "completed">(
-		() => readChatOnboarding().status,
-	);
+
+	const [onboardingStatus, setOnboardingStatus] = useState<
+		"pending" | "completed"
+	>(() => readChatOnboarding().status);
 
 	useEffect(() => {
-		if (!hydrated) return;
+		if (!hydrated) {
+			return;
+		}
+
 		setOnboardingStatus(readChatOnboarding().status);
 	}, [hydrated]);
 
-	const markOnboardingComplete = useCallback((reason: "sent" | "demo" | "skip") => {
-		completeChatOnboarding(reason);
-		setOnboardingStatus("completed");
-	}, []);
+	const markOnboardingComplete = useCallback(
+		(reason: "sent" | "demo" | "skip") => {
+			completeChatOnboarding(reason);
+			setOnboardingStatus("completed");
+		},
+		[]
+	);
 
-	const showDemo = hydrated && messages.length === 0 && onboardingStatus === "pending";
+	const showDemo =
+		hydrated && messages.length === 0 && onboardingStatus === "pending";
 
 	const handleSkipDemo = useCallback(() => {
 		markOnboardingComplete("skip");
@@ -65,13 +92,20 @@ export function ChatPanel() {
 
 	const handleTranscribed = useCallback((text: string) => {
 		const trimmed = text.trim();
+
 		if (!trimmed) {
 			toast.info("No speech detected.");
+
 			return;
 		}
+
 		setInput((prev) => {
-			if (!prev) return trimmed;
+			if (!prev) {
+				return trimmed;
+			}
+
 			const sep = /\s$/.test(prev) ? "" : " ";
+
 			return `${prev}${sep}${trimmed}`;
 		});
 	}, []);
@@ -80,14 +114,17 @@ export function ChatPanel() {
 		async (blob: Blob, signal: AbortSignal) => {
 			try {
 				return await transcribeAudio(blob, signal);
-			} catch (err) {
-				if (err instanceof TranscribeLimitError) {
-					void queryClient.invalidateQueries({ queryKey: ["ai-usage-summary"] });
+			} catch (error_) {
+				if (error_ instanceof TranscribeLimitError) {
+					void queryClient.invalidateQueries({
+						queryKey: ["ai-usage-summary"],
+					});
 				}
-				throw err;
+
+				throw error_;
 			}
 		},
-		[queryClient],
+		[queryClient]
 	);
 
 	const recorder = useVoiceRecorder({
@@ -96,30 +133,54 @@ export function ChatPanel() {
 	});
 
 	useEffect(() => {
-		if (recorder.state !== "error" || !recorder.error) return;
+		if (recorder.state !== "error" || !recorder.error) {
+			return;
+		}
+
 		const e = recorder.error;
-		if (e.kind === "permission") toast.error("Microphone access denied.");
-		else if (e.kind === "no-device") toast.error("No microphone found.");
-		else if (e.kind === "limit") toast.error(e.message || "Daily AI usage limit reached.");
-		else if (e.kind === "network") toast.error("Couldn't transcribe — try again.");
-		else toast.error(e.message || "Microphone error.");
+
+		if (e.kind === "permission") {
+			toast.error("Microphone access denied.");
+		} else if (e.kind === "no-device") {
+			toast.error("No microphone found.");
+		} else if (e.kind === "limit") {
+			toast.error(e.message || "Daily AI usage limit reached.");
+		} else if (e.kind === "network") {
+			toast.error("Couldn't transcribe — try again.");
+		} else {
+			toast.error(e.message || "Microphone error.");
+		}
+
 		recorder.reset();
 	}, [recorder]);
 
 	const mutationResultCount = useMemo(() => {
 		let n = 0;
+
 		for (const m of messages) {
 			const callIdToName = new Map<string, string>();
+
 			for (const p of m.parts) {
-				if (p.type === "tool-call") callIdToName.set(p.id, p.name);
+				if (p.type === "tool-call") {
+					callIdToName.set(p.id, p.name);
+				}
 			}
+
 			for (const p of m.parts) {
-				if (p.type === "tool-result" && p.state === "complete" && !isErrorResult(p)) {
+				if (
+					p.type === "tool-result" &&
+					p.state === "complete" &&
+					!isErrorResult(p)
+				) {
 					const name = callIdToName.get(p.toolCallId);
-					if (name && mutationToolNames.has(name)) n++;
+
+					if (name && mutationToolNames.has(name)) {
+						n++;
+					}
 				}
 			}
 		}
+
 		return n;
 	}, [messages]);
 
@@ -130,7 +191,10 @@ export function ChatPanel() {
 	}, [mutationResultCount, router]);
 
 	const scrollChatToBottom = useCallback(() => {
-		const viewport = scrollAreaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+		const viewport = scrollAreaRef.current?.querySelector(
+			'[data-slot="scroll-area-viewport"]'
+		);
+
 		if (viewport instanceof HTMLElement) {
 			viewport.scrollTo({ top: viewport.scrollHeight });
 		}
@@ -143,10 +207,15 @@ export function ChatPanel() {
 	const onSubmit = (e: FormEvent) => {
 		e.preventDefault();
 		const trimmed = input.trim();
-		if (!trimmed || isLoading) return;
+
+		if (!trimmed || isLoading) {
+			return;
+		}
+
 		if (onboardingStatus === "pending") {
 			markOnboardingComplete("sent");
 		}
+
 		setInput("");
 		void sendMessage(trimmed);
 	};
@@ -158,22 +227,32 @@ export function ChatPanel() {
 					<div className="flex flex-col gap-2 px-4 py-3 font-mono text-sm">
 						{messages.length === 0 && showDemo ? (
 							<ClientOnly fallback={<DemoChatFallback />}>
-								<DemoChatClient onSkip={handleSkipDemo} onActivity={scrollChatToBottom} />
+								<DemoChatClient
+									onSkip={handleSkipDemo}
+									onActivity={scrollChatToBottom}
+								/>
 							</ClientOnly>
 						) : messages.length === 0 ? (
-							<CompletedEmptyState onPick={(s) => setInput(s)} />
+							<CompletedEmptyState
+								onPick={(s) => {
+									setInput(s);
+								}}
+							/>
 						) : (
 							(() => {
 								let lastAssistantIdx = -1;
+
 								for (let i = messages.length - 1; i >= 0; i--) {
-									if (messages[i]!.role !== "user") {
+									if (messages[i].role !== "user") {
 										lastAssistantIdx = i;
 										break;
 									}
 								}
+
 								return messages.map((m, i) => {
 									const prev = messages[i - 1];
 									const showHeader = !prev || prev.role !== m.role;
+
 									return (
 										<MessageView
 											key={m.id}
@@ -181,14 +260,22 @@ export function ChatPanel() {
 											showHeader={showHeader}
 											isLatestAssistant={i === lastAssistantIdx}
 											isLoading={isLoading}
-											onApprove={(id, approved) => void addToolApprovalResponse({ id, approved })}
+											onApprove={(id, approved) =>
+												void addToolApprovalResponse({ id, approved })
+											}
 										/>
 									);
 								});
 							})()
 						)}
-						{isLoading && shouldShowThinking(messages) ? <ThinkingIndicator /> : null}
-						{error ? <p className="text-destructive font-mono text-xs">{error.message}</p> : null}
+						{isLoading && shouldShowThinking(messages) ? (
+							<ThinkingIndicator />
+						) : null}
+						{error ? (
+							<p className="text-destructive font-mono text-xs">
+								{error.message}
+							</p>
+						) : null}
 					</div>
 				</ScrollArea>
 			</div>
@@ -218,11 +305,13 @@ export function ChatPanel() {
 						>
 							<InputGroupTextarea
 								value={input}
-								onChange={(e) => setInput(e.target.value)}
+								onChange={(e) => {
+									setInput(e.target.value);
+								}}
 								onKeyDown={(e) => {
 									if (e.key === "Enter" && !e.shiftKey) {
 										e.preventDefault();
-										onSubmit(e as unknown as FormEvent);
+										onSubmit(e);
 									}
 								}}
 								placeholder="Ask me to log a shift, add a job..."
@@ -232,7 +321,10 @@ export function ChatPanel() {
 									"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent dark:!bg-transparent"
 								}
 							/>
-							<InputGroupAddon align="block-end" className="justify-end gap-1.5 px-2 pb-2">
+							<InputGroupAddon
+								align="block-end"
+								className="justify-end gap-1.5 px-2 pb-2"
+							>
 								<InputGroupButton
 									type="button"
 									variant="ghost"
@@ -290,20 +382,24 @@ const EMPTY_PROMPTS = [
 
 function CompletedEmptyState({ onPick }: { onPick: (s: string) => void }) {
 	const [promptIdx, setPromptIdx] = useState(() =>
-		Math.floor(Math.random() * EMPTY_PROMPTS.length),
+		Math.floor(Math.random() * EMPTY_PROMPTS.length)
 	);
 
 	useEffect(() => {
 		const id = setInterval(() => {
 			setPromptIdx((i) => {
 				const next = Math.floor(Math.random() * (EMPTY_PROMPTS.length - 1));
+
 				return next >= i ? next + 1 : next;
 			});
 		}, 3800);
-		return () => clearInterval(id);
+
+		return () => {
+			clearInterval(id);
+		};
 	}, []);
 
-	const prompt = EMPTY_PROMPTS[promptIdx]!;
+	const prompt = EMPTY_PROMPTS[promptIdx];
 
 	return (
 		<div className="space-y-3 font-mono text-xs">
@@ -312,7 +408,9 @@ function CompletedEmptyState({ onPick }: { onPick: (s: string) => void }) {
 			</p>
 			<button
 				type="button"
-				onClick={() => onPick(prompt)}
+				onClick={() => {
+					onPick(prompt);
+				}}
 				className="text-muted-foreground hover:text-foreground group flex w-full items-start gap-2 text-left leading-relaxed transition-colors"
 				aria-label={`Try: ${prompt}`}
 			>
@@ -339,19 +437,26 @@ function MessageView({
 	onApprove: (id: string, approved: boolean) => void;
 }) {
 	const isUser = message.role === "user";
+
 	const { completedToolIds, failedToolIds } = useMemo(() => {
 		const completed = new Set<string>();
 		const failed = new Set<string>();
+
 		for (const p of message.parts) {
-			if (p.type !== "tool-result") continue;
+			if (p.type !== "tool-result") {
+				continue;
+			}
+
 			if (p.state === "error" || isErrorResult(p)) {
 				failed.add(p.toolCallId);
 			} else if (p.state === "complete") {
 				completed.add(p.toolCallId);
 			}
 		}
+
 		return { completedToolIds: completed, failedToolIds: failed };
 	}, [message.parts]);
+
 	return (
 		<div className={isUser ? "text-foreground" : "text-foreground/90"}>
 			{showHeader ? (
@@ -368,11 +473,15 @@ function MessageView({
 					if (part.type === "text") {
 						return (
 							// eslint-disable-next-line react/no-array-index-key -- parts are append-only and stable
-							<p key={`text-${i}`} className="font-mono leading-relaxed whitespace-pre-wrap">
+							<p
+								key={`text-${i}`}
+								className="font-mono leading-relaxed whitespace-pre-wrap"
+							>
 								{part.content}
 							</p>
 						);
 					}
+
 					if (part.type === "tool-call") {
 						if (part.state === "approval-requested" && part.approval) {
 							return (
@@ -380,11 +489,16 @@ function MessageView({
 									key={part.id}
 									name={part.name}
 									args={part.arguments}
-									onApprove={() => onApprove(part.approval!.id, true)}
-									onDeny={() => onApprove(part.approval!.id, false)}
+									onApprove={() => {
+										onApprove(part.approval!.id, true);
+									}}
+									onDeny={() => {
+										onApprove(part.approval!.id, false);
+									}}
 								/>
 							);
 						}
+
 						return (
 							<ToolCallItem
 								key={part.id}
@@ -395,6 +509,7 @@ function MessageView({
 							/>
 						);
 					}
+
 					return null;
 				})}
 			</div>
@@ -403,18 +518,30 @@ function MessageView({
 }
 
 function isErrorResult(part: { content?: string; error?: string }): boolean {
-	if (part.error) return true;
-	if (typeof part.content !== "string") return false;
+	if (part.error) {
+		return true;
+	}
+
+	if (typeof part.content !== "string") {
+		return false;
+	}
+
 	// Legacy path: ToolCallManager.executeTools wraps thrown errors in this prefix.
-	if (part.content.startsWith("Error executing tool:")) return true;
+	if (part.content.startsWith("Error executing tool:")) {
+		return true;
+	}
+
 	// Current path: executeServerTool serializes errors as JSON { error: string }, then
 	// stream/processor.js forces state="complete" regardless, so the only signal is the payload shape.
 	try {
 		const parsed = JSON.parse(part.content);
+
 		return (
 			parsed != null &&
 			typeof parsed === "object" &&
-			typeof (parsed as { error?: unknown }).error === "string"
+			"error" in parsed &&
+			// SAFETY: `error` key presence checked above; value must be a string for tool failures.
+			typeof (parsed as { error: unknown }).error === "string"
 		);
 	} catch {
 		return false;
@@ -426,18 +553,34 @@ const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", 
 function Spinner() {
 	const [i, setI] = useState(0);
 	useEffect(() => {
-		const id = setInterval(() => setI((v) => (v + 1) % SPINNER_FRAMES.length), 80);
-		return () => clearInterval(id);
+		const id = setInterval(() => {
+			setI((v) => (v + 1) % SPINNER_FRAMES.length);
+		}, 80);
+
+		return () => {
+			clearInterval(id);
+		};
 	}, []);
-	return <span className="inline-block w-[1ch] text-center tabular-nums">{SPINNER_FRAMES[i]}</span>;
+
+	return (
+		<span className="inline-block w-[1ch] text-center tabular-nums">
+			{SPINNER_FRAMES[i]}
+		</span>
+	);
 }
 
 function Dots() {
 	const [i, setI] = useState(1);
 	useEffect(() => {
-		const id = setInterval(() => setI((v) => (v % 3) + 1), 350);
-		return () => clearInterval(id);
+		const id = setInterval(() => {
+			setI((v) => (v % 3) + 1);
+		}, 350);
+
+		return () => {
+			clearInterval(id);
+		};
 	}, []);
+
 	return (
 		<span aria-hidden className="inline-block w-[3ch] text-left tabular-nums">
 			{".".repeat(i)}
@@ -446,11 +589,22 @@ function Dots() {
 }
 
 function shouldShowThinking(messages: ReturnType<typeof useChat>["messages"]) {
-	const last = messages[messages.length - 1];
-	if (!last) return true;
-	if (last.role === "user") return true;
-	const hasStreamedText = last.parts.some((p) => p.type === "text" && p.content.length > 0);
+	const last = messages.at(-1);
+
+	if (!last) {
+		return true;
+	}
+
+	if (last.role === "user") {
+		return true;
+	}
+
+	const hasStreamedText = last.parts.some(
+		(p) => p.type === "text" && p.content.length > 0
+	);
+
 	const hasToolCall = last.parts.some((p) => p.type === "tool-call");
+
 	return !hasStreamedText && !hasToolCall;
 }
 
@@ -608,17 +762,25 @@ const THINKING_VERBS = [
 ];
 
 function ThinkingIndicator() {
-	const [verbIdx, setVerbIdx] = useState(() => Math.floor(Math.random() * THINKING_VERBS.length));
+	const [verbIdx, setVerbIdx] = useState(() =>
+		Math.floor(Math.random() * THINKING_VERBS.length)
+	);
+
 	useEffect(() => {
 		const id = setInterval(() => {
 			setVerbIdx(
 				(v) =>
-					(v + 1 + Math.floor(Math.random() * (THINKING_VERBS.length - 1))) % THINKING_VERBS.length,
+					(v + 1 + Math.floor(Math.random() * (THINKING_VERBS.length - 1))) %
+					THINKING_VERBS.length
 			);
 		}, 1800);
-		return () => clearInterval(id);
+
+		return () => {
+			clearInterval(id);
+		};
 	}, []);
-	const verb = THINKING_VERBS[verbIdx]!;
+	const verb = THINKING_VERBS[verbIdx];
+
 	return (
 		<div
 			className="text-primary flex items-center gap-2 font-mono text-xs tracking-tight"
@@ -628,7 +790,12 @@ function ThinkingIndicator() {
 			<span className="inline-block w-[1ch] text-center">
 				<Spinner />
 			</span>
-			<EncryptedText key={verbIdx} text={verb} revealDelayMs={45} flipDelayMs={40} />
+			<EncryptedText
+				key={verbIdx}
+				text={verb}
+				revealDelayMs={45}
+				flipDelayMs={40}
+			/>
 			<Dots />
 		</div>
 	);
@@ -639,6 +806,7 @@ function GlitchName() {
 
 	useEffect(() => {
 		let timeoutId: ReturnType<typeof setTimeout>;
+
 		const scheduleNext = () => {
 			const delay = 6000 + Math.random() * 9000;
 			timeoutId = setTimeout(() => {
@@ -646,11 +814,22 @@ function GlitchName() {
 				scheduleNext();
 			}, delay);
 		};
+
 		scheduleNext();
-		return () => clearTimeout(timeoutId);
+
+		return () => {
+			clearTimeout(timeoutId);
+		};
 	}, []);
 
-	return <EncryptedText key={glitchKey} text="wagesav3" revealDelayMs={70} flipDelayMs={60} />;
+	return (
+		<EncryptedText
+			key={glitchKey}
+			text="wagesav3"
+			revealDelayMs={70}
+			flipDelayMs={60}
+		/>
+	);
 }
 
 function ApprovalCard({
@@ -669,7 +848,9 @@ function ApprovalCard({
 			<div className="font-mono text-xs">
 				Run <span className="font-bold">{name}</span>?
 			</div>
-			<pre className="bg-muted overflow-x-auto rounded p-2 font-mono text-[10px]">{args}</pre>
+			<pre className="bg-muted overflow-x-auto rounded p-2 font-mono text-[10px]">
+				{args}
+			</pre>
 			<div className="flex gap-2">
 				<Button size="sm" onClick={onApprove}>
 					Approve

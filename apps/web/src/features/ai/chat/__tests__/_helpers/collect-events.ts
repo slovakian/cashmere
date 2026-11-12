@@ -86,7 +86,7 @@ const TRACKED_EVENTS = [
 	"tools:input:available",
 	// Error path
 	"text:chunk:error",
-] as const satisfies ReadonlyArray<keyof AIDevtoolsEventMap>;
+] as const satisfies readonly (keyof AIDevtoolsEventMap)[];
 
 // ---------------------------------------------------------------------------
 // Implementation
@@ -112,10 +112,10 @@ const TRACKED_EVENTS = [
  * ```
  */
 export async function collectAiEvents<T>(
-	run: () => Promise<T>,
+	run: () => Promise<T>
 ): Promise<{ result: T; events: CollectedEvent[] }> {
 	const events: CollectedEvent[] = [];
-	const cleanups: Array<() => void> = [];
+	const cleanups: (() => void)[] = [];
 
 	for (const name of TRACKED_EVENTS) {
 		try {
@@ -127,8 +127,9 @@ export async function collectAiEvents<T>(
 				(event: { type: string; payload: unknown }) => {
 					events.push({ name, payload: event.payload });
 				},
-				{ withEventTarget: true },
+				{ withEventTarget: true }
 			);
+
 			cleanups.push(off);
 		} catch {
 			// Event name not supported on this version — skip gracefully.
@@ -137,8 +138,11 @@ export async function collectAiEvents<T>(
 
 	try {
 		const result = await run();
+
 		return { result, events };
 	} finally {
-		for (const off of cleanups) off();
+		for (const off of cleanups) {
+			off();
+		}
 	}
 }

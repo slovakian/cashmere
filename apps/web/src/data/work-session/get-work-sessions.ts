@@ -3,13 +3,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPrismaClient } from "@wagesav3/db";
 import { protectedMiddleware } from "~/data/middleware/protected";
 
-export type WorkSessionBreakRow = {
+export interface WorkSessionBreakRow {
 	id: string;
 	startedAt: number;
 	endedAt: number;
-};
+}
 
-export type WorkSessionRow = {
+export interface WorkSessionRow {
 	id: string;
 	jobId: string;
 	jobName: string;
@@ -20,7 +20,7 @@ export type WorkSessionRow = {
 	hourlyRateMinorSnapshot: number;
 	currencySnapshot: string;
 	breaks: WorkSessionBreakRow[];
-};
+}
 
 export const getWorkSessions = createServerFn({ method: "GET" })
 	.middleware([protectedMiddleware])
@@ -42,8 +42,8 @@ export const getWorkSessions = createServerFn({ method: "GET" })
 			jobId: session.jobId,
 			jobName: session.job.name,
 			startedAt: session.startedAt.getTime(),
-			// endedAt is non-null by the where clause but Prisma types it as nullable.
-			endedAt: (session.endedAt as Date).getTime(),
+			// SAFETY: Query filters `endedAt: { not: null }`; Prisma still types it nullable.
+			endedAt: session.endedAt!.getTime(),
 			note: session.note,
 			wageTypeSnapshot: session.wageTypeSnapshot,
 			hourlyRateMinorSnapshot: session.hourlyRateMinorSnapshot,

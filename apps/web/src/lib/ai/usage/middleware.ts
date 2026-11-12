@@ -21,9 +21,12 @@ export function createAiUsageMiddleware(userId: string): ChatMiddleware {
 	let requestId: string | null = null;
 	let model: string | null = null;
 
-	const persist = () => {
-		if (!requestId || accumulated.totalTokens <= 0) return;
-		return recordAiUsage({
+	const persist = async () => {
+		if (!requestId || accumulated.totalTokens <= 0) {
+			return;
+		}
+
+		await recordAiUsage({
 			userId,
 			requestId,
 			model,
@@ -45,6 +48,7 @@ export function createAiUsageMiddleware(userId: string): ChatMiddleware {
 			requestId ??= ctx.requestId;
 			model ??= ctx.model;
 			finishReason = info.finishReason;
+
 			if (info.usage && accumulated.totalTokens === 0) {
 				Object.assign(accumulated, {
 					promptTokens: info.usage.promptTokens,
@@ -52,10 +56,11 @@ export function createAiUsageMiddleware(userId: string): ChatMiddleware {
 					totalTokens: info.usage.totalTokens,
 				});
 			}
+
 			ctx.defer(
-				persist()?.catch((err) => {
-					console.error("[ai-usage] failed to record usage", err);
-				}) ?? Promise.resolve(),
+				persist()?.catch((error) => {
+					console.error("[ai-usage] failed to record usage", error);
+				}) ?? Promise.resolve()
 			);
 		},
 		onAbort(ctx, info) {
@@ -63,9 +68,9 @@ export function createAiUsageMiddleware(userId: string): ChatMiddleware {
 			model ??= ctx.model;
 			finishReason = info.reason ?? "abort";
 			ctx.defer(
-				persist()?.catch((err) => {
-					console.error("[ai-usage] failed to record usage on abort", err);
-				}) ?? Promise.resolve(),
+				persist()?.catch((error) => {
+					console.error("[ai-usage] failed to record usage on abort", error);
+				}) ?? Promise.resolve()
 			);
 		},
 	};

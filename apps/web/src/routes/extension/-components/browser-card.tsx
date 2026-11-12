@@ -1,8 +1,17 @@
 import * as React from "react";
 
 import { Button } from "@wagesav3/ui/components/button";
-import { Card, CardFooter, CardHeader, CardTitle } from "@wagesav3/ui/components/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@wagesav3/ui/components/tooltip";
+import {
+	Card,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "@wagesav3/ui/components/card";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@wagesav3/ui/components/tooltip";
 import { cn } from "@wagesav3/ui/lib/utils";
 
 const COMING_SOON = "Coming soon... I promise!";
@@ -18,7 +27,12 @@ function BrowserCardAction({
 }) {
 	if (disabled) {
 		return (
-			<Button disabled variant="outline" size="sm" className="pointer-events-none w-full">
+			<Button
+				disabled
+				variant="outline"
+				size="sm"
+				className="pointer-events-none w-full"
+			>
 				Add to {name}
 			</Button>
 		);
@@ -27,7 +41,12 @@ function BrowserCardAction({
 	return (
 		<Button
 			render={
-				<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Add to ${name}`} />
+				<a
+					href={href}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label={`Add to ${name}`}
+				/>
 			}
 			size="sm"
 			className="w-full"
@@ -54,7 +73,7 @@ export function BrowserCard({
 			className={cn(
 				"w-48",
 				disabled && "opacity-50",
-				!disabled && "transition-shadow hover:shadow-md",
+				!disabled && "transition-shadow hover:shadow-md"
 			)}
 		>
 			<CardHeader className="justify-items-center text-center">
@@ -70,7 +89,9 @@ export function BrowserCard({
 	if (disabled) {
 		return (
 			<Tooltip>
-				<TooltipTrigger render={<span className="inline-block" />}>{card}</TooltipTrigger>
+				<TooltipTrigger render={<span className="inline-block" />}>
+					{card}
+				</TooltipTrigger>
 				<TooltipContent>{COMING_SOON}</TooltipContent>
 			</Tooltip>
 		);

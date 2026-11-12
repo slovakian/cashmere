@@ -1,4 +1,8 @@
-import { ArrowDown01Icon, Cancel01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import {
+	ArrowDown01Icon,
+	Cancel01Icon,
+	PlusSignIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo } from "react";
 
@@ -35,12 +39,12 @@ function formatMultiplier(multiplier: number): string {
 	return `${multiplier.toFixed(1)}×`;
 }
 
-export type TimerComparisonProps = {
+export interface TimerComparisonProps {
 	signedIn: boolean;
 	ssrComparisons: Comparison[];
 	ssrHomeCountryCode: string | null;
 	ssrComparisonCodes: string[];
-};
+}
 
 export function TimerComparison({
 	signedIn,
@@ -61,24 +65,35 @@ export function TimerComparison({
 	const activeCodes = useLoaderSnapshot ? ssrComparisonCodes : comparisonCodes;
 
 	const ssrHomeCountry = useMemo(() => {
-		if (!ssrHomeCountryCode) return null;
-		return getCountry(ssrHomeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		if (!ssrHomeCountryCode) {
+			return null;
+		}
+
+		return getCountry(ssrHomeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
 	}, [ssrHomeCountryCode]);
 
 	const ssrMoneyFormatter = useMemo(() => {
-		if (!ssrHomeCountry) return null;
+		if (!ssrHomeCountry) {
+			return null;
+		}
+
 		return createMoneyFormatter(ssrHomeCountry);
 	}, [ssrHomeCountry]);
 
 	const moneyFormatter =
-		useLoaderSnapshot && ssrMoneyFormatter ? ssrMoneyFormatter : clientMoneyFormatter;
+		useLoaderSnapshot && ssrMoneyFormatter
+			? ssrMoneyFormatter
+			: clientMoneyFormatter;
 
-	const pickerHome = useLoaderSnapshot && ssrHomeCountry ? ssrHomeCountry : homeCountry;
+	const pickerHome =
+		useLoaderSnapshot && ssrHomeCountry ? ssrHomeCountry : homeCountry;
 
 	const atCap = activeCodes.length >= MAX_COMPARISON_COUNTRIES;
+
 	const availableCodes = SUPPORTED_COUNTRY_CODES.filter(
-		(code) => code !== pickerHome.code && !activeCodes.includes(code),
+		(code) => code !== pickerHome.code && !activeCodes.includes(code)
 	);
+
 	const isEmpty = comparisons.length === 0;
 
 	const picker = (
@@ -92,19 +107,33 @@ export function TimerComparison({
 					/>
 				}
 			>
-				<HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-3.5" />
+				<HugeiconsIcon
+					icon={PlusSignIcon}
+					strokeWidth={2}
+					className="size-3.5"
+				/>
 				<span>{isEmpty ? "Compare your earnings abroad" : "Compare"}</span>
-				{!isEmpty ? (
-					<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
-				) : null}
+				{isEmpty ? null : (
+					<HugeiconsIcon
+						icon={ArrowDown01Icon}
+						strokeWidth={2}
+						className="size-3.5"
+					/>
+				)}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
+			<DropdownMenuContent
+				align="start"
+				className="bg-card max-h-80 w-72 overflow-y-auto"
+			>
 				{availableCodes.map((code) => {
-					const country = COUNTRIES[code]!;
+					const country = COUNTRIES[code];
+
 					return (
 						<DropdownMenuItem
 							key={code}
-							onClick={() => addComparisonCountry(code)}
+							onClick={() => {
+								addComparisonCountry(code);
+							}}
 							className="font-mono text-xs"
 						>
 							<span className="mr-2">{flagEmoji(code)}</span>
@@ -124,7 +153,9 @@ export function TimerComparison({
 
 	if (isEmpty) {
 		return (
-			<section className={`${TIMER_COMPARISON_SHELL_CLASS} items-center justify-center`}>
+			<section
+				className={`${TIMER_COMPARISON_SHELL_CLASS} items-center justify-center`}
+			>
 				{picker}
 			</section>
 		);
@@ -148,12 +179,17 @@ export function TimerComparison({
 			<ul
 				className="flex max-h-40 flex-col gap-2.5 overflow-y-auto pb-4"
 				style={{
-					maskImage: "linear-gradient(to bottom, black calc(100% - 1.5rem), transparent)",
-					WebkitMaskImage: "linear-gradient(to bottom, black calc(100% - 1.5rem), transparent)",
+					maskImage:
+						"linear-gradient(to bottom, black calc(100% - 1.5rem), transparent)",
+					WebkitMaskImage:
+						"linear-gradient(to bottom, black calc(100% - 1.5rem), transparent)",
 				}}
 			>
 				{comparisons.map(({ code, country, flag, result }) => (
-					<li key={code} className="flex items-center gap-2 font-mono text-sm tabular-nums">
+					<li
+						key={code}
+						className="flex items-center gap-2 font-mono text-sm tabular-nums"
+					>
 						<span className="shrink-0">{flag}</span>
 						<span className="text-muted-foreground min-w-0 flex-1 truncate tracking-[0.12em] uppercase">
 							{country.name}
@@ -162,17 +198,26 @@ export function TimerComparison({
 							className="text-foreground shrink-0 whitespace-nowrap"
 							suppressHydrationWarning={useLoaderSnapshot}
 						>
-							feels like {moneyFormatter.format(result.equivalentInHomeCurrency)}
+							feels like{" "}
+							{moneyFormatter.format(result.equivalentInHomeCurrency)}
 						</span>
-						<span className="text-primary shrink-0">{formatMultiplier(result.multiplier)}</span>
+						<span className="text-primary shrink-0">
+							{formatMultiplier(result.multiplier)}
+						</span>
 						{hydrated ? (
 							<button
 								type="button"
 								aria-label={`Remove ${country.name}`}
-								onClick={() => removeComparisonCountry(code)}
+								onClick={() => {
+									removeComparisonCountry(code);
+								}}
 								className="text-muted-foreground/60 hover:text-foreground focus-visible:text-foreground shrink-0 transition-colors focus-visible:outline-none"
 							>
-								<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
+								<HugeiconsIcon
+									icon={Cancel01Icon}
+									strokeWidth={2}
+									className="size-3.5"
+								/>
 							</button>
 						) : (
 							<span className="size-3.5 shrink-0" aria-hidden />

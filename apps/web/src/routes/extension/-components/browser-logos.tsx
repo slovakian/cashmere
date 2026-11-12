@@ -99,7 +99,12 @@ export function FirefoxLogo({ size = 48 }: { size?: number }) {
 					<stop offset=".13" stopColor="#fff44f" />
 					<stop offset=".53" stopColor="#ff980e" />
 				</radialGradient>
-				<radialGradient id="firefox-ws-2019-e" cx="22.76%" cy="110.11%" r="100%">
+				<radialGradient
+					id="firefox-ws-2019-e"
+					cx="22.76%"
+					cy="110.11%"
+					r="100%"
+				>
 					<stop offset=".35" stopColor="#3a8ee6" />
 					<stop offset=".67" stopColor="#9059ff" />
 					<stop offset="1" stopColor="#c139e6" />
@@ -145,23 +150,45 @@ export function FirefoxLogo({ size = 48 }: { size?: number }) {
 					<stop offset=".57" stopColor="#ff3647" />
 					<stop offset=".74" stopColor="#e31587" />
 				</radialGradient>
-				<radialGradient id="firefox-ws-2019-j" cx="18.9%" cy="-42.5%" r="238.4%">
+				<radialGradient
+					id="firefox-ws-2019-j"
+					cx="18.9%"
+					cy="-42.5%"
+					r="238.4%"
+				>
 					<stop offset=".14" stopColor="#fff44f" />
 					<stop offset=".48" stopColor="#ff980e" />
 					<stop offset=".66" stopColor="#ff3647" />
 					<stop offset=".9" stopColor="#e31587" />
 				</radialGradient>
-				<radialGradient id="firefox-ws-2019-k" cx="159.3%" cy="-44.72%" r="313.1%">
+				<radialGradient
+					id="firefox-ws-2019-k"
+					cx="159.3%"
+					cy="-44.72%"
+					r="313.1%"
+				>
 					<stop offset=".09" stopColor="#fff44f" />
 					<stop offset=".63" stopColor="#ff980e" />
 				</radialGradient>
-				<linearGradient id="firefox-ws-2019-a" x1="87.25%" y1="15.5%" x2="9.4%" y2="93.1%">
+				<linearGradient
+					id="firefox-ws-2019-a"
+					x1="87.25%"
+					y1="15.5%"
+					x2="9.4%"
+					y2="93.1%"
+				>
 					<stop offset=".05" stopColor="#fff44f" />
 					<stop offset=".37" stopColor="#ff980e" />
 					<stop offset=".53" stopColor="#ff3647" />
 					<stop offset=".7" stopColor="#e31587" />
 				</linearGradient>
-				<linearGradient id="firefox-ws-2019-l" x1="80%" y1="14%" x2="18%" y2="84%">
+				<linearGradient
+					id="firefox-ws-2019-l"
+					x1="80%"
+					y1="14%"
+					x2="18%"
+					y2="84%"
+				>
 					<stop offset=".17" stopColor="#fff44f" stopOpacity=".8" />
 					<stop offset=".6" stopColor="#fff44f" stopOpacity="0" />
 				</linearGradient>

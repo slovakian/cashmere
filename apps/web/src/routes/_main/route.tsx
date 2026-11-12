@@ -1,4 +1,9 @@
-import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import {
+	Link,
+	Outlet,
+	createFileRoute,
+	useRouterState,
+} from "@tanstack/react-router";
 import { useCallback, useMemo, useRef } from "react";
 
 import {
@@ -20,8 +25,8 @@ import {
 	TimerStoreProvider,
 	createServerPersistence,
 	noopPersistence,
-	type TimerStoreApi,
 } from "~/features/timer";
+import type { TimerStoreApi } from "~/features/timer";
 import { WageSav3Wordmark } from "~/routes/extension/-components/wagesav3-wordmark";
 
 import { ExtensionNavItem } from "./-components/extension-nav-item";
@@ -35,10 +40,14 @@ const signedInLinks = [
 	{ to: "/settings/account", label: "Settings", match: "/settings" },
 ] as const;
 
-type NavLink = { to: string; label: string; match: string };
+interface NavLink {
+	to: string;
+	label: string;
+	match: string;
+}
 
 export const Route = createFileRoute("/_main")({
-	loader: () => getTimerSnapshot(),
+	loader: async () => await getTimerSnapshot(),
 	component: MainLayout,
 });
 
@@ -53,9 +62,12 @@ function MainLayout() {
 	const persistence = useMemo(
 		() =>
 			snapshot.signedIn
-				? createServerPersistence(() => storeRef.current?.getState().selectedJobId ?? null)
+				? createServerPersistence(
+						// oxlint-disable-next-line react/refs -- runs at session start, not during render
+						() => storeRef.current?.getState().selectedJobId ?? null
+					)
 				: noopPersistence,
-		[snapshot.signedIn],
+		[snapshot.signedIn]
 	);
 
 	return (
@@ -101,6 +113,7 @@ function MainLayout() {
 
 function RightSidebarContent() {
 	const { data: session } = useAuth();
+
 	return (
 		<div className="flex min-h-0 flex-col overflow-hidden">
 			<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
@@ -121,14 +134,21 @@ function LeftSidebarContent() {
 	const { location } = useRouterState();
 	const { data: session } = useAuth();
 
-	const links: readonly NavLink[] = session ? [...baseLinks, ...signedInLinks] : baseLinks;
+	const links: readonly NavLink[] = session
+		? [...baseLinks, ...signedInLinks]
+		: baseLinks;
 
 	return (
-		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
+		<Sidebar
+			collapsible="none"
+			className="h-full w-full border-0 bg-transparent"
+		>
 			<SidebarHeader className="p-0">
 				<div className="border-border flex h-14 shrink-0 flex-col justify-center border-b px-2">
 					<WageSav3Wordmark className="text-base" />
-					<p className="text-muted-foreground font-mono text-xs">money == time</p>
+					<p className="text-muted-foreground font-mono text-xs">
+						money == time
+					</p>
 				</div>
 			</SidebarHeader>
 			<SidebarContent className="flex flex-1 flex-col px-2 py-3">
@@ -138,7 +158,9 @@ function LeftSidebarContent() {
 							const isActive =
 								match === "/"
 									? location.pathname === "/"
-									: location.pathname === match || location.pathname.startsWith(`${match}/`);
+									: location.pathname === match ||
+										location.pathname.startsWith(`${match}/`);
+
 							return (
 								<SidebarMenuItem key={to}>
 									<SidebarMenuButton

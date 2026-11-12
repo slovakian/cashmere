@@ -8,7 +8,7 @@ import {
 import type { TimerSnapshot, TimerSnapshotJob } from "./get-timer-snapshot";
 
 /** Header/timer UI fields derived from a loader snapshot (SSR-safe, serializable). */
-export type TimerSnapshotUi = {
+export interface TimerSnapshotUi {
 	jobs: TimerSnapshotJob[];
 	selectedJobId: string | null;
 	selectedJob: TimerSnapshotJob | null;
@@ -17,11 +17,14 @@ export type TimerSnapshotUi = {
 	homeCountryCode: string;
 	earningsCurrency: string;
 	countryPickerLocked: boolean;
-};
+}
 
 /** Same selection rule as `createTimerStore` — live session job, else active job, else manual. */
 export function resolveSelectedJobId(snapshot: TimerSnapshot): string | null {
-	if (!snapshot.signedIn) return null;
+	if (!snapshot.signedIn) {
+		return null;
+	}
+
 	return snapshot.liveSession?.jobId ?? snapshot.activeJob?.id ?? null;
 }
 
@@ -29,9 +32,12 @@ export function resolveSelectedJobId(snapshot: TimerSnapshot): string | null {
  * Pure view-model for homepage header controls during SSR / pre-hydration.
  * Mirrors store selectors without reading Zustand (which is not hydrated yet).
  */
-export function deriveTimerSnapshotUi(snapshot: TimerSnapshot): TimerSnapshotUi {
+export function deriveTimerSnapshotUi(
+	snapshot: TimerSnapshot
+): TimerSnapshotUi {
 	if (!snapshot.signedIn) {
-		const homeCountry = COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		const homeCountry = COUNTRIES[DEFAULT_HOME_COUNTRY];
+
 		return {
 			jobs: [],
 			selectedJobId: null,
@@ -48,10 +54,15 @@ export function deriveTimerSnapshotUi(snapshot: TimerSnapshot): TimerSnapshotUi 
 	const selectedJob = findSelectedJob(snapshot.jobs, selectedJobId);
 	const usesManualWage = selectedJobId === null;
 	const hourlyWage = snapshot.preferences?.hourlyWage ?? DEFAULT_HOURLY_WAGE;
-	const homeCountryCode = snapshot.preferences?.homeCountryCode ?? DEFAULT_HOME_COUNTRY;
-	const homeCountry = getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+
+	const homeCountryCode =
+		snapshot.preferences?.homeCountryCode ?? DEFAULT_HOME_COUNTRY;
+
+	const homeCountry =
+		getCountry(homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	let earningsCurrency: string;
+
 	if (snapshot.liveSession) {
 		earningsCurrency = snapshot.liveSession.currencySnapshot;
 	} else if (selectedJob) {

@@ -7,10 +7,12 @@ import { createAuth } from "@wagesav3/auth";
  * `context.session` is `null` for anonymous visitors. Use this for reads that
  * must work for both signed-in and anonymous users (e.g. the timer loader).
  */
-export const optionalAuthMiddleware = createMiddleware().server(async ({ next, request }) => {
-	const session = await createAuth().api.getSession({
-		headers: request.headers,
-	});
+export const optionalAuthMiddleware = createMiddleware().server(
+	async ({ next, request }) => {
+		const session = await createAuth().api.getSession({
+			headers: request.headers,
+		});
 
-	return next({ context: { session } });
-});
+		return await next({ context: { session } });
+	}
+);

@@ -4,12 +4,12 @@ Server-side OpenRouter integration for the web app. Uses TanStack AI (`chat()`, 
 
 ## Defaults
 
-| Constant         | Value                                                             |
-| ---------------- | ----------------------------------------------------------------- |
-| Chat model       | `deepseek/deepseek-v4-flash` (`OPENROUTER_DEFAULT_MODEL`)         |
+| Constant | Value |
+| --- | --- |
+| Chat model | `deepseek/deepseek-v4-flash` (`OPENROUTER_DEFAULT_MODEL`) |
 | Transcribe model | `qwen/qwen3-asr-flash-2026-02-10` (`OPENROUTER_TRANSCRIBE_MODEL`) |
-| Chat adapter     | `createOpenRouterText` via `createOpenRouterAdapter()`            |
-| API key          | `env.OPENROUTER_API_KEY` (Cloudflare binding)                     |
+| Chat adapter | `createOpenRouterText` via `createOpenRouterAdapter()` |
+| API key | `env.OPENROUTER_API_KEY` (Cloudflare binding) |
 
 ## System prompt
 

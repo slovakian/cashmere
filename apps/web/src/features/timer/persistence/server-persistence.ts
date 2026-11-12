@@ -11,13 +11,19 @@ import type { TimerPersistence } from "../store/types";
  * Resolves the Job id at session start so the timer dropdown can change
  * selection without recreating the store.
  */
-export function createServerPersistence(getJobId: () => string | null): TimerPersistence {
+export function createServerPersistence(
+	getJobId: () => string | null
+): TimerPersistence {
 	return {
 		createSession: async () => {
 			const jobId = getJobId();
-			if (!jobId) return null;
+
+			if (!jobId) {
+				return null;
+			}
 
 			const session = await createWorkSession({ data: { jobId } });
+
 			return {
 				id: session.id,
 				startedAt: session.startedAt,
@@ -35,6 +41,7 @@ export function createServerPersistence(getJobId: () => string | null): TimerPer
 			const created = await startWorkSessionBreak({
 				data: { workSessionId: sessionId },
 			});
+
 			return { id: created.id, startedAt: created.startedAt };
 		},
 		endBreak: async (breakId) => {

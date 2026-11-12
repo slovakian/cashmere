@@ -13,11 +13,13 @@ export function effectiveHourlyMinor(job: {
 		if (job.hourlyRateMinor == null) {
 			throw new Error("HOURLY job is missing hourlyRateMinor");
 		}
+
 		return job.hourlyRateMinor;
 	}
 
 	if (job.annualSalaryMinor == null || !job.annualHours) {
 		throw new Error("SALARY job is missing annualSalaryMinor or annualHours");
 	}
+
 	return Math.round(job.annualSalaryMinor / job.annualHours);
 }

@@ -45,7 +45,7 @@ export const BUNDLED_FX: FxRateMap = {
 		HKD: 7.81,
 		KRW: 1370,
 		BRL: 5.12,
-		MXN: 17.0,
+		MXN: 17,
 		ZAR: 18.4,
 		TRY: 32.2,
 		RUB: 91.5,
@@ -71,21 +71,33 @@ export function convert(
 	from: string,
 	to: string,
 	table: FxRateMap,
-	opts: ConvertOptions = {},
+	opts: ConvertOptions = {}
 ): number | null {
-	if (from === to) return amount;
-	if (opts.convertForeign === false) return null;
+	if (from === to) {
+		return amount;
+	}
+
+	if (opts.convertForeign === false) {
+		return null;
+	}
 
 	const fromRate = table.rates[from];
 	const toRate = table.rates[to];
-	if (fromRate == null || toRate == null || fromRate <= 0 || toRate <= 0) return null;
+
+	if (fromRate == null || toRate == null || fromRate <= 0 || toRate <= 0) {
+		return null;
+	}
 
 	const inBase = amount / fromRate;
+
 	return inBase * toRate;
 }
 
 /** Layer user rate overrides on top of a base table without mutating the base (§6.13). */
-export function mergeFxOverrides(base: FxRateMap, overrides: Record<string, number>): FxRateMap {
+export function mergeFxOverrides(
+	base: FxRateMap,
+	overrides: Record<string, number>
+): FxRateMap {
 	return {
 		asOf: base.asOf,
 		base: base.base,

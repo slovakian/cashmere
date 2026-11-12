@@ -1,5 +1,10 @@
-import { allSymbolsLongestFirst, currencyDecimals, getCurrency } from "./currency-registry";
-import { type CurrencyResolveContext, resolveCurrency } from "./currency-resolver";
+import {
+	allSymbolsLongestFirst,
+	currencyDecimals,
+	getCurrency,
+} from "./currency-registry";
+import { resolveCurrency } from "./currency-resolver";
+import type { CurrencyResolveContext } from "./currency-resolver";
 import { parseAmount } from "./number-parser";
 
 export interface PriceMatch {
@@ -16,7 +21,7 @@ export interface PriceMatch {
 }
 
 function escapeRegExp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+	return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 const DIGIT = "[0-9\\u0660-\\u0669\\u06F0-\\u06F9\\uFF10-\\uFF19]";
@@ -38,7 +43,10 @@ function isSymbolMarker(marker: string): boolean {
 // via their ISO code. (§6.3 trade-off, documented.)
 const ALL_MARKERS = allSymbolsLongestFirst();
 const ALPHA_ALT = ALL_MARKERS.filter(isAlphaMarker).map(escapeRegExp).join("|");
-const SYMBOL_ALT = ALL_MARKERS.filter(isSymbolMarker).map(escapeRegExp).join("|");
+
+const SYMBOL_ALT = ALL_MARKERS.filter(isSymbolMarker)
+	.map(escapeRegExp)
+	.join("|");
 
 interface RawMatch {
 	start: number;
@@ -68,13 +76,19 @@ const PATTERNS: DetectorPattern[] = [
 	},
 	// code prefix: USD 12, CHF 12
 	{
-		re: new RegExp(`(?<![\\p{L}0-9])(${ALPHA_ALT})${GROUP_SPACE}*(${NUMBER})`, "gu"),
+		re: new RegExp(
+			`(?<![\\p{L}0-9])(${ALPHA_ALT})${GROUP_SPACE}*(${NUMBER})`,
+			"gu"
+		),
 		markerGroup: 1,
 		numGroup: 2,
 	},
 	// code suffix: 12 USD, 100 kr
 	{
-		re: new RegExp(`(${NUMBER})${GROUP_SPACE}*(${ALPHA_ALT})(?![\\p{L}])`, "gu"),
+		re: new RegExp(
+			`(${NUMBER})${GROUP_SPACE}*(${ALPHA_ALT})(?![\\p{L}])`,
+			"gu"
+		),
 		markerGroup: 2,
 		numGroup: 1,
 	},
@@ -82,32 +96,40 @@ const PATTERNS: DetectorPattern[] = [
 
 function scan(text: string): RawMatch[] {
 	const raw: RawMatch[] = [];
+
 	for (const { re, markerGroup, numGroup } of PATTERNS) {
 		re.lastIndex = 0;
 		let m: RegExpExecArray | null;
+
 		while ((m = re.exec(text)) !== null) {
 			raw.push({
 				start: m.index,
 				end: m.index + m[0].length,
-				marker: m[markerGroup]!,
-				num: m[numGroup]!,
+				marker: m[markerGroup],
+				num: m[numGroup],
 			});
 		}
 	}
+
 	return raw;
 }
 
 /** Drop overlapping raw matches, preferring the earliest start and the longest span. */
 function dedupeOverlaps(matches: RawMatch[]): RawMatch[] {
-	const sorted = [...matches].sort((a, b) => a.start - b.start || b.end - a.end);
+	const sorted = [...matches].sort(
+		(a, b) => a.start - b.start || b.end - a.end
+	);
+
 	const kept: RawMatch[] = [];
 	let cursor = -1;
+
 	for (const match of sorted) {
 		if (match.start >= cursor) {
 			kept.push(match);
 			cursor = match.end;
 		}
 	}
+
 	return kept;
 }
 
@@ -117,18 +139,30 @@ function dedupeOverlaps(matches: RawMatch[]): RawMatch[] {
  * context is passed in. Each amount is matched independently, so ranges and sale
  * pairs yield one match each (§6.12).
  */
-export function findPrices(text: string, context: CurrencyResolveContext): PriceMatch[] {
+export function findPrices(
+	text: string,
+	context: CurrencyResolveContext
+): PriceMatch[] {
 	const results: PriceMatch[] = [];
 
 	for (const raw of dedupeOverlaps(scan(text))) {
-		const input = getCurrency(raw.marker) ? { explicitCode: raw.marker } : { symbol: raw.marker };
+		const input = getCurrency(raw.marker)
+			? { explicitCode: raw.marker }
+			: { symbol: raw.marker };
+
 		const currencyCode = resolveCurrency(input, context);
-		if (currencyCode == null) continue;
+
+		if (currencyCode == null) {
+			continue;
+		}
 
 		const amount = parseAmount(raw.num, {
 			decimals: currencyDecimals(currencyCode),
 		});
-		if (amount == null || amount <= 0) continue;
+
+		if (amount == null || amount <= 0) {
+			continue;
+		}
 
 		results.push({
 			start: raw.start,

@@ -19,9 +19,9 @@
 			"effect": "^4.0.0",
 			"@effect/platform-bun": "^4.0.0",
 			"@effect/platform-node": "^4.0.0",
-			"vite": "npm:@voidzero-dev/vite-plus-core@0.1.21",
-			"vitest": "npm:@voidzero-dev/vite-plus-test@0.1.21",
-			"vite-plus": "0.1.23"
+			"vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+			"vitest": "5.1.0",
+			"vite-plus": "1.6.0"
 		}
 	},
 	"type": "module",
@@ -44,7 +44,8 @@
 		"fmt:check": "vp fmt --check",
 		"check": "vp check",
 		"test": "turbo run test",
-		"prepare": "vp config"
+		"prepare": "vp config",
+		"check:staged-tokens": "bun scripts/check-staged-token-budget.mjs"
 	},
 	"dependencies": {
 		"@wagesav3/env": "workspace:*",
@@ -60,9 +61,16 @@
 		"@wagesav3/config": "workspace:*",
 		"turbo": "^2.8.12",
 		"typescript": "catalog:",
-		"vite-plus": "^0.1.23"
+		"ultracite": "8.2.0",
+		"vite": "catalog:",
+		"vite-plus": "1.6.0",
+		"vitest": "catalog:"
 	},
 	"overrides": {
+		"@oxlint/plugins": "=1.93.0",
+		"oxfmt": "=0.78.0",
+		"oxlint": "=1.93.0",
+		"oxlint-tsgolint": "=7.0.2006",
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},

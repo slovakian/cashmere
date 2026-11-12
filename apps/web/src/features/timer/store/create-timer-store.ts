@@ -11,12 +11,15 @@ import type { TimerInitState, TimerPersistence, TimerStore } from "./types";
 
 export type TimerStoreApi = ReturnType<typeof createTimerStore>;
 
-export type CreateTimerStoreOptions = {
+export interface CreateTimerStoreOptions {
 	initialState?: TimerInitState;
 	persistence: TimerPersistence;
-};
+}
 
-export function createTimerStore({ initialState, persistence }: CreateTimerStoreOptions) {
+export function createTimerStore({
+	initialState,
+	persistence,
+}: CreateTimerStoreOptions) {
 	const store = createStore<TimerStore>()((...a) => ({
 		...createPreferencesSlice(persistence)(...a),
 		...createJobSlice(...a),

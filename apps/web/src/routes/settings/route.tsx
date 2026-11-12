@@ -1,4 +1,10 @@
-import { Link, Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
+import {
+	Link,
+	Outlet,
+	createFileRoute,
+	redirect,
+	useRouterState,
+} from "@tanstack/react-router";
 
 import {
 	Sidebar,
@@ -16,6 +22,7 @@ import { prefetchAuth } from "~/features/auth/query";
 export const Route = createFileRoute("/settings")({
 	beforeLoad: async ({ context }) => {
 		const session = await prefetchAuth(context.queryClient);
+
 		if (!session) {
 			throw redirect({ to: "/login" });
 		}
@@ -26,12 +33,18 @@ export const Route = createFileRoute("/settings")({
 const navGroups = [
 	{
 		label: "General",
-		items: [{ to: "/settings/account", label: "Account", match: "/settings/account" }],
+		items: [
+			{ to: "/settings/account", label: "Account", match: "/settings/account" },
+		],
 	},
 	{
 		label: "Danger Zone",
 		items: [
-			{ to: "/settings/danger-zone", label: "Delete Account", match: "/settings/danger-zone" },
+			{
+				to: "/settings/danger-zone",
+				label: "Delete Account",
+				match: "/settings/danger-zone",
+			},
 		],
 	},
 ] as const;
@@ -68,7 +81,10 @@ function SettingsSidebar() {
 	const { location } = useRouterState();
 
 	return (
-		<Sidebar collapsible="none" className="h-full w-full border-0 bg-transparent">
+		<Sidebar
+			collapsible="none"
+			className="h-full w-full border-0 bg-transparent"
+		>
 			<SidebarHeader className="p-0">
 				<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
 					Settings
@@ -83,7 +99,9 @@ function SettingsSidebar() {
 						<SidebarMenu>
 							{group.items.map(({ to, label, match }) => {
 								const isActive =
-									location.pathname === match || location.pathname.startsWith(`${match}/`);
+									location.pathname === match ||
+									location.pathname.startsWith(`${match}/`);
+
 								return (
 									<SidebarMenuItem key={to}>
 										<SidebarMenuButton

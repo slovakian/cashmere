@@ -9,6 +9,7 @@ import {
 
 function fakeLocalStorage() {
 	const store = new Map<string, string>();
+
 	return {
 		getItem: (k: string) => store.get(k) ?? null,
 		setItem: (k: string, v: string) => {

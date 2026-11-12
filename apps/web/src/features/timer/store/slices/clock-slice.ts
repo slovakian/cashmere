@@ -7,5 +7,7 @@ import type { ClockSlice, TimerSliceCreator } from "../types";
  */
 export const createClockSlice: TimerSliceCreator<ClockSlice> = (set) => ({
 	now: Date.now(),
-	tick: () => set({ now: Date.now() }),
+	tick: () => {
+		set({ now: Date.now() });
+	},
 });

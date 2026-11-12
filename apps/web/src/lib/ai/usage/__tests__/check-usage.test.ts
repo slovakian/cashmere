@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUnique = vi.fn<() => Promise<{ totalTokens: number } | null>>();
 
-vi.mock("@wagesav3/db", () => ({
+vi.mock(import("@wagesav3/db"), () => ({
 	createPrismaClient: () => ({
 		aiChatUsageDaily: { findUnique },
 	}),
@@ -10,7 +10,7 @@ vi.mock("@wagesav3/db", () => ({
 
 const envMock = vi.hoisted(() => ({ APP_STAGE: "jason" }));
 
-vi.mock("@wagesav3/env/server", () => ({
+vi.mock(import("@wagesav3/env/server"), () => ({
 	env: envMock,
 }));
 
@@ -31,7 +31,7 @@ beforeEach(() => {
 	findUnique.mockResolvedValue({ totalTokens: exceededSummary.used });
 });
 
-describe("assertAiUsageAllowed", () => {
+describe(assertAiUsageAllowed, () => {
 	it("throws when the daily limit is exceeded outside local dev", async () => {
 		envMock.APP_STAGE = "prod";
 
@@ -47,7 +47,9 @@ describe("assertAiUsageAllowed", () => {
 		const summary = await assertAiUsageAllowed("u1");
 
 		expect(summary.status).toBe("exceeded");
-		expect(warn).toHaveBeenCalledWith(expect.stringContaining("[ai-usage] daily limit exceeded"));
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringContaining("[ai-usage] daily limit exceeded")
+		);
 		warn.mockRestore();
 	});
 
@@ -61,7 +63,7 @@ describe("assertAiUsageAllowed", () => {
 
 	it("allows usage when under the daily limit", async () => {
 		envMock.APP_STAGE = "prod";
-		findUnique.mockResolvedValue({ totalTokens: 1_000 });
+		findUnique.mockResolvedValue({ totalTokens: 1000 });
 
 		const summary = await assertAiUsageAllowed("u1");
 

@@ -26,7 +26,10 @@ const PRODUCT_CONTEXT = [
 	"- PPP feels-like means how much home-currency money feels worth in another place.",
 ].join("\n");
 
-export function buildChatSystemPrompt(userName: string | null, options?: { now?: Date }): string {
+export function buildChatSystemPrompt(
+	userName: string | null,
+	options?: { now?: Date }
+): string {
 	const now = (options?.now ?? new Date()).toISOString();
 	const userLine = `The signed-in user's display name is ${userName ?? "unknown"}.`;
 	const sessionLine = `Current server time (UTC): ${now}. Assume times in user messages are local unless they say otherwise.`;

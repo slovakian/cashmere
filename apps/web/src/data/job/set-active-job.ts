@@ -23,6 +23,7 @@ export const setActiveJob = createServerFn({ method: "POST" })
 					data: { isActive: true },
 				}),
 			]);
+
 			if (activated.count === 0) {
 				throw new Error("Job not found");
 			}

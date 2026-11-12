@@ -35,6 +35,7 @@ import { JobSelector } from "./-components/job-selector";
 import { TimerComparison } from "./-components/timer-comparison";
 
 const mainRouteApi = getRouteApi("/_main");
+
 import { WageEditor } from "./-components/wage-editor";
 import { formatDuration } from "./-lib/format-duration";
 
@@ -68,7 +69,10 @@ function HomeComponent() {
 				{timerSnapshot.signedIn ? (
 					<>
 						<Page.HeaderItem>
-							<JobSelector jobs={header.jobs} selectedJobId={header.selectedJobId} />
+							<JobSelector
+								jobs={header.jobs}
+								selectedJobId={header.selectedJobId}
+							/>
 						</Page.HeaderItem>
 						<Separator orientation="vertical" />
 					</>
@@ -90,7 +94,8 @@ function HomeComponent() {
 						<span className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-[0.2em] uppercase">
 							<span>Currency</span>
 							<span className="text-primary">
-								{header.lockedCurrencyCountry.name} ({header.lockedCurrencyCountry.currency})
+								{header.lockedCurrencyCountry.name} (
+								{header.lockedCurrencyCountry.currency})
 							</span>
 						</span>
 					) : (
@@ -107,23 +112,37 @@ function HomeComponent() {
 								<span className="text-primary">
 									{header.homeCountry.name} ({header.homeCountry.currency})
 								</span>
-								<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5" />
+								<HugeiconsIcon
+									icon={ArrowDown01Icon}
+									strokeWidth={2}
+									className="size-3.5"
+								/>
 							</DropdownMenuTrigger>
-							<DropdownMenuContent align="start" className="bg-card max-h-80 w-72 overflow-y-auto">
+							<DropdownMenuContent
+								align="start"
+								className="bg-card max-h-80 w-72 overflow-y-auto"
+							>
 								{SUPPORTED_COUNTRY_CODES.map((code) => {
-									const country = COUNTRIES[code]!;
+									const country = COUNTRIES[code];
 									const isSelected = code === header.homeCountryCode;
+
 									return (
 										<DropdownMenuItem
 											key={code}
-											onClick={() => setHomeCountryCode(code)}
+											onClick={() => {
+												setHomeCountryCode(code);
+											}}
 											className="font-mono text-xs"
 										>
 											<span className="flex-1">
 												{country.name} ({country.currency})
 											</span>
 											{isSelected ? (
-												<HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+												<HugeiconsIcon
+													icon={Tick02Icon}
+													strokeWidth={2}
+													className="size-3.5"
+												/>
 											) : null}
 										</DropdownMenuItem>
 									);
@@ -155,32 +174,46 @@ function HomeComponent() {
 					</div>
 
 					<div className="flex flex-wrap items-center justify-center gap-3">
-						{!isRunning ? (
+						{isRunning ? (
+							isOnBreak ? (
+								<TimerButton type="button" onClick={() => void endBreak()}>
+									<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
+									Resume
+								</TimerButton>
+							) : (
+								<TimerButton
+									type="button"
+									variant="secondary"
+									onClick={() => void startBreak()}
+								>
+									<HugeiconsIcon icon={Coffee02Icon} strokeWidth={2} />
+									Take break
+								</TimerButton>
+							)
+						) : (
 							<TimerButton type="button" onClick={() => void startSession()}>
 								<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
 								Start
 							</TimerButton>
-						) : isOnBreak ? (
-							<TimerButton type="button" onClick={() => void endBreak()}>
-								<HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
-								Resume
-							</TimerButton>
-						) : (
-							<TimerButton type="button" variant="secondary" onClick={() => void startBreak()}>
-								<HugeiconsIcon icon={Coffee02Icon} strokeWidth={2} />
-								Take break
-							</TimerButton>
 						)}
 
 						{isRunning ? (
-							<TimerButton type="button" variant="secondary" onClick={() => void endSession()}>
+							<TimerButton
+								type="button"
+								variant="secondary"
+								onClick={() => void endSession()}
+							>
 								<HugeiconsIcon icon={PauseIcon} strokeWidth={2} />
 								Stop
 							</TimerButton>
 						) : null}
 
 						{hasSession ? (
-							<TimerButton type="button" variant="outline" onClick={() => void resetSession()}>
+							<TimerButton
+								type="button"
+								variant="outline"
+								onClick={() => void resetSession()}
+							>
 								<HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
 								Reset
 							</TimerButton>
@@ -193,8 +226,12 @@ function HomeComponent() {
 				<TimerComparison
 					signedIn={timerSnapshot.signedIn}
 					ssrComparisons={timerSnapshot.ssrComparisons}
-					ssrHomeCountryCode={timerSnapshot.preferences?.homeCountryCode ?? null}
-					ssrComparisonCodes={timerSnapshot.preferences?.comparisonCountryCodes ?? []}
+					ssrHomeCountryCode={
+						timerSnapshot.preferences?.homeCountryCode ?? null
+					}
+					ssrComparisonCodes={
+						timerSnapshot.preferences?.comparisonCountryCodes ?? []
+					}
 				/>
 			</Page.Content>
 		</Page>

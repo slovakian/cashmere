@@ -15,6 +15,7 @@ export const deleteWorkSessionBreak = createServerFn({ method: "POST" })
 			where: { id: data.breakId, workSession: { userId } },
 			select: { id: true },
 		});
+
 		if (!br) {
 			throw new Error("Break not found");
 		}

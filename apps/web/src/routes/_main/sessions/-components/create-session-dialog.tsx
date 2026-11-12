@@ -16,7 +16,11 @@ import { createManualWorkSession } from "~/data/work-session/create-manual-work-
 
 import { SessionForm } from "./session-form";
 
-export function CreateSessionDialog({ jobs }: { jobs: ReadonlyArray<TimerSnapshotJob> }) {
+export function CreateSessionDialog({
+	jobs,
+}: {
+	jobs: readonly TimerSnapshotJob[];
+}) {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const hasJobs = jobs.length > 0;
@@ -42,7 +46,9 @@ export function CreateSessionDialog({ jobs }: { jobs: ReadonlyArray<TimerSnapsho
 						mode="create"
 						jobs={jobs}
 						submitLabel="Create session"
-						onCancel={() => setOpen(false)}
+						onCancel={() => {
+							setOpen(false);
+						}}
 						onSubmit={async (parsed) => {
 							await createManualWorkSession({
 								data: {

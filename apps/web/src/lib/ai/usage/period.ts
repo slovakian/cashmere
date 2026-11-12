@@ -7,5 +7,6 @@ export function getUtcPeriodDate(date = new Date()): string {
 export function getUtcDailyResetAt(date = new Date()): string {
 	const reset = new Date(date);
 	reset.setUTCHours(24, 0, 0, 0);
+
 	return reset.toISOString();
 }

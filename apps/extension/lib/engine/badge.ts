@@ -1,8 +1,10 @@
 import { minutesToAfford } from "../wage";
-import { convert, type FxRateMap } from "./fx-table";
-import { type PriceMatch } from "./price-detector";
-import { type BadgeContent } from "./renderer";
-import { type DisplayFormat, formatBadge, formatBadgeAria } from "./time-format";
+import { convert } from "./fx-table";
+import type { FxRateMap } from "./fx-table";
+import type { PriceMatch } from "./price-detector";
+import type { BadgeContent } from "./renderer";
+import { formatBadge, formatBadgeAria } from "./time-format";
+import type { DisplayFormat } from "./time-format";
 
 export interface BadgeWageContext {
 	/** The user's wage currency (resolved from settings/snapshot). */
@@ -26,7 +28,7 @@ export interface BadgeWageContext {
  */
 export function computeBadgeContent(
 	match: PriceMatch,
-	context: BadgeWageContext,
+	context: BadgeWageContext
 ): BadgeContent | null {
 	const converted = convert(
 		match.amount,
@@ -35,12 +37,19 @@ export function computeBadgeContent(
 		context.fxTable,
 		{
 			convertForeign: context.convertForeign,
-		},
+		}
 	);
-	if (converted == null) return null;
-	if (context.minThreshold != null && converted < context.minThreshold) return null;
+
+	if (converted == null) {
+		return null;
+	}
+
+	if (context.minThreshold != null && converted < context.minThreshold) {
+		return null;
+	}
 
 	const minutes = minutesToAfford(converted, context.hourlyRate);
+
 	return {
 		text: formatBadge(minutes, context.displayFormat),
 		ariaLabel: formatBadgeAria(minutes),

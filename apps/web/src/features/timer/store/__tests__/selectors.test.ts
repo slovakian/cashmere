@@ -106,7 +106,7 @@ const euroJob = {
 	notes: null,
 };
 
-describe("selectEarningsCurrency", () => {
+describe(selectEarningsCurrency, () => {
 	it("prefers the frozen session wage over job and home country", () => {
 		const store = storeWith();
 		store.setState({
@@ -145,7 +145,7 @@ describe("selectEarningsCurrency", () => {
 	});
 });
 
-describe("selectCountryPickerLocked", () => {
+describe(selectCountryPickerLocked, () => {
 	it("locks when a session exists", () => {
 		const store = storeWith();
 		store.setState({

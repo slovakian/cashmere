@@ -45,11 +45,11 @@ Then open the URL printed by the dev server (the web app listens on port **3000*
 
 GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
 
-| Trigger                 | What happens                                              |
-| ----------------------- | --------------------------------------------------------- |
-| **Push to `main`**      | Deploy production (`STAGE`: `prod`).                      |
-| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`).      |
-| **PR closed**           | Destroy that preview (`cleanup` job; never targets prod). |
+| Trigger | What happens |
+| --- | --- |
+| **Push to `main`** | Deploy production (`STAGE`: `prod`). |
+| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`). |
+| **PR closed** | Destroy that preview (`cleanup` job; never targets prod). |
 
 The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare token/account, auth/OAuth/API keys) must be configured on the repo; forks typically **won’t** have access—local development still works without them. Alchemy v2 no longer needs `ALCHEMY_PASSWORD` or `CLOUDFLARE_EMAIL`. Optional `ALCHEMY_STATE_STORE_TOKEN` (v2 HTTP state-store bearer) keeps preview destroy/state shared; without it, GitHub Actions deploys with local state plus `--adopt` so the v1 Cloudflare token is not asked to bootstrap Secrets Store. To use `Cloudflare.state()` in CI, grant the token **Account Secrets Store Write**.
 
@@ -57,10 +57,13 @@ Maintainers run the same deploy/destroy scripts locally when needed (`bun run de
 
 ## Lint & format
 
-- `bun run check` — format + lint with fixes (preferred before pushing)
+Lint/format live in the root `vite.config.ts` via **Vite+** (`vp`): Oxlint + Oxfmt, with **Ultracite** presets (React/TanStack/Vitest) and the opt-in **anti-slop** JS plugin. No separate `oxlint.config.*` / `oxfmt.config.*`.
+
+- `bun run check` — format + lint (preferred before pushing; `vp check --fix` to autofix)
 - `bun run fmt` / `bun run fmt:check` — Oxfmt
 - `bun run lint` / `bun run lint:fix` — Oxlint
 - Typecheck: `bun run check-types`
+- Pre-commit (`.vite-hooks/pre-commit`): staged token budget (`tokens = bytes/4`, max 5000) then `vp staged`
 
 ## Project layout
 

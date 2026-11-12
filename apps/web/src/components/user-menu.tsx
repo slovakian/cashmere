@@ -3,7 +3,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@wagesav3/ui/components/avatar";
+import {
+	Avatar,
+	AvatarFallback,
+	AvatarImage,
+} from "@wagesav3/ui/components/avatar";
 import { Button } from "@wagesav3/ui/components/button";
 import {
 	DropdownMenu,
@@ -14,18 +18,35 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@wagesav3/ui/components/dropdown-menu";
-import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@wagesav3/ui/components/item";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemMedia,
+	ItemTitle,
+} from "@wagesav3/ui/components/item";
 import { Skeleton } from "@wagesav3/ui/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@wagesav3/ui/components/tooltip";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@wagesav3/ui/components/tooltip";
 import { authClient } from "~/features/auth/client";
 import { AUTH_QUERY_KEY, useAuth } from "~/features/auth/query";
 import { notifyExtension } from "~/features/extension-bridge/notify";
 
 function getInitials(name: string) {
 	const parts = name.trim().split(/\s+/).filter(Boolean);
-	if (parts.length === 0) return "?";
-	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+
+	if (parts.length === 0) {
+		return "?";
+	}
+
+	if (parts.length === 1) {
+		return parts[0].slice(0, 2).toUpperCase();
+	}
+
+	return (parts[0][0] + parts.at(-1)[0]).toUpperCase();
 }
 
 export default function UserMenu() {
@@ -52,8 +73,9 @@ export default function UserMenu() {
 						</span>
 					</TooltipTrigger>
 					<TooltipContent side="top">
-						With an account, you can add job details and deductions — such as taxes and retirement
-						contributions — for more accurate net earnings instead of gross estimates.
+						With an account, you can add job details and deductions — such as
+						taxes and retirement contributions — for more accurate net earnings
+						instead of gross estimates.
 					</TooltipContent>
 				</Tooltip>
 			</div>
@@ -61,6 +83,7 @@ export default function UserMenu() {
 	}
 
 	const { user } = session;
+	// SAFETY: OAuth-linked accounts may include `image` even when the session type omits it.
 	const image = (user as { image?: string | null }).image ?? undefined;
 
 	return (

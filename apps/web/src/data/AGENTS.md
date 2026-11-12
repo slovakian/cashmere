@@ -17,18 +17,19 @@ Group server functions by **entity/domain**. Each file exports exactly one serve
 
 ## Naming Conventions
 
-| What      | Pattern                             | Example                            |
-| --------- | ----------------------------------- | ---------------------------------- |
-| Directory | `kebab-case` entity name            | `shift/`, `user/`, `ppp-rate/`     |
-| File      | `verb-entity.ts`                    | `get-shifts.ts`, `create-shift.ts` |
-| Export    | `camelCase` matching filename       | `export const getShifts = ...`     |
-| Verbs     | `get`, `create`, `update`, `delete` | `get-user.ts`, `update-shift.ts`   |
+| What | Pattern | Example |
+| --- | --- | --- |
+| Directory | `kebab-case` entity name | `shift/`, `user/`, `ppp-rate/` |
+| File | `verb-entity.ts` | `get-shifts.ts`, `create-shift.ts` |
+| Export | `camelCase` matching filename | `export const getShifts = ...` |
+| Verbs | `get`, `create`, `update`, `delete` | `get-user.ts`, `update-shift.ts` |
 
 ## Creating a Server Function
 
 ```ts
 // src/data/shift/get-shifts.ts
 import { createServerFn } from "@tanstack/react-start";
+
 import { protectedMiddleware } from "~/data/middleware/protected";
 
 export const getShifts = createServerFn({ method: "GET" })
@@ -43,11 +44,14 @@ export const getShifts = createServerFn({ method: "GET" })
 
 ```ts
 import { createServerFn } from "@tanstack/react-start";
-import { protectedMiddleware } from "~/data/middleware/protected";
 import { z } from "zod";
 
+import { protectedMiddleware } from "~/data/middleware/protected";
+
 export const createShift = createServerFn({ method: "POST" })
-	.inputValidator(z.object({ name: z.string().min(1), hourlyRate: z.number().positive() }))
+	.inputValidator(
+		z.object({ name: z.string().min(1), hourlyRate: z.number().positive() })
+	)
 	.middleware([protectedMiddleware])
 	.handler(async ({ data, context }) => {
 		// data is fully typed and validated
@@ -76,12 +80,14 @@ Create new middleware files in `src/data/middleware/`. Use `createMiddleware()` 
 ```ts
 import { createMiddleware } from "@tanstack/react-start";
 
-export const myMiddleware = createMiddleware().server(async ({ next, request }) => {
-	// do work before the handler
-	const result = await next();
-	// do work after the handler
-	return result;
-});
+export const myMiddleware = createMiddleware().server(
+	async ({ next, request }) => {
+		// do work before the handler
+		const result = await next();
+		// do work after the handler
+		return result;
+	}
+);
 ```
 
 Middleware can be chained: `.middleware([protectedMiddleware, myMiddleware])`. Order matters — they execute left-to-right on the way in, right-to-left on the way out.

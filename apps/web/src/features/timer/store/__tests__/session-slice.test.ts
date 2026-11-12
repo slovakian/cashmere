@@ -53,12 +53,13 @@ describe("session slice", () => {
 				},
 			})),
 		});
+
 		const store = createTimerStore({ persistence });
 
 		await store.getState().startSession();
 
 		const { session } = store.getState();
-		expect(persistence.createSession).toHaveBeenCalledTimes(1);
+		expect(persistence.createSession).toHaveBeenCalledOnce();
 		expect(session?.id).toBe("srv-1");
 		expect(session?.persisted).toBe(true);
 		expect(session?.wage.hourlyRateMinor).toBe(5000);
@@ -90,6 +91,7 @@ describe("session slice", () => {
 				},
 			})),
 		});
+
 		const store = createTimerStore({ persistence });
 
 		await store.getState().startSession();
@@ -110,6 +112,7 @@ describe("session slice", () => {
 				},
 			})),
 		});
+
 		const store = createTimerStore({ persistence });
 
 		await store.getState().startSession();

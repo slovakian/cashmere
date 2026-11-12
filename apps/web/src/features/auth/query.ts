@@ -9,12 +9,12 @@ const AUTH_STALE_TIME_MS = 60_000;
 
 export const authQueryOptions = queryOptions({
 	queryKey: [AUTH_QUERY_KEY],
-	queryFn: () => getSession(),
+	queryFn: async () => await getSession(),
 	staleTime: AUTH_STALE_TIME_MS,
 });
 
-export function prefetchAuth(queryClient: QueryClient) {
-	return queryClient.ensureQueryData(authQueryOptions);
+export async function prefetchAuth(queryClient: QueryClient) {
+	return await queryClient.ensureQueryData(authQueryOptions);
 }
 
 export function useAuth() {

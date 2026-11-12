@@ -15,6 +15,7 @@ export const accountSnapshotJobSchema = z.object({
 	currency: z.string().length(3),
 	isActive: z.boolean(),
 });
+
 export type AccountSnapshotJob = z.infer<typeof accountSnapshotJobSchema>;
 
 export const accountSnapshotUserSchema = z.object({
@@ -23,6 +24,7 @@ export const accountSnapshotUserSchema = z.object({
 	name: z.string().nullable(),
 	image: z.string().nullable(),
 });
+
 export type AccountSnapshotUser = z.infer<typeof accountSnapshotUserSchema>;
 
 export const accountSnapshotSchema = z.object({
@@ -30,4 +32,5 @@ export const accountSnapshotSchema = z.object({
 	activeJobId: z.string().nullable(),
 	jobs: z.array(accountSnapshotJobSchema),
 });
+
 export type AccountSnapshot = z.infer<typeof accountSnapshotSchema>;

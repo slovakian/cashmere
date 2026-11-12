@@ -7,6 +7,7 @@ import { env } from "@wagesav3/env/server";
  */
 export function isLocalAiDev(): boolean {
 	const stage = env.APP_STAGE;
+
 	return stage !== "prod" && !stage.startsWith("pr-");
 }
 

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, getCountry, type Country } from "@wagesav3/ppp";
-import { deriveTimerSnapshotUi, type TimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
+import { COUNTRIES, countryForCurrency, getCountry } from "@wagesav3/ppp";
+import type { Country } from "@wagesav3/ppp";
+import { deriveTimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
+import type { TimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
 import type { TimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { useHydrated } from "~/hooks/use-hydrated";
 
@@ -22,9 +24,12 @@ export type TimerHeaderUi = TimerSnapshotUi & {
 
 function snapshotHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 	const ui = deriveTimerSnapshotUi(snapshot);
-	const homeCountry = getCountry(ui.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+
+	const homeCountry =
+		getCountry(ui.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+
 	const lockedCurrencyCountry =
-		countryForCurrency(ui.earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		countryForCurrency(ui.earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	return {
 		...ui,
@@ -52,8 +57,9 @@ export function useTimerHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 	const homeCountry = useHomeCountry();
 	const earningsCurrency = useEarningsCurrency();
 	const countryPickerLocked = useCountryPickerLocked();
+
 	const lockedCurrencyCountry =
-		countryForCurrency(earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		countryForCurrency(earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	const storeUi = useMemo(
 		(): TimerHeaderUi => ({
@@ -79,7 +85,7 @@ export function useTimerHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 			countryPickerLocked,
 			homeCountry,
 			lockedCurrencyCountry,
-		],
+		]
 	);
 
 	return useLoaderSnapshot ? snapshotUi : storeUi;

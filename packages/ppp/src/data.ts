@@ -56,8 +56,8 @@ export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 		name: "United States",
 		currency: "USD",
 		locale: "en-US",
-		pppFactor: 1.0,
-		marketFxRate: 1.0,
+		pppFactor: 1,
+		marketFxRate: 1,
 		dataYear: 2023,
 		source: "world-bank",
 	},
@@ -146,8 +146,8 @@ export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 		name: "South Korea",
 		currency: "KRW",
 		locale: "ko-KR",
-		pppFactor: 790.0,
-		marketFxRate: 1305.0,
+		pppFactor: 790,
+		marketFxRate: 1305,
 		dataYear: 2023,
 		source: "world-bank",
 	},
@@ -186,8 +186,8 @@ export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 		name: "Vietnam",
 		currency: "VND",
 		locale: "vi-VN",
-		pppFactor: 7500.0,
-		marketFxRate: 23900.0,
+		pppFactor: 7500,
+		marketFxRate: 23_900,
 		dataYear: 2023,
 		source: "world-bank",
 	},
@@ -197,7 +197,7 @@ export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 		currency: "BRL",
 		locale: "pt-BR",
 		pppFactor: 2.62,
-		marketFxRate: 5.0,
+		marketFxRate: 5,
 		dataYear: 2023,
 		source: "world-bank",
 	},
@@ -257,6 +257,7 @@ export const COUNTRIES: Record<SupportedCountryCode, Country> = {
 // preferences, DB columns) and rely on the `undefined` return to detect misses —
 // including valid ISO codes we simply have no PPP data for.
 export function getCountry(code: string): Country | undefined {
+	// SAFETY: Unknown codes miss the record; callers rely on `undefined`, not invalid access.
 	return COUNTRIES[code as SupportedCountryCode];
 }
 
@@ -265,6 +266,10 @@ export function getCountry(code: string): Country | undefined {
 export function countryForCurrency(currency: string): Country | undefined {
 	const preferred: Record<string, SupportedCountryCode> = { EUR: "DE" };
 	const code = preferred[currency];
-	if (code) return COUNTRIES[code];
+
+	if (code) {
+		return COUNTRIES[code];
+	}
+
 	return Object.values(COUNTRIES).find((c) => c.currency === currency);
 }

@@ -15,6 +15,7 @@ export const deleteJob = createServerFn({ method: "POST" })
 			where: { id: data.jobId, userId },
 			select: { id: true, isActive: true },
 		});
+
 		if (!existing) {
 			throw new Error("Job not found");
 		}
@@ -22,9 +23,10 @@ export const deleteJob = createServerFn({ method: "POST" })
 		const sessionCount = await prisma.workSession.count({
 			where: { jobId: existing.id },
 		});
+
 		if (sessionCount > 0) {
 			throw new Error(
-				`Job has ${sessionCount} work session(s) and cannot be deleted. Delete its sessions first or keep the job for history.`,
+				`Job has ${sessionCount} work session(s) and cannot be deleted. Delete its sessions first or keep the job for history.`
 			);
 		}
 

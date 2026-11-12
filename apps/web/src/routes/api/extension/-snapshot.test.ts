@@ -5,13 +5,15 @@ import { Route } from "./snapshot";
 const getSession = vi.fn<() => Promise<unknown>>();
 const findMany = vi.fn<() => Promise<unknown>>();
 
-vi.mock("@wagesav3/auth", () => ({
+vi.mock(import("@wagesav3/auth"), () => ({
 	createAuth: () => ({ api: { getSession } }),
 }));
-vi.mock("@wagesav3/db", () => ({
+
+vi.mock(import("@wagesav3/db"), () => ({
 	createPrismaClient: () => ({ job: { findMany } }),
 }));
-vi.mock("@wagesav3/env/server", () => ({
+
+vi.mock(import("@wagesav3/env/server"), () => ({
 	env: { EXTENSION_ALLOWED_ORIGINS: "chrome-extension://abc" },
 }));
 
@@ -37,11 +39,15 @@ describe("GET /api/extension/snapshot", () => {
 		const res = await handler({ request: request() });
 		expect(res.status).toBe(401);
 		expect(res.headers.get("access-control-allow-credentials")).toBe("true");
-		expect(res.headers.get("access-control-allow-origin")).toBe("chrome-extension://abc");
+		expect(res.headers.get("access-control-allow-origin")).toBe(
+			"chrome-extension://abc"
+		);
 	});
 
 	it("returns 200 with snapshot for an authed user", async () => {
-		getSession.mockResolvedValue({ user: { id: "u1", email: "x@y", name: "X", image: null } });
+		getSession.mockResolvedValue({
+			user: { id: "u1", email: "x@y", name: "X", image: null },
+		});
 		findMany.mockResolvedValue([
 			{
 				id: "j1",

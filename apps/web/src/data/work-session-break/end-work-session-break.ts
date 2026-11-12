@@ -15,9 +15,11 @@ export const endWorkSessionBreak = createServerFn({ method: "POST" })
 		const workSessionBreak = await prisma.workSessionBreak.findFirst({
 			where: { id: data.breakId, workSession: { userId } },
 		});
+
 		if (!workSessionBreak) {
 			throw new Error("Break not found");
 		}
+
 		if (workSessionBreak.endedAt) {
 			return { endedAt: workSessionBreak.endedAt.getTime() };
 		}

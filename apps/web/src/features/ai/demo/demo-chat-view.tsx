@@ -10,6 +10,7 @@ function DemoGlitchName() {
 	const [glitchKey, setGlitchKey] = useState(0);
 	useEffect(() => {
 		let timeoutId: ReturnType<typeof setTimeout>;
+
 		const scheduleNext = () => {
 			const delay = 6000 + Math.random() * 9000;
 			timeoutId = setTimeout(() => {
@@ -17,16 +18,29 @@ function DemoGlitchName() {
 				scheduleNext();
 			}, delay);
 		};
+
 		scheduleNext();
-		return () => clearTimeout(timeoutId);
+
+		return () => {
+			clearTimeout(timeoutId);
+		};
 	}, []);
-	return <EncryptedText key={glitchKey} text="wagesav3" revealDelayMs={70} flipDelayMs={60} />;
+
+	return (
+		<EncryptedText
+			key={glitchKey}
+			text="wagesav3"
+			revealDelayMs={70}
+			flipDelayMs={60}
+		/>
+	);
 }
 
 function DemoOnlineStatus() {
 	const [statusKey, setStatusKey] = useState(0);
 	useEffect(() => {
 		let timeoutId: ReturnType<typeof setTimeout>;
+
 		const scheduleNext = () => {
 			const delay = 7000 + Math.random() * 8000;
 			timeoutId = setTimeout(() => {
@@ -34,9 +48,14 @@ function DemoOnlineStatus() {
 				scheduleNext();
 			}, delay);
 		};
+
 		scheduleNext();
-		return () => clearTimeout(timeoutId);
+
+		return () => {
+			clearTimeout(timeoutId);
+		};
 	}, []);
+
 	return (
 		<div className="text-primary flex items-center gap-2 text-[10px] tracking-widest uppercase">
 			<span className="relative inline-flex size-1.5">
@@ -76,8 +95,13 @@ function DemoPartView({
 }) {
 	if (part.type === "text") {
 		if (part.encrypt === false) {
-			return <p className="font-mono leading-relaxed whitespace-pre-wrap">{part.content}</p>;
+			return (
+				<p className="font-mono leading-relaxed whitespace-pre-wrap">
+					{part.content}
+				</p>
+			);
 		}
+
 		return (
 			<p className="font-mono leading-relaxed whitespace-pre-wrap">
 				<EncryptedText
@@ -89,6 +113,7 @@ function DemoPartView({
 			</p>
 		);
 	}
+
 	return (
 		<ToolCallItem
 			name={part.name}
@@ -109,6 +134,7 @@ function DemoMessageRow({
 	isLatestAssistant: boolean;
 }) {
 	const isUser = message.role === "user";
+
 	return (
 		<div className={isUser ? "text-foreground" : "text-foreground/90"}>
 			{showHeader ? (
@@ -142,16 +168,21 @@ function DemoMessageRow({
 	);
 }
 
-type DemoChatViewProps = {
+interface DemoChatViewProps {
 	messages: DemoMessage[];
 	thinking: boolean;
 	onSkip: () => void;
-};
+}
 
-export function DemoChatView({ messages, thinking, onSkip }: DemoChatViewProps) {
+export function DemoChatView({
+	messages,
+	thinking,
+	onSkip,
+}: DemoChatViewProps) {
 	let lastAssistantIdx = -1;
+
 	for (let i = messages.length - 1; i >= 0; i--) {
-		if (messages[i]!.role !== "user") {
+		if (messages[i].role !== "user") {
 			lastAssistantIdx = i;
 			break;
 		}
@@ -175,6 +206,7 @@ export function DemoChatView({ messages, thinking, onSkip }: DemoChatViewProps) 
 				{messages.map((m, i) => {
 					const prev = messages[i - 1];
 					const showHeader = !prev || prev.role !== m.role;
+
 					return (
 						<DemoMessageRow
 							key={m.id}

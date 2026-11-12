@@ -10,10 +10,10 @@ This app is a **WXT** browser extension (`wxt` 0.20.26). Human-oriented docs liv
 
 Use [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`, no prefix). Bump **before** building a store ZIP or telling the user to submit.
 
-| Bump                | When                                                                                                                   | Examples                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **PATCH** (`x.y.Z`) | Bug fixes, copy tweaks, internal refactors, dependency bumps with no user-visible behavior change                      | crash fix, badge styling, test-only changes                 |
-| **MINOR** (`x.Y.0`) | New user-visible capability, new permissions/host patterns, manifest changes that are backward-compatible              | price engine, job picker, new popup setting                 |
+| Bump | When | Examples |
+| --- | --- | --- |
+| **PATCH** (`x.y.Z`) | Bug fixes, copy tweaks, internal refactors, dependency bumps with no user-visible behavior change | crash fix, badge styling, test-only changes |
+| **MINOR** (`x.Y.0`) | New user-visible capability, new permissions/host patterns, manifest changes that are backward-compatible | price engine, job picker, new popup setting |
 | **MAJOR** (`X.0.0`) | Breaking change for existing users: removed permissions, incompatible storage schema, behavior users relied on changes | rename storage keys without migration, drop supported sites |
 
 **Rules:**

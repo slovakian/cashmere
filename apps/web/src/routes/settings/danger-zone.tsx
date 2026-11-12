@@ -19,16 +19,20 @@ function DangerZone() {
 	const [confirmText, setConfirmText] = useState("");
 	const [isDeleting, setIsDeleting] = useState(false);
 
-	const canDelete = confirmText.trim().toLowerCase() === CONFIRM_PHRASE && !isDeleting;
+	const canDelete =
+		confirmText.trim().toLowerCase() === CONFIRM_PHRASE && !isDeleting;
 
 	async function handleDelete() {
 		setIsDeleting(true);
 		const { error } = await authClient.deleteUser({});
+
 		if (error) {
 			setIsDeleting(false);
 			toast.error(error.message ?? "Failed to delete account");
+
 			return;
 		}
+
 		toast.success("Account deleted");
 		await navigate({ to: "/" });
 	}
@@ -37,27 +41,37 @@ function DangerZone() {
 		<Page>
 			<Page.Header>
 				<Page.HeaderItem>
-					<span className="font-mono text-xs tracking-[0.2em] uppercase">Danger Zone</span>
+					<span className="font-mono text-xs tracking-[0.2em] uppercase">
+						Danger Zone
+					</span>
 				</Page.HeaderItem>
 			</Page.Header>
 			<Page.Content className="flex flex-1 flex-col gap-8 p-8">
 				<section className="border-destructive/40 bg-destructive/5 flex flex-col gap-4 rounded-md border p-6">
 					<header className="flex flex-col gap-1">
-						<h2 className="font-mono text-sm tracking-[0.2em] uppercase">Delete Account</h2>
+						<h2 className="font-mono text-sm tracking-[0.2em] uppercase">
+							Delete Account
+						</h2>
 						<p className="text-muted-foreground text-sm">
-							Permanently delete your account and all associated data. This action cannot be undone.
+							Permanently delete your account and all associated data. This
+							action cannot be undone.
 						</p>
 					</header>
 
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="delete-confirm" className="font-mono text-xs">
-							Type <span className="text-foreground font-semibold">"{CONFIRM_PHRASE}"</span> to
-							confirm
+							Type{" "}
+							<span className="text-foreground font-semibold">
+								"{CONFIRM_PHRASE}"
+							</span>{" "}
+							to confirm
 						</Label>
 						<Input
 							id="delete-confirm"
 							value={confirmText}
-							onChange={(event) => setConfirmText(event.target.value)}
+							onChange={(event) => {
+								setConfirmText(event.target.value);
+							}}
 							placeholder={CONFIRM_PHRASE}
 							autoComplete="off"
 							className="max-w-sm font-mono"

@@ -31,6 +31,7 @@ export const createWorkSessionBreak = createServerFn({ method: "POST" })
 			where: { id: data.workSessionId, userId },
 			include: { breaks: true },
 		});
+
 		if (!session) {
 			throw new Error("Work session not found");
 		}
@@ -47,6 +48,7 @@ export const createWorkSessionBreak = createServerFn({ method: "POST" })
 		for (const br of session.breaks) {
 			const bs = br.startedAt.getTime();
 			const be = (br.endedAt ?? new Date()).getTime();
+
 			if (startMs < be && endMs > bs) {
 				throw new Error("Break overlaps an existing break");
 			}

@@ -4,4 +4,4 @@ import { env as cloudflareEnv } from "cloudflare:workers";
 
 import type { WebsiteEnv } from "@wagesav3/infra/alchemy.run";
 
-export const env = cloudflareEnv as WebsiteEnv;
+export const env = cloudflareEnv;

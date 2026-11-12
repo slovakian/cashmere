@@ -31,11 +31,23 @@ type IdleHandle = ReturnType<typeof setTimeout>;
 
 function scheduleIdle(cb: () => void, timeoutMs: number): () => void {
 	if (typeof requestIdleCallback === "function") {
-		const handle = requestIdleCallback(() => cb(), { timeout: timeoutMs });
-		return () => cancelIdleCallback(handle);
+		const handle = requestIdleCallback(
+			() => {
+				cb();
+			},
+			{ timeout: timeoutMs }
+		);
+
+		return () => {
+			cancelIdleCallback(handle);
+		};
 	}
+
 	const handle: IdleHandle = setTimeout(cb, timeoutMs);
-	return () => clearTimeout(handle);
+
+	return () => {
+		clearTimeout(handle);
+	};
 }
 
 export function createScheduler(options: SchedulerOptions): Scheduler {
@@ -52,18 +64,28 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
 	function isBlacklisted(node: Node): boolean {
 		let current: Node | null = node;
+
 		while (current != null) {
-			if (blacklist.has(current)) return true;
+			if (blacklist.has(current)) {
+				return true;
+			}
+
 			current = current.parentNode;
 		}
+
 		return false;
 	}
 
 	function recordRate(node: Node): void {
 		const at = now();
-		const times = (mutationTimes.get(node) ?? []).filter((t) => at - t < rateWindowMs);
+
+		const times = (mutationTimes.get(node) ?? []).filter(
+			(t) => at - t < rateWindowMs
+		);
+
 		times.push(at);
 		mutationTimes.set(node, times);
+
 		if (times.length > rateLimit) {
 			blacklist.add(node);
 			pending.delete(node);
@@ -74,17 +96,27 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 		cancelFlush = null;
 		const nodes = [...pending].filter((node) => !isBlacklisted(node));
 		pending.clear();
-		if (nodes.length > 0) onFlush(nodes);
+
+		if (nodes.length > 0) {
+			onFlush(nodes);
+		}
 	}
 
 	function scheduleFlush(): void {
-		if (cancelFlush != null) return; // already scheduled — coalesce
+		if (cancelFlush != null) {
+			return;
+		} // already scheduled — coalesce
+
 		cancelFlush = scheduleIdle(flush, idleTimeoutMs);
 	}
 
 	function notify(node: Node): void {
 		recordRate(node);
-		if (isBlacklisted(node)) return;
+
+		if (isBlacklisted(node)) {
+			return;
+		}
+
 		pending.add(node);
 		scheduleFlush();
 	}

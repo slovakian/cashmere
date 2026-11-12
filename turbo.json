@@ -2,7 +2,10 @@
 	"$schema": "https://turbo.build/schema.json",
 	"ui": "tui",
 	"envMode": "loose",
-	"globalDependencies": ["vitest.config.ts", "packages/config/vitest.shared.ts"],
+	"globalDependencies": [
+		"vitest.config.ts",
+		"packages/config/vitest.shared.ts"
+	],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
@@ -16,7 +19,11 @@
 			"dependsOn": ["^check-types"]
 		},
 		"test": {
-			"inputs": ["$TURBO_DEFAULT$", "**/*.{test,spec}.{ts,tsx}", "vitest.config.ts"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"**/*.{test,spec}.{ts,tsx}",
+				"vitest.config.ts"
+			],
 			"outputs": []
 		},
 		"dev": {

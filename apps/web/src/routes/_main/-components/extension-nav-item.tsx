@@ -18,8 +18,10 @@ const EXTENSION_LABEL = "EXTENSION";
 
 export function ExtensionNavItem() {
 	const { location } = useRouterState();
+
 	const isActive =
-		location.pathname === "/extension" || location.pathname.startsWith("/extension/");
+		location.pathname === "/extension" ||
+		location.pathname.startsWith("/extension/");
 
 	return (
 		<Item
@@ -30,7 +32,7 @@ export function ExtensionNavItem() {
 				"border-primary/35 bg-primary/[0.06] [a]:hover:bg-primary/10",
 				"hover:border-primary/60 hover:shadow-primary/50 hover:shadow-[0_0_24px_-10px]",
 				isActive &&
-					"border-primary/70 bg-primary/12 shadow-primary/45 ring-primary/25 shadow-[0_0_20px_-8px] ring-1",
+					"border-primary/70 bg-primary/12 shadow-primary/45 ring-primary/25 shadow-[0_0_20px_-8px] ring-1"
 			)}
 		>
 			<div

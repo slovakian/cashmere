@@ -9,7 +9,13 @@ import { getUtcDailyResetAt, getUtcPeriodDate } from "./period";
 function buildSummary(used: number): AiUsageSummary {
 	const { dailyTokenLimit, warnAtPercent } = AI_USAGE_LIMITS;
 	const percent = Math.min(used / dailyTokenLimit, 1);
-	const status = used >= dailyTokenLimit ? "exceeded" : percent >= warnAtPercent ? "warn" : "ok";
+
+	const status =
+		used >= dailyTokenLimit
+			? "exceeded"
+			: percent >= warnAtPercent
+				? "warn"
+				: "ok";
 
 	return {
 		used,
@@ -21,7 +27,9 @@ function buildSummary(used: number): AiUsageSummary {
 	};
 }
 
-export async function getAiUsageSummaryForUser(userId: string): Promise<AiUsageSummary> {
+export async function getAiUsageSummaryForUser(
+	userId: string
+): Promise<AiUsageSummary> {
 	const prisma = createPrismaClient();
 	const periodDate = getUtcPeriodDate();
 
@@ -33,21 +41,33 @@ export async function getAiUsageSummaryForUser(userId: string): Promise<AiUsageS
 	return buildSummary(daily?.totalTokens ?? 0);
 }
 
-export async function assertAiUsageAllowed(userId: string): Promise<AiUsageSummary> {
+export class AiUsageLimitError extends Error {
+	readonly code = "AI_USAGE_LIMIT" as const;
+	readonly summary: AiUsageSummary;
+
+	constructor(summary: AiUsageSummary) {
+		super("Daily AI usage limit reached. Resets at midnight UTC.");
+		this.name = "AiUsageLimitError";
+		this.summary = summary;
+	}
+}
+
+export async function assertAiUsageAllowed(
+	userId: string
+): Promise<AiUsageSummary> {
 	const summary = await getAiUsageSummaryForUser(userId);
+
 	if (summary.status !== "exceeded") {
 		return summary;
 	}
 
 	if (!shouldEnforceAiUsageLimits()) {
 		console.warn(
-			`[ai-usage] daily limit exceeded (${summary.used}/${summary.limit} weighted tokens) but enforcement skipped (APP_STAGE=${env.APP_STAGE ?? "unknown"})`,
+			`[ai-usage] daily limit exceeded (${summary.used}/${summary.limit} weighted tokens) but enforcement skipped (APP_STAGE=${env.APP_STAGE ?? "unknown"})`
 		);
+
 		return summary;
 	}
 
-	const err = new Error("Daily AI usage limit reached. Resets at midnight UTC.");
-	(err as Error & { code: string; summary: AiUsageSummary }).code = "AI_USAGE_LIMIT";
-	(err as Error & { code: string; summary: AiUsageSummary }).summary = summary;
-	throw err;
+	throw new AiUsageLimitError(summary);
 }

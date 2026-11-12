@@ -6,8 +6,17 @@ export function formatDurationMs(ms: number): string {
 	const hours = Math.floor(safe / MS_PER_HOUR);
 	const minutes = Math.floor((safe % MS_PER_HOUR) / MS_PER_MINUTE);
 
-	if (hours === 0 && minutes === 0) return "0m";
-	if (hours === 0) return `${minutes}m`;
-	if (minutes === 0) return `${hours}h`;
+	if (hours === 0 && minutes === 0) {
+		return "0m";
+	}
+
+	if (hours === 0) {
+		return `${minutes}m`;
+	}
+
+	if (minutes === 0) {
+		return `${hours}h`;
+	}
+
 	return `${hours}h ${minutes}m`;
 }

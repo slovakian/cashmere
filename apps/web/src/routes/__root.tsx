@@ -1,5 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+	HeadContent,
+	Outlet,
+	Scripts,
+	createRootRouteWithContext,
+} from "@tanstack/react-router";
 
 import { Toaster } from "@wagesav3/ui/components/sonner";
 import { prefetchAuth } from "~/features/auth/query";
@@ -14,13 +19,16 @@ export interface RouterAppContext {
 export const Route = createRootRouteWithContext<RouterAppContext>()({
 	beforeLoad: async ({ context, matches }) => {
 		// Prerendered pages are built without a request, so they must not bake a session into HTML.
-		if (matches.some((match) => match.staticData.prerender)) return;
+		if (matches.some((match) => match.staticData.prerender)) {
+			return;
+		}
+
 		await prefetchAuth(context.queryClient);
 	},
 	head: () => ({
 		meta: [
 			{
-				charSet: "utf8",
+				charSet: "utf-8",
 			},
 			{
 				name: "viewport",

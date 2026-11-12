@@ -6,21 +6,33 @@ const { createJob, updateJob, getJobs } = vi.hoisted(() => ({
 	getJobs: vi.fn<() => Promise<unknown>>(),
 }));
 
-vi.mock("~/data/job/create-job", () => ({ createJob }));
-vi.mock("~/data/job/update-job", () => ({ updateJob }));
-vi.mock("~/data/job/delete-job", () => ({ deleteJob: vi.fn<() => Promise<unknown>>() }));
-vi.mock("~/data/job/get-jobs", () => ({ getJobs }));
-vi.mock("~/data/job/set-active-job", () => ({ setActiveJob: vi.fn<() => Promise<unknown>>() }));
-vi.mock("~/data/work-session/create-manual-work-session", () => ({
+vi.mock(import("~/data/job/create-job"), () => ({ createJob }));
+
+vi.mock(import("~/data/job/update-job"), () => ({ updateJob }));
+
+vi.mock(import("~/data/job/delete-job"), () => ({
+	deleteJob: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock(import("~/data/job/get-jobs"), () => ({ getJobs }));
+
+vi.mock(import("~/data/job/set-active-job"), () => ({
+	setActiveJob: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock(import("~/data/work-session/create-manual-work-session"), () => ({
 	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/delete-work-session", () => ({
+
+vi.mock(import("~/data/work-session/delete-work-session"), () => ({
 	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/get-work-sessions", () => ({
+
+vi.mock(import("~/data/work-session/get-work-sessions"), () => ({
 	getWorkSessions: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock("~/data/work-session/update-work-session", () => ({
+
+vi.mock(import("~/data/work-session/update-work-session"), () => ({
 	updateWorkSession: vi.fn<() => Promise<unknown>>(),
 }));
 
@@ -29,7 +41,11 @@ import { serverTools } from "../server";
 // Tool objects from def.server() have shape { name, execute, ... }
 const byName = (name: string) => {
 	const t = serverTools.find((tool) => tool.name === name);
-	if (!t) throw new Error(`tool ${name} not found`);
+
+	if (!t) {
+		throw new Error(`tool ${name} not found`);
+	}
+
 	return t;
 };
 
@@ -46,7 +62,7 @@ describe("create_job server tool", () => {
 				name: "X",
 				wageType: "HOURLY",
 				currency: "USD",
-			} as never),
+			})
 		).rejects.toThrow(/hourlyRateMinor is required/);
 	});
 
@@ -58,7 +74,7 @@ describe("create_job server tool", () => {
 				currency: "USD",
 				hourlyRateMinor: 100,
 				notes: "x",
-			} as never),
+			})
 		).rejects.toThrow(/notes is only valid on SALARY jobs/);
 	});
 
@@ -68,21 +84,23 @@ describe("create_job server tool", () => {
 				name: "X",
 				wageType: "SALARY",
 				currency: "USD",
-			} as never),
+			})
 		).rejects.toThrow(/annualSalaryMinor and annualHours are required/);
 	});
 
 	it("calls createJob for a valid SALARY payload", async () => {
 		createJob.mockResolvedValueOnce({ id: "j1" });
+
 		const result = await byName("create_job").execute!({
 			name: "Google",
 			wageType: "SALARY",
 			currency: "USD",
-			annualSalaryMinor: 25000000,
+			annualSalaryMinor: 25_000_000,
 			annualHours: 1932,
 			notes: "rationale",
-		} as never);
-		expect(createJob).toHaveBeenCalledTimes(1);
+		});
+
+		expect(createJob).toHaveBeenCalledOnce();
 		expect(result).toEqual({ job: { id: "j1" } });
 	});
 });
@@ -90,7 +108,7 @@ describe("create_job server tool", () => {
 describe("update_job server tool", () => {
 	it("rejects notes without annualHours", async () => {
 		await expect(
-			byName("update_job").execute!({ jobId: "j1", notes: "x" } as never),
+			byName("update_job").execute!({ jobId: "j1", notes: "x" })
 		).rejects.toThrow(/notes may only be written together with annualHours/);
 	});
 });

@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { createPrismaClient } from "@wagesav3/db";
-import { type CountryCode, countryCodeEnum } from "@wagesav3/schemas";
+import { countryCodeEnum } from "@wagesav3/schemas";
+import type { CountryCode } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
@@ -62,17 +63,21 @@ export const createJob = createServerFn({ method: "POST" })
 		} as const;
 
 		// D1: interactive `$transaction(fn)` is unsupported — use batch form only.
-		const job = shouldActivate
-			? (
-					await prisma.$transaction([
-						prisma.job.updateMany({
-							where: { userId, isActive: true },
-							data: { isActive: false },
-						}),
-						prisma.job.create({ data: createPayload }),
-					])
-				)[1]
-			: await prisma.job.create({ data: createPayload });
+		let job;
+
+		if (shouldActivate) {
+			const txResults = await prisma.$transaction([
+				prisma.job.updateMany({
+					where: { userId, isActive: true },
+					data: { isActive: false },
+				}),
+				prisma.job.create({ data: createPayload }),
+			]);
+
+			job = txResults[1];
+		} else {
+			job = await prisma.job.create({ data: createPayload });
+		}
 
 		return {
 			id: job.id,
@@ -82,6 +87,7 @@ export const createJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			// SAFETY: Input validator already enforced an ISO country code or null.
 			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,

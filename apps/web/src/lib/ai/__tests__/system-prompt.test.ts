@@ -7,17 +7,17 @@ import { describe, expect, it } from "vitest";
 import { buildChatSystemPrompt } from "../system-prompt";
 
 const FROZEN_NOW = new Date("2026-05-30T12:00:00.000Z");
-const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
+const fixturesDir = join(import.meta.dirname, "fixtures");
 
 function readFixture(name: string) {
-	return readFileSync(join(fixturesDir, name), "utf8");
+	return readFileSync(join(fixturesDir, name), "utf-8");
 }
 
 function promptFor(userName: string | null) {
 	return buildChatSystemPrompt(userName, { now: FROZEN_NOW });
 }
 
-describe("buildChatSystemPrompt", () => {
+describe(buildChatSystemPrompt, () => {
 	it("renders the full prompt for a named user", () => {
 		expect(promptFor("Jason")).toBe(readFixture("named-user.txt"));
 	});
