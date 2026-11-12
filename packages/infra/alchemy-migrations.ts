@@ -17,7 +17,7 @@ export const ALCHEMY_INIT_MIGRATION = "20260508173244_init";
 export const LEGACY_INIT_D1_NAME = `${PRISMA_INIT_MIGRATION}/migration.sql`;
 export const ALCHEMY_INIT_D1_NAME = `${ALCHEMY_INIT_MIGRATION}/migration.sql`;
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+const HERE = import.meta.dirname;
 const PRISMA_MIGRATIONS_DIR = join(HERE, "../db/prisma/migrations");
 const GENERATED_MIGRATIONS_DIR = join(HERE, ".alchemy/prisma-migrations-v2");
 
@@ -31,26 +31,38 @@ export function materializeAlchemyMigrationsDir(): string {
 
 	for (const entry of readdirSync(PRISMA_MIGRATIONS_DIR)) {
 		const src = join(PRISMA_MIGRATIONS_DIR, entry);
-		if (!statSync(src).isDirectory()) continue;
-		const destName = entry === PRISMA_INIT_MIGRATION ? ALCHEMY_INIT_MIGRATION : entry;
+
+		if (!statSync(src).isDirectory()) {
+			continue;
+		}
+
+		const destName =
+			entry === PRISMA_INIT_MIGRATION ? ALCHEMY_INIT_MIGRATION : entry;
+
 		cpSync(src, join(GENERATED_MIGRATIONS_DIR, destName), { recursive: true });
 	}
 
 	return GENERATED_MIGRATIONS_DIR;
 }
 
-type D1Database = { uuid?: string; id?: string; name?: string };
+interface D1Database {
+	uuid?: string;
+	id?: string;
+	name?: string;
+}
 
 async function cfJson(
 	method: string,
 	path: string,
-	body?: unknown,
+	body?: unknown
 ): Promise<{ status: number; body: Record<string, unknown> }> {
 	const token = process.env.CLOUDFLARE_API_TOKEN;
 	const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+
 	if (!token || !accountId) {
 		return { status: 0, body: { skipped: true } };
 	}
+
 	const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
 		method,
 		headers: {
@@ -59,22 +71,45 @@ async function cfJson(
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
-	return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+
+	return {
+		status: res.status,
+		body: await res.json(),
+	};
 }
 
-async function findD1ByName(name: string, page = 1): Promise<D1Database | undefined> {
+async function findD1ByName(
+	name: string,
+	page = 1
+): Promise<D1Database | undefined> {
 	const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-	if (!accountId || page > 20) return undefined;
+
+	if (!accountId || page > 20) {
+		return undefined;
+	}
+
 	const { status, body } = await cfJson(
 		"GET",
-		`/accounts/${accountId}/d1/database?per_page=50&page=${page}`,
+		`/accounts/${accountId}/d1/database?per_page=50&page=${page}`
 	);
-	if (status !== 200 || body.success === false) return undefined;
+
+	if (status !== 200 || body.success === false) {
+		return undefined;
+	}
+
+	// SAFETY: Cloudflare list-databases success payload puts rows in `result`.
 	const rows = (body.result as D1Database[] | undefined) ?? [];
 	const hit = rows.find((row) => row.name === name);
-	if (hit) return hit;
-	if (rows.length < 50) return undefined;
-	return findD1ByName(name, page + 1);
+
+	if (hit) {
+		return hit;
+	}
+
+	if (rows.length < 50) {
+		return undefined;
+	}
+
+	return await findD1ByName(name, page + 1);
 }
 
 /**
@@ -82,37 +117,58 @@ async function findD1ByName(name: string, page = 1): Promise<D1Database | undefi
  * the generated `{YYYYMMDDHHMMSS}_init` folder. No-op when the DB or table
  * is missing (new previews) or credentials are unset.
  */
-export async function alignLegacyInitMigrationName(databaseName: string): Promise<void> {
+export async function alignLegacyInitMigrationName(
+	databaseName: string
+): Promise<void> {
 	const db = await findD1ByName(databaseName);
 	const databaseId = db?.uuid ?? db?.id;
-	if (!databaseId) return;
+
+	if (!databaseId) {
+		return;
+	}
 
 	const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-	if (!accountId) return;
+
+	if (!accountId) {
+		return;
+	}
 
 	const { status, body } = await cfJson(
 		"POST",
 		`/accounts/${accountId}/d1/database/${databaseId}/query`,
 		{
 			sql: `UPDATE d1_migrations SET name = '${ALCHEMY_INIT_D1_NAME}' WHERE name = '${LEGACY_INIT_D1_NAME}'`,
-		},
+		}
 	);
-	if (status === 0) return;
-	if (status === 400) {
-		const errors = body.errors as Array<{ message?: string }> | undefined;
-		const message = errors?.map((e) => e.message).join("; ") ?? "";
-		if (message.includes("no such table: d1_migrations")) return;
+
+	if (status === 0) {
+		return;
 	}
+
+	if (status === 400) {
+		// SAFETY: CF API error bodies expose `errors` as an array of `{ message }`.
+		const errors = body.errors as { message?: string }[] | undefined;
+		const message = errors?.map((e) => e.message).join("; ") ?? "";
+
+		if (message.includes("no such table: d1_migrations")) {
+			return;
+		}
+	}
+
 	if (status !== 200 || body.success === false) {
 		throw new Error(
-			`Failed to align d1_migrations on ${databaseName}: HTTP ${status} ${JSON.stringify(body.errors ?? body)}`,
+			`Failed to align d1_migrations on ${databaseName}: HTTP ${status} ${JSON.stringify(body.errors ?? body)}`
 		);
 	}
-	const results = body.result as Array<{ meta?: { changes?: number } }> | undefined;
+
+	// SAFETY: D1 query API returns `result` rows with optional `meta.changes`.
+	const results = body.result as { meta?: { changes?: number } }[] | undefined;
+
 	const changes = results?.[0]?.meta?.changes ?? 0;
+
 	if (changes > 0) {
 		console.info(
-			`[alchemy-migrations] renamed ${changes} d1_migrations row(s) ${LEGACY_INIT_D1_NAME} → ${ALCHEMY_INIT_D1_NAME} on ${databaseName}`,
+			`[alchemy-migrations] renamed ${changes} d1_migrations row(s) ${LEGACY_INIT_D1_NAME} → ${ALCHEMY_INIT_D1_NAME} on ${databaseName}`
 		);
 	}
 }

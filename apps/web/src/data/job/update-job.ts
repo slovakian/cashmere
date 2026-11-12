@@ -17,20 +17,39 @@ export const updateJob = createServerFn({ method: "POST" })
 		const existing = await prisma.job.findFirst({
 			where: { id: data.jobId, userId },
 		});
+
 		if (!existing) {
 			throw new Error("Job not found");
 		}
 
 		const updates: Record<string, unknown> = {};
-		if (data.name !== undefined) updates.name = data.name;
-		if (data.currency !== undefined) updates.currency = data.currency;
-		if (data.countryCode !== undefined) updates.countryCode = data.countryCode;
-		if (existing.wageType === "HOURLY") {
-			if (data.hourlyRateMinor !== undefined) updates.hourlyRateMinor = data.hourlyRateMinor;
-		} else {
-			if (data.annualSalaryMinor !== undefined) updates.annualSalaryMinor = data.annualSalaryMinor;
-			if (data.annualHours !== undefined) updates.annualHours = data.annualHours;
+
+		if (data.name !== undefined) {
+			updates.name = data.name;
 		}
+
+		if (data.currency !== undefined) {
+			updates.currency = data.currency;
+		}
+
+		if (data.countryCode !== undefined) {
+			updates.countryCode = data.countryCode;
+		}
+
+		if (existing.wageType === "HOURLY") {
+			if (data.hourlyRateMinor !== undefined) {
+				updates.hourlyRateMinor = data.hourlyRateMinor;
+			}
+		} else {
+			if (data.annualSalaryMinor !== undefined) {
+				updates.annualSalaryMinor = data.annualSalaryMinor;
+			}
+
+			if (data.annualHours !== undefined) {
+				updates.annualHours = data.annualHours;
+			}
+		}
+
 		if (data.notes !== undefined) {
 			updates.notes = data.notes.length > 0 ? data.notes : null;
 		}
@@ -48,6 +67,7 @@ export const updateJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			// SAFETY: Input validator already enforced an ISO country code or null.
 			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,

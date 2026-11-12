@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { createPrismaClient } from "@wagesav3/db";
-import { type CountryCode, countryCodeEnum } from "@wagesav3/schemas";
+import { countryCodeEnum } from "@wagesav3/schemas";
+import type { CountryCode } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 
@@ -82,6 +83,7 @@ export const createJob = createServerFn({ method: "POST" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			// SAFETY: Input validator already enforced an ISO country code or null.
 			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,

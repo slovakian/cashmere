@@ -271,13 +271,16 @@ export const COUNTRIES = [
 export type CountryCode = (typeof COUNTRIES)[number]["code"];
 
 /** Tuple of every valid code, for building {@link countryCodeEnum} and iteration. */
-export const COUNTRY_CODES = COUNTRIES.map((c) => c.code) as [CountryCode, ...CountryCode[]];
+// SAFETY: `COUNTRIES` is a const tuple; every `code` is a member of `CountryCode`.
+export const COUNTRY_CODES = COUNTRIES.map((c) => c.code) as [
+	CountryCode,
+	...CountryCode[],
+];
 
 /** Zod enum mirroring {@link COUNTRY_CODES}; use at every validation boundary. */
 export const countryCodeEnum = z.enum(COUNTRY_CODES);
 
 /** Lookup of display name by code, e.g. `COUNTRY_NAMES.TH === "Thailand"`. */
-export const COUNTRY_NAMES = Object.fromEntries(COUNTRIES.map((c) => [c.code, c.name])) as Record<
-	CountryCode,
-	string
->;
+export const COUNTRY_NAMES = Object.fromEntries(
+	COUNTRIES.map((c) => [c.code, c.name])
+) satisfies Record<CountryCode, string>;

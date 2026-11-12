@@ -13,15 +13,25 @@ export default defineBackground(() => {
 	});
 
 	browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-		if (typeof message !== "object" || message == null) return false;
-		const type = (message as { type?: unknown }).type;
+		if (typeof message !== "object" || message == null) {
+			return false;
+		}
+
+		// SAFETY: Non-objects are rejected above; runtime messages carry a `type` field.
+		const { type } = message as { type?: unknown };
 
 		if (type === "account-changed" || type === "refresh-snapshot") {
 			refreshAndSeed()
-				.then(() => sendResponse({ ok: true }))
-				.catch(() => sendResponse({ ok: false }));
+				.then(() => {
+					sendResponse({ ok: true });
+				})
+				.catch(() => {
+					sendResponse({ ok: false });
+				});
+
 			return true; // msg-return-true-for-async
 		}
+
 		return false;
 	});
 });
