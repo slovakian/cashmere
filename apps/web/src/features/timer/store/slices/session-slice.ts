@@ -1,4 +1,4 @@
-import { COUNTRIES, getCountry } from "@wagesav3/ppp";
+import { getHomeCountry, HOME_COUNTRIES } from "~/lib/currency-meta";
 
 import type {
 	SessionSlice,
@@ -41,7 +41,8 @@ function computeWageSnapshot(state: TimerStore): WageSnapshot {
 	const rate = Math.max(0, Number.parseFloat(state.hourlyWage) || 0);
 
 	const country =
-		getCountry(state.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+		getHomeCountry(state.homeCountryCode) ??
+		HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	return {
 		wageType: "HOURLY",

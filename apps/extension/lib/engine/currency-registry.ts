@@ -9,7 +9,7 @@ import { CURRENCY_OPTIONS } from "../currencies";
  *
  * Note: ISO 4217 numeric codes (`isoNumberCode` in the spec type) are intentionally
  * omitted from v1 — no engine logic consumes them, so populating ~160 of them would
- * be dead data. The field can be added later for PPP/forward-compat (§12) without
+ * be dead data. The field can be added later for multi-currency display later without
  * touching consumers.
  */
 export interface Currency {

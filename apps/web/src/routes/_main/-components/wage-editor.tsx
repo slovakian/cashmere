@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import type { Country } from "@wagesav3/ppp";
 import {
 	Drawer,
 	DrawerContent,
@@ -18,13 +17,14 @@ import {
 import { useIsMobile } from "@wagesav3/ui/hooks/use-mobile";
 import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import { useTimerField } from "~/features/timer";
+import type { CurrencyCountry } from "~/lib/currency-meta";
 import { formatJobWage } from "~/lib/format-job-wage";
 
 export interface WageEditorProps {
 	usesManualWage: boolean;
 	selectedJob: TimerSnapshotJob | null;
 	hourlyWage: string;
-	homeCountry: Country;
+	homeCountry: CurrencyCountry;
 }
 
 export function WageEditor({

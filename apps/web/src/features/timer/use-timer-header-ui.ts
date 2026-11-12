@@ -1,11 +1,15 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, getCountry } from "@wagesav3/ppp";
-import type { Country } from "@wagesav3/ppp";
 import { deriveTimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
 import type { TimerSnapshotUi } from "~/data/timer/derive-timer-snapshot-ui";
 import type { TimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { useHydrated } from "~/hooks/use-hydrated";
+import type { CurrencyCountry } from "~/lib/currency-meta";
+import {
+	countryForCurrency,
+	getHomeCountry,
+	HOME_COUNTRIES,
+} from "~/lib/currency-meta";
 
 import {
 	useCountryPickerLocked,
@@ -18,18 +22,19 @@ import {
 import { DEFAULT_HOME_COUNTRY } from "./store/slices/preferences-slice";
 
 export type TimerHeaderUi = TimerSnapshotUi & {
-	homeCountry: Country;
-	lockedCurrencyCountry: Country;
+	homeCountry: CurrencyCountry;
+	lockedCurrencyCountry: CurrencyCountry;
 };
 
 function snapshotHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 	const ui = deriveTimerSnapshotUi(snapshot);
 
 	const homeCountry =
-		getCountry(ui.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+		getHomeCountry(ui.homeCountryCode) ?? HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	const lockedCurrencyCountry =
-		countryForCurrency(ui.earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+		countryForCurrency(ui.earningsCurrency) ??
+		HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	return {
 		...ui,
@@ -40,7 +45,7 @@ function snapshotHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 
 /**
  * Homepage header fields: loader snapshot for signed-in users until hydration,
- * then the live Zustand store (same pattern as `TimerComparison`).
+ * then the live Zustand store.
  */
 export function useTimerHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 	const hydrated = useHydrated();
@@ -59,7 +64,8 @@ export function useTimerHeaderUi(snapshot: TimerSnapshot): TimerHeaderUi {
 	const countryPickerLocked = useCountryPickerLocked();
 
 	const lockedCurrencyCountry =
-		countryForCurrency(earningsCurrency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+		countryForCurrency(earningsCurrency) ??
+		HOME_COUNTRIES[DEFAULT_HOME_COUNTRY];
 
 	const storeUi = useMemo(
 		(): TimerHeaderUi => ({

@@ -3,9 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPrismaClient } from "@wagesav3/db";
 import type { CountryCode } from "@wagesav3/schemas";
 import { optionalAuthMiddleware } from "~/data/middleware/optional";
-import type { Comparison } from "~/features/timer/lib/compute-comparisons";
-
-import { buildSsrComparisons } from "./build-ssr-comparisons";
 
 export interface TimerSnapshotJob {
 	id: string;
@@ -42,7 +39,6 @@ export interface TimerSnapshotSession {
 export interface TimerSnapshotPreferences {
 	hourlyWage: string;
 	homeCountryCode: string;
-	comparisonCountryCodes: string[];
 }
 
 export interface TimerSnapshot {
@@ -53,23 +49,6 @@ export interface TimerSnapshot {
 	// Server-persisted timer preferences for signed-in users. `null` for anonymous
 	// visitors, whose preferences live in localStorage and load after hydration.
 	preferences: TimerSnapshotPreferences | null;
-	/** Loader-derived rows for SSR (signed-in users with pinned countries). */
-	ssrComparisons: Comparison[];
-}
-
-/** Tolerant decode of the JSON-encoded `comparisonCountryCodes` column. */
-function parseComparisonCodes(raw: string): string[] {
-	try {
-		const parsed = JSON.parse(raw);
-
-		if (Array.isArray(parsed) && parsed.every((c) => typeof c === "string")) {
-			return parsed;
-		}
-	} catch {
-		// Malformed JSON → fall back to no comparisons rather than throwing.
-	}
-
-	return [];
 }
 
 /**
@@ -89,7 +68,6 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 				activeJob: null,
 				liveSession: null,
 				preferences: null,
-				ssrComparisons: [],
 			};
 		}
 
@@ -115,9 +93,6 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			? {
 					hourlyWage: preferencesRow.hourlyWage,
 					homeCountryCode: preferencesRow.homeCountryCode,
-					comparisonCountryCodes: parseComparisonCodes(
-						preferencesRow.comparisonCountryCodes
-					),
 				}
 			: null;
 
@@ -142,7 +117,6 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			jobs: mappedJobs,
 			activeJob,
 			preferences,
-			ssrComparisons: buildSsrComparisons(preferences),
 			liveSession: session
 				? {
 						id: session.id,

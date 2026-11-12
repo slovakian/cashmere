@@ -40,7 +40,6 @@ A single tracked work period for a signed-in user, owned by exactly one Job.
   - `currencySnapshot`
   - `homeCountrySnapshot` — nullable. Reserved for the home-country feature (digital-nomad case in PRODUCT.md). Leave null until that feature lands.
 - `note: String?` — free-form user note.
-- **PPP factors are NOT snapshotted.** Per PRODUCT.md, "feels-like" comparisons recompute live from current World Bank data — we want the user to see what old earnings would feel like today. Only the home country is snapshotted (when that feature lands), so the PPP pivot is anchored correctly.
 - `job` relation uses `onDelete: Restrict` — you cannot delete a Job that has historical sessions. Either keep the Job, or first reassign/delete the sessions.
 
 ### `WorkSessionBreak` (`@@map("work_session_break")`)

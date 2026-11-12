@@ -37,9 +37,7 @@ function signedInSnapshot(
 		preferences: {
 			hourlyWage: "40",
 			homeCountryCode: "US",
-			comparisonCountryCodes: ["TH"],
 		},
-		ssrComparisons: [],
 		...overrides,
 	};
 }
@@ -116,7 +114,6 @@ describe(deriveTimerSnapshotUi, () => {
 			activeJob: null,
 			liveSession: null,
 			preferences: null,
-			ssrComparisons: [],
 		});
 
 		expect(ui.usesManualWage).toBe(true);

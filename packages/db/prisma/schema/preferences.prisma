@@ -4,9 +4,8 @@ model UserPreferences {
   user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   hourlyWage             String   @default("25")
   homeCountryCode        String   @default("US")
-  // JSON-encoded string[] of ISO country codes. SQLite/D1 has no array type, and
-  // codes are stored raw — display filters unsupported codes (see ppp.getCountry),
-  // so dropping a country from the PPP list never breaks a saved preference row.
+  // Legacy JSON-encoded string[] from removed PPP comparison pins. Cleared to
+  // `[]` on preference writes; column kept to avoid a drop migration for now.
   comparisonCountryCodes String   @default("[]")
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt

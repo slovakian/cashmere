@@ -1,13 +1,13 @@
+import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
 import {
-	COUNTRIES,
 	countryForCurrency,
 	createMoneyFormatter,
-} from "@wagesav3/ppp";
-import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+	HOME_COUNTRIES,
+} from "~/lib/currency-meta";
 
 import { minorToMajor } from "./money";
 
-const FALLBACK_COUNTRY = COUNTRIES.US;
+const FALLBACK_COUNTRY = HOME_COUNTRIES.US;
 
 function formatAmount(amount: number, currencyCode: string): string {
 	const country = countryForCurrency(currencyCode) ?? FALLBACK_COUNTRY;

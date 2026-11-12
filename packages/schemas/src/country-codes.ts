@@ -8,11 +8,6 @@ import { z } from "zod";
  * dropdown both derive from it. It is intentionally the FULL ISO list so users
  * anywhere can record where their pay is based.
  *
- * Note: validity here does NOT imply PPP support. `@wagesav3/ppp` keeps its own
- * narrower `SUPPORTED_COUNTRY_CODES` subset (the countries we have pppFactors
- * for); `getCountry()` returns `undefined` for the rest. A job may carry a
- * countryCode we cannot yet compute a feels-like factor for — that's fine.
- *
  * Sorted by display name so dropdowns render alphabetically without resorting.
  */
 export const COUNTRIES = [

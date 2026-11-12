@@ -14,7 +14,7 @@ export interface PriceMatch {
 	end: number;
 	/** Parsed numeric value in `currencyCode`'s major unit. */
 	amount: number;
-	/** Resolved ISO 4217 code. Kept on the match for PPP forward-compat (§12). */
+	/** Resolved ISO 4217 code. Kept on the match for multi-currency display later. */
 	currencyCode: string;
 	/** The exact matched substring (`"$12.99"`). */
 	raw: string;

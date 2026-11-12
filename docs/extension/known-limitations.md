@@ -50,8 +50,8 @@ terminal).
 - **`k`/`M`/`B` and CJK myriad suffixes** (`2k`, `3M`, `万`, `억`) are not parsed by
   default — too ambiguous for checkout prices.
 - **No OCR.** Prices baked into images or `<canvas>` are out of scope.
-- **PPP "feels-like" framing** is a separate spec; the engine keeps the resolved
-  currency code on each match and conversion as a discrete step so a PPP display mode
+- **Multi-currency / alternate display modes** are out of scope for v1; the engine keeps the resolved
+  currency code on each match and conversion as a discrete step so a future display mode
   can consume the same detector output later.
 
 ## Implementation follow-ups (not blockers)

@@ -146,7 +146,6 @@ export const web = Cloudflare.Website.Vite(
 					"../../packages/db/src/**",
 					"../../packages/env/src/**",
 					"../../packages/env/env.d.ts",
-					"../../packages/ppp/src/**",
 					"../../packages/schemas/src/**",
 					"../../packages/ui/src/**",
 				],

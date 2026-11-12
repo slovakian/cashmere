@@ -5,10 +5,9 @@ import { userPreferencesValueSchema } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
 
 /**
- * Upserts the signed-in user's timer preferences (home country, pinned
- * comparison countries, manual wage). Country codes are validated as plain
- * strings rather than the PPP-supported subset, so a code that later loses PPP
- * data still persists — `getTimerSnapshot` + the selectors filter on read.
+ * Upserts the signed-in user's timer preferences (home country, manual wage).
+ * The DB still has a legacy `comparisonCountryCodes` column; writes clear it
+ * to `[]` so leftover PPP pins do not linger.
  */
 export const updateUserPreferences = createServerFn({ method: "POST" })
 	.inputValidator(userPreferencesValueSchema)
@@ -20,8 +19,8 @@ export const updateUserPreferences = createServerFn({ method: "POST" })
 		const payload = {
 			hourlyWage: data.hourlyWage,
 			homeCountryCode: data.homeCountryCode,
-			// SQLite/D1 has no array type — persist as JSON text.
-			comparisonCountryCodes: JSON.stringify(data.comparisonCountryCodes),
+			// Clear legacy PPP comparison pins on every write.
+			comparisonCountryCodes: "[]",
 		};
 
 		await prisma.userPreferences.upsert({
