@@ -3,11 +3,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPrismaClient } from "@wagesav3/db";
 import type { CountryCode } from "@wagesav3/schemas";
 import { protectedMiddleware } from "~/data/middleware/protected";
-import type { TimerSnapshotJob } from "~/data/timer/get-timer-snapshot";
+
+import type { JobRecord } from "./types";
 
 export const getJobs = createServerFn({ method: "GET" })
 	.middleware([protectedMiddleware])
-	.handler(async ({ context }): Promise<TimerSnapshotJob[]> => {
+	.handler(async ({ context }): Promise<JobRecord[]> => {
 		const userId = context.session.user.id;
 		const prisma = createPrismaClient();
 

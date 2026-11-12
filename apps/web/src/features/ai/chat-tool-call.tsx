@@ -36,26 +36,6 @@ export const TOOL_LABELS: Record<
 		done: "Switched active job",
 		failed: "Couldn't switch active job",
 	},
-	list_sessions: {
-		active: "Reading sessions",
-		done: "Read sessions",
-		failed: "Couldn't read sessions",
-	},
-	create_session: {
-		active: "Logging session",
-		done: "Logged session",
-		failed: "Couldn't log session",
-	},
-	update_session: {
-		active: "Editing session",
-		done: "Edited session",
-		failed: "Couldn't edit session",
-	},
-	delete_session: {
-		active: "Deleting session",
-		done: "Deleted session",
-		failed: "Couldn't delete session",
-	},
 };
 
 const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];

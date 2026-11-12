@@ -1,7 +1,7 @@
 /**
- * Curated home-country / currency metadata for the timer and job wage UI.
+ * Curated home-country / currency metadata for job wage UI.
  * Not purchasing-power data — just ISO codes, names, currencies, and locales
- * for formatting and the homepage country picker.
+ * for formatting money amounts.
  */
 
 export interface CurrencyCountry {

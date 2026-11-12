@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createJobDef, createSessionDef, updateJobDef } from "../definitions";
+import { createJobDef, updateJobDef } from "../definitions";
 
 describe("createJobDef.inputSchema", () => {
 	it("accepts a HOURLY job with hourlyRateMinor and countryCode", () => {
@@ -84,22 +84,5 @@ describe("updateJobDef.inputSchema", () => {
 	it("requires jobId", () => {
 		const parsed = updateJobDef.inputSchema!.safeParse({ name: "X" });
 		expect(parsed.success).toBe(false);
-	});
-});
-
-describe("createSessionDef.inputSchema", () => {
-	it("accepts ISO timestamps and optional breaks", () => {
-		const parsed = createSessionDef.inputSchema!.safeParse({
-			startedAt: "2026-05-20T08:00:00-07:00",
-			endedAt: "2026-05-20T14:00:00-07:00",
-			breaks: [
-				{
-					startedAt: "2026-05-20T11:00:00-07:00",
-					endedAt: "2026-05-20T11:30:00-07:00",
-				},
-			],
-		});
-
-		expect(parsed.success).toBe(true);
 	});
 });

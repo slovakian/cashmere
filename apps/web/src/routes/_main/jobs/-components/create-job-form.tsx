@@ -27,7 +27,6 @@ import {
 } from "@wagesav3/ui/components/select";
 import { createJob } from "~/data/job/create-job";
 import { notifyExtension } from "~/features/extension-bridge/notify";
-import { useHomeCountry } from "~/features/timer";
 import { majorToMinor } from "~/lib/money";
 import {
 	isSupportedCurrency,
@@ -35,6 +34,8 @@ import {
 } from "~/lib/unique-currencies";
 
 const DEFAULT_ANNUAL_HOURS = 2080;
+const DEFAULT_CURRENCY = "USD";
+const DEFAULT_COUNTRY_CODE = "US";
 
 // Radix Select can't use an empty-string item value, so "no country" needs a sentinel.
 const NO_COUNTRY = "__none__";
@@ -109,7 +110,6 @@ type FormValues = z.infer<typeof formSchema>;
 
 export function CreateJobForm() {
 	const router = useRouter();
-	const homeCountry = useHomeCountry();
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
 	const form = useForm({
@@ -119,8 +119,8 @@ export function CreateJobForm() {
 			hourlyRate: "",
 			annualSalary: "",
 			annualHours: String(DEFAULT_ANNUAL_HOURS),
-			currency: homeCountry.currency,
-			countryCode: homeCountry.code,
+			currency: DEFAULT_CURRENCY,
+			countryCode: DEFAULT_COUNTRY_CODE,
 			setActive: true,
 		},
 		validators: {
@@ -304,8 +304,7 @@ export function CreateJobForm() {
 								Country
 							</FieldLabel>
 							<FieldDescription>
-								Where this pay is based. Used to show what it's worth elsewhere.
-								Optional.
+								Where this pay is based (tax / location context). Optional.
 							</FieldDescription>
 							<Select
 								value={field.state.value}
@@ -526,7 +525,7 @@ export function CreateJobForm() {
 								}}
 							/>
 							<Label htmlFor={field.name} className="font-mono text-xs">
-								Use this job on the timer
+								Set as active job
 							</Label>
 						</div>
 					)}

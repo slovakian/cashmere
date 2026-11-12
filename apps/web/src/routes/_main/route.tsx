@@ -4,7 +4,6 @@ import {
 	createFileRoute,
 	useRouterState,
 } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef } from "react";
 
 import {
 	Sidebar,
@@ -18,15 +17,8 @@ import {
 	SidebarProvider,
 } from "@wagesav3/ui/components/sidebar";
 import UserMenu from "~/components/user-menu";
-import { getTimerSnapshot } from "~/data/timer/get-timer-snapshot";
 import { ChatPanel } from "~/features/ai";
 import { useAuth } from "~/features/auth/query";
-import {
-	TimerStoreProvider,
-	createServerPersistence,
-	noopPersistence,
-} from "~/features/timer";
-import type { TimerStoreApi } from "~/features/timer";
 import { WageSav3Wordmark } from "~/routes/extension/-components/wagesav3-wordmark";
 
 import { ExtensionNavItem } from "./-components/extension-nav-item";
@@ -36,7 +28,6 @@ const baseLinks = [{ to: "/", label: "Home", match: "/" }] as const;
 
 const signedInLinks = [
 	{ to: "/jobs", label: "Jobs", match: "/jobs" },
-	{ to: "/sessions", label: "Sessions", match: "/sessions" },
 	{ to: "/settings/account", label: "Settings", match: "/settings" },
 ] as const;
 
@@ -47,67 +38,42 @@ interface NavLink {
 }
 
 export const Route = createFileRoute("/_main")({
-	loader: async () => await getTimerSnapshot(),
 	component: MainLayout,
 });
 
 function MainLayout() {
-	const snapshot = Route.useLoaderData();
-	const storeRef = useRef<TimerStoreApi | null>(null);
-
-	const handleStoreReady = useCallback((store: TimerStoreApi) => {
-		storeRef.current = store;
-	}, []);
-
-	const persistence = useMemo(
-		() =>
-			snapshot.signedIn
-				? createServerPersistence(
-						// oxlint-disable-next-line react/refs -- runs at session start, not during render
-						() => storeRef.current?.getState().selectedJobId ?? null
-					)
-				: noopPersistence,
-		[snapshot.signedIn]
-	);
-
 	return (
-		<TimerStoreProvider
-			initialState={snapshot}
-			persistence={persistence}
-			onStoreReady={handleStoreReady}
-		>
-			<SidebarProvider>
-				<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
-					<div className="relative grid flex-1 grid-cols-[16rem_1fr_24rem] overflow-hidden">
-						{/* Vertical separator lines spanning the full grid height */}
-						<div
-							aria-hidden
-							className="bg-border pointer-events-none absolute inset-y-0 left-[16rem] z-10 w-px"
-						/>
-						<div
-							aria-hidden
-							className="bg-border pointer-events-none absolute inset-y-0 right-[24rem] z-10 w-px"
-						/>
+		<SidebarProvider>
+			<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
+				<div className="relative grid flex-1 grid-cols-[16rem_1fr_24rem] overflow-hidden">
+					{/* Vertical separator lines spanning the full grid height */}
+					<div
+						aria-hidden
+						className="bg-border pointer-events-none absolute inset-y-0 left-[16rem] z-10 w-px"
+					/>
+					<div
+						aria-hidden
+						className="bg-border pointer-events-none absolute inset-y-0 right-[24rem] z-10 w-px"
+					/>
 
-						{/* Left column */}
-						<div className="flex flex-col overflow-y-auto">
-							<LeftSidebarContent />
-						</div>
-
-						{/* Center column */}
-						<div className="relative flex flex-col overflow-y-auto">
-							<div className="flex min-h-full flex-col">
-								<Outlet />
-							</div>
-							<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
-						</div>
-
-						{/* Right column */}
-						<RightSidebarContent />
+					{/* Left column */}
+					<div className="flex flex-col overflow-y-auto">
+						<LeftSidebarContent />
 					</div>
+
+					{/* Center column */}
+					<div className="relative flex flex-col overflow-y-auto">
+						<div className="flex min-h-full flex-col">
+							<Outlet />
+						</div>
+						<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
+					</div>
+
+					{/* Right column */}
+					<RightSidebarContent />
 				</div>
-			</SidebarProvider>
-		</TimerStoreProvider>
+			</div>
+		</SidebarProvider>
 	);
 }
 

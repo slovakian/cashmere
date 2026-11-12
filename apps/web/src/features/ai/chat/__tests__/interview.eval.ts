@@ -50,22 +50,6 @@ vi.mock(import("~/data/job/set-active-job"), () => ({
 	setActiveJob: vi.fn<() => Promise<unknown>>(),
 }));
 
-vi.mock(import("~/data/work-session/create-manual-work-session"), () => ({
-	createManualWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/delete-work-session"), () => ({
-	deleteWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/get-work-sessions"), () => ({
-	getWorkSessions: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock(import("~/data/work-session/update-work-session"), () => ({
-	updateWorkSession: vi.fn<() => Promise<unknown>>(),
-}));
-
 import { runChatTurn } from "../run-chat-turn";
 import { collectAiEvents } from "./_helpers/collect-events";
 

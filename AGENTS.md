@@ -17,8 +17,9 @@ Before substantial work:
 
 WageSav3 is a lightweight monorepo for a "time is money" product:
 
-- A web app where users track earnings in real time during a shift.
+- A web app where users manage jobs / wage assumptions and get guided AI help estimating life-cost wages.
 - A browser extension that translates product prices into "life time cost" (how much work time is needed to afford something).
+- The on-site shift timer was removed (WAG-6). Keep the extension life-cost path.
 
 ## Monorepo shape
 
@@ -26,12 +27,12 @@ WageSav3 is a lightweight monorepo for a "time is money" product:
 - `apps/extension`: Browser extension experience.
 - `packages/ui`: Shared UI components and styles.
 - `packages/auth`: Shared authentication logic.
-- `packages/db`: Shared database schema and access code. See `packages/db/AGENTS.md` for the model layout (auth models, work-tracking models: `Job` / `WorkSession` / `WorkSessionBreak`) and money/snapshot conventions.
+- `packages/db`: Shared database schema and access code. See `packages/db/AGENTS.md` for the model layout (auth models, `Job`, and legacy `WorkSession` / `WorkSessionBreak` tables retained without app UI) and money/snapshot conventions.
 - `packages/schemas`: Zod 4 validation schemas mirroring the Prisma models. See `packages/schemas/src/db/AGENTS.md` for the full/Input/Result schema convention.
 
 ## Product principles
 
-- Keep the core loop simple: track earnings -> contextualize value -> motivate better money decisions.
+- Keep the core loop simple: estimate wage -> see prices as work time (extension) -> motivate better money decisions.
 - Favor practical, understandable features over feature bloat.
 - Treat values shown to users (earnings, time-cost estimates) as product-critical data.
 
