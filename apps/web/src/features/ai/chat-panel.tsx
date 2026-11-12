@@ -296,11 +296,10 @@ export function ChatPanel() {
 					<form onSubmit={onSubmit}>
 						<InputGroup
 							className={
-								"rounded-none border-0 !bg-transparent shadow-none dark:!bg-transparent " +
+								"rounded-none border-0 !bg-transparent shadow-none " +
 								"has-[[data-slot=input-group-control]:focus-visible]:border-0 " +
 								"has-[[data-slot=input-group-control]:focus-visible]:ring-0 " +
-								"has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent " +
-								"dark:has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent"
+								"has-[[data-slot=input-group-control]:focus-visible]:!bg-transparent"
 							}
 						>
 							<InputGroupTextarea
@@ -318,7 +317,7 @@ export function ChatPanel() {
 								rows={2}
 								className={
 									"px-3 py-3 font-mono text-xs shadow-none ring-0 focus-visible:ring-0 " +
-									"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent dark:!bg-transparent"
+									"!bg-transparent focus:!bg-transparent focus-visible:!bg-transparent"
 								}
 							/>
 							<InputGroupAddon

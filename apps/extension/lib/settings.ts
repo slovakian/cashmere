@@ -5,9 +5,6 @@ import type { DisplayFormat } from "./engine/time-format";
 
 export const DEFAULT_HOURLY_RATE = 20;
 
-/** Popup UI theme. `system` follows the OS/browser light/dark preference. */
-export type ThemeMode = "light" | "dark" | "system";
-
 export interface ExtensionSettings {
 	/** When false, do not annotate pages. Default true. */
 	enabled: boolean;
@@ -15,8 +12,6 @@ export interface ExtensionSettings {
 	hourlyRate: number;
 	/** ISO 4217 currency code used for wage and matching prices. Default USD. */
 	currencyCode: string;
-	/** Popup appearance. Default dark. */
-	themeMode: ThemeMode;
 	/** When non-null and signed in, annotate using the named job's wage instead of `hourlyRate`. */
 	selectedJobId: string | null;
 	/** True once we've seeded `selectedJobId` from the account's active job on a fresh sign-in. */
@@ -39,7 +34,6 @@ export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
 	enabled: true,
 	hourlyRate: DEFAULT_HOURLY_RATE,
 	currencyCode: DEFAULT_CURRENCY_CODE,
-	themeMode: "dark",
 	selectedJobId: null,
 	firstSyncCompleted: false,
 	displayFormat: "hoursMinutes",
@@ -72,15 +66,6 @@ export function normalizeExtensionSettings(
 		typeof settings.currencyCode === "string"
 			? getCurrencyOption(settings.currencyCode).code
 			: DEFAULT_CURRENCY_CODE;
-
-	const themeModeRaw = settings.themeMode;
-
-	const themeMode: ThemeMode =
-		themeModeRaw === "light" ||
-		themeModeRaw === "dark" ||
-		themeModeRaw === "system"
-			? themeModeRaw
-			: DEFAULT_EXTENSION_SETTINGS.themeMode;
 
 	const displayFormat: DisplayFormat =
 		settings.displayFormat === "workDays" ||
@@ -115,7 +100,6 @@ export function normalizeExtensionSettings(
 		enabled: settings.enabled ?? DEFAULT_EXTENSION_SETTINGS.enabled,
 		hourlyRate,
 		currencyCode,
-		themeMode,
 		selectedJobId:
 			typeof settings.selectedJobId === "string" &&
 			settings.selectedJobId.length > 0
