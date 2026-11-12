@@ -11,11 +11,11 @@ Before substantial work:
 
 <!-- intent-skills:end -->
 
-# WageSav3 Agent Guide
+# Seneca Agent Guide
 
-**IMPORTANT: The product name is spelled "WageSav3" (capital S, trailing `3`, not "Slave" and not "Save"). Use this spelling consistently in new copy.**
+**IMPORTANT: The product name is spelled "Seneca". Tagline: "Measure prices in hours of your life." Domain/code may still say wagesav3; do not rename packages, storage keys, or the Chrome extension ID. Use Seneca in new user-facing copy.**
 
-WageSav3 is a lightweight monorepo for a "time is money" product:
+Seneca (repo/packages may still say wagesav3) is a lightweight monorepo for a "time is money" product:
 
 - A web app where users manage jobs / wage assumptions and get guided AI help estimating life-cost wages.
 - A browser extension that translates product prices into "life time cost" (how much work time is needed to afford something).
@@ -23,7 +23,7 @@ WageSav3 is a lightweight monorepo for a "time is money" product:
 
 ## Monorepo shape
 
-- `apps/web`: Main WageSav3 site and product experience.
+- `apps/web`: Main Seneca site and product experience.
 - `apps/extension`: Browser extension experience.
 - `packages/ui`: Shared UI components and styles.
 - `packages/auth`: Shared authentication logic.

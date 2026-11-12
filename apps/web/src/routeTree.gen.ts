@@ -9,28 +9,32 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
-import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as ExtensionIndexRouteImport } from './routes/extension/index'
-import { Route as MainIndexRouteImport } from './routes/_main/index'
-import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
-import { Route as SettingsAccountRouteImport } from './routes/settings/account'
+import { Route as ExtensionRouteImport } from './routes/extension'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as MainIndexRouteImport } from './routes/_main/index'
+import { Route as MainChatRouteImport } from './routes/_main/chat'
 import { Route as MainJobsRouteRouteImport } from './routes/_main/jobs/route'
+import { Route as ExtensionIndexRouteImport } from './routes/extension/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SettingsAccountRouteImport } from './routes/settings/account'
+import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
 import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
-import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
-import { Route as ApiExtensionSnapshotRouteImport } from './routes/api/extension/snapshot'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
+import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiExtensionSnapshotRouteImport } from './routes/api/extension/snapshot'
+import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
 
-const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
-  id: '/privacy-policy',
-  path: '/privacy-policy',
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MainRouteRoute = MainRouteRouteImport.update({
+  id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExtensionRoute = ExtensionRouteImport.update({
@@ -38,8 +42,9 @@ const ExtensionRoute = ExtensionRouteImport.update({
   path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/_auth',
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRouteRoute = SettingsRouteRouteImport.update({
@@ -47,28 +52,34 @@ const SettingsRouteRoute = SettingsRouteRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MainRouteRoute = MainRouteRouteImport.update({
-  id: '/_main',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const ExtensionIndexRoute = ExtensionIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ExtensionRoute,
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
 } as any)
 const MainIndexRoute = MainIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => MainRouteRoute,
 } as any)
-const SettingsDangerZoneRoute = SettingsDangerZoneRouteImport.update({
-  id: '/danger-zone',
-  path: '/danger-zone',
+const MainChatRoute = MainChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => MainRouteRoute,
+} as any)
+const MainJobsRouteRoute = MainJobsRouteRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => MainRouteRoute,
+} as any)
+const ExtensionIndexRoute = ExtensionIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ExtensionRoute,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsAccountRoute = SettingsAccountRouteImport.update({
@@ -76,35 +87,19 @@ const SettingsAccountRoute = SettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
-const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => AuthRoute,
-} as any)
-const MainJobsRouteRoute = MainJobsRouteRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => MainRouteRoute,
+const SettingsDangerZoneRoute = SettingsDangerZoneRouteImport.update({
+  id: '/danger-zone',
+  path: '/danger-zone',
+  getParentRoute: () => SettingsRouteRoute,
 } as any)
 const MainJobsIndexRoute = MainJobsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => MainJobsRouteRoute,
 } as any)
-const ExtensionLegalPrivacyPolicyRoute =
-  ExtensionLegalPrivacyPolicyRouteImport.update({
-    id: '/legal/privacy-policy',
-    path: '/legal/privacy-policy',
-    getParentRoute: () => ExtensionRoute,
-  } as any)
-const ApiExtensionSnapshotRoute = ApiExtensionSnapshotRouteImport.update({
-  id: '/api/extension/snapshot',
-  path: '/api/extension/snapshot',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai/chat',
+  path: '/api/ai/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
@@ -112,11 +107,22 @@ const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
   path: '/api/ai/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAiChatRoute = ApiAiChatRouteImport.update({
-  id: '/api/ai/chat',
-  path: '/api/ai/chat',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionSnapshotRoute = ApiExtensionSnapshotRouteImport.update({
+  id: '/api/extension/snapshot',
+  path: '/api/extension/snapshot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionLegalPrivacyPolicyRoute =
+  ExtensionLegalPrivacyPolicyRouteImport.update({
+    id: '/legal/privacy-policy',
+    path: '/legal/privacy-policy',
+    getParentRoute: () => ExtensionRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/jobs': typeof MainJobsRouteRouteWithChildren
   '/login': typeof AuthLoginRoute
+  '/chat': typeof MainChatRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension/': typeof ExtensionIndexRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/login': typeof AuthLoginRoute
+  '/chat': typeof MainChatRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/extension': typeof ExtensionIndexRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/_main/jobs': typeof MainJobsRouteRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
+  '/_main/chat': typeof MainChatRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/danger-zone': typeof SettingsDangerZoneRoute
   '/_main/': typeof MainIndexRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/jobs'
     | '/login'
+    | '/chat'
     | '/settings/account'
     | '/settings/danger-zone'
     | '/extension/'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy-policy'
     | '/login'
+    | '/chat'
     | '/settings/account'
     | '/settings/danger-zone'
     | '/extension'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/_main/jobs'
     | '/_auth/login'
+    | '/_main/chat'
     | '/settings/account'
     | '/settings/danger-zone'
     | '/_main/'
@@ -242,32 +254,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/privacy-policy': {
-      id: '/privacy-policy'
-      path: '/privacy-policy'
-      fullPath: '/privacy-policy'
-      preLoaderRoute: typeof PrivacyPolicyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/extension': {
-      id: '/extension'
-      path: '/extension'
-      fullPath: '/extension'
-      preLoaderRoute: typeof ExtensionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_auth': {
       id: '/_auth'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_main': {
@@ -277,19 +268,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRouteRoute
+    '/extension': {
+      id: '/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof ExtensionRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/extension/': {
-      id: '/extension/'
-      path: '/'
-      fullPath: '/extension/'
-      preLoaderRoute: typeof ExtensionIndexRouteImport
-      parentRoute: typeof ExtensionRoute
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_main/': {
       id: '/_main/'
@@ -298,11 +303,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainIndexRouteImport
       parentRoute: typeof MainRouteRoute
     }
-    '/settings/danger-zone': {
-      id: '/settings/danger-zone'
-      path: '/danger-zone'
-      fullPath: '/settings/danger-zone'
-      preLoaderRoute: typeof SettingsDangerZoneRouteImport
+    '/_main/chat': {
+      id: '/_main/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof MainChatRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
+    '/_main/jobs': {
+      id: '/_main/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof MainJobsRouteRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
+    '/extension/': {
+      id: '/extension/'
+      path: '/'
+      fullPath: '/extension/'
+      preLoaderRoute: typeof ExtensionIndexRouteImport
+      parentRoute: typeof ExtensionRoute
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/account': {
@@ -312,19 +338,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAccountRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/_auth/login': {
-      id: '/_auth/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_main/jobs': {
-      id: '/_main/jobs'
-      path: '/jobs'
-      fullPath: '/jobs'
-      preLoaderRoute: typeof MainJobsRouteRouteImport
-      parentRoute: typeof MainRouteRoute
+    '/settings/danger-zone': {
+      id: '/settings/danger-zone'
+      path: '/danger-zone'
+      fullPath: '/settings/danger-zone'
+      preLoaderRoute: typeof SettingsDangerZoneRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/_main/jobs/': {
       id: '/_main/jobs/'
@@ -333,25 +352,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainJobsIndexRouteImport
       parentRoute: typeof MainJobsRouteRoute
     }
-    '/extension/legal/privacy-policy': {
-      id: '/extension/legal/privacy-policy'
-      path: '/legal/privacy-policy'
-      fullPath: '/extension/legal/privacy-policy'
-      preLoaderRoute: typeof ExtensionLegalPrivacyPolicyRouteImport
-      parentRoute: typeof ExtensionRoute
-    }
-    '/api/extension/snapshot': {
-      id: '/api/extension/snapshot'
-      path: '/api/extension/snapshot'
-      fullPath: '/api/extension/snapshot'
-      preLoaderRoute: typeof ApiExtensionSnapshotRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
+    '/api/ai/chat': {
+      id: '/api/ai/chat'
+      path: '/api/ai/chat'
+      fullPath: '/api/ai/chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ai/transcribe': {
@@ -361,12 +366,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ai/chat': {
-      id: '/api/ai/chat'
-      path: '/api/ai/chat'
-      fullPath: '/api/ai/chat'
-      preLoaderRoute: typeof ApiAiChatRouteImport
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/snapshot': {
+      id: '/api/extension/snapshot'
+      path: '/api/extension/snapshot'
+      fullPath: '/api/extension/snapshot'
+      preLoaderRoute: typeof ApiExtensionSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension/legal/privacy-policy': {
+      id: '/extension/legal/privacy-policy'
+      path: '/legal/privacy-policy'
+      fullPath: '/extension/legal/privacy-policy'
+      preLoaderRoute: typeof ExtensionLegalPrivacyPolicyRouteImport
+      parentRoute: typeof ExtensionRoute
     }
   }
 }
@@ -385,11 +404,13 @@ const MainJobsRouteRouteWithChildren = MainJobsRouteRoute._addFileChildren(
 
 interface MainRouteRouteChildren {
   MainJobsRouteRoute: typeof MainJobsRouteRouteWithChildren
+  MainChatRoute: typeof MainChatRoute
   MainIndexRoute: typeof MainIndexRoute
 }
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
   MainJobsRouteRoute: MainJobsRouteRouteWithChildren,
+  MainChatRoute: MainChatRoute,
   MainIndexRoute: MainIndexRoute,
 }
 
@@ -451,12 +472,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

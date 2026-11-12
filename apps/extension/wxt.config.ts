@@ -17,9 +17,9 @@ const HOST_PATTERNS = [
 export default defineConfig({
 	modules: ["@wxt-dev/module-react"],
 	manifest: {
-		name: "WageSav3",
+		name: "Seneca",
 		description:
-			"Convert prices into work hours. Enter your hourly wage to see what any price costs in time, on every website you visit.",
+			"Measure prices in hours of your life. Enter your hourly wage to see what any price costs in time, on every website you visit.",
 		permissions: ["storage"],
 		host_permissions: HOST_PATTERNS,
 	},

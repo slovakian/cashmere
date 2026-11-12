@@ -6,7 +6,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ClientOnly, useRouter } from "@tanstack/react-router";
+import { ClientOnly, useNavigate, useRouter } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -38,8 +38,19 @@ import {
 	useVoiceRecorder,
 } from "./voice";
 
-export function ChatPanel() {
+interface ChatPanelProps {
+	/** Optional draft / prefill from the home “Update my earnings” CTA. */
+	initialMessage?: string;
+	/** When true with `initialMessage`, send once on mount. */
+	autoSend?: boolean;
+}
+
+export function ChatPanel({
+	initialMessage,
+	autoSend = false,
+}: ChatPanelProps = {}) {
 	const router = useRouter();
+	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 
 	const {
@@ -59,8 +70,12 @@ export function ChatPanel() {
 		},
 	});
 
-	const [input, setInput] = useState("");
+	const [input, setInput] = useState(() =>
+		autoSend ? "" : (initialMessage?.trim() ?? "")
+	);
+
 	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+	const didAutoSendRef = useRef(false);
 	const hydrated = useHydrated();
 
 	const [onboardingStatus, setOnboardingStatus] = useState<
@@ -83,8 +98,40 @@ export function ChatPanel() {
 		[]
 	);
 
+	useEffect(() => {
+		const trimmed = initialMessage?.trim();
+
+		if (!autoSend || !trimmed || didAutoSendRef.current || isLoading) {
+			return;
+		}
+
+		didAutoSendRef.current = true;
+
+		if (onboardingStatus === "pending") {
+			markOnboardingComplete("sent");
+		}
+
+		void sendMessage(trimmed);
+		void navigate({
+			to: "/chat",
+			search: {},
+			replace: true,
+		});
+	}, [
+		autoSend,
+		initialMessage,
+		isLoading,
+		markOnboardingComplete,
+		navigate,
+		onboardingStatus,
+		sendMessage,
+	]);
+
 	const showDemo =
-		hydrated && messages.length === 0 && onboardingStatus === "pending";
+		hydrated &&
+		messages.length === 0 &&
+		onboardingStatus === "pending" &&
+		!(autoSend && initialMessage?.trim());
 
 	const handleSkipDemo = useCallback(() => {
 		markOnboardingComplete("skip");
@@ -462,7 +509,7 @@ function MessageView({
 						isUser ? "text-muted-foreground" : "text-primary"
 					} mb-1 font-mono text-[10px] tracking-widest uppercase`}
 				>
-					{isUser ? "you" : isLatestAssistant ? <GlitchName /> : "wagesav3"}
+					{isUser ? "you" : isLatestAssistant ? <GlitchName /> : "seneca"}
 				</div>
 			) : null}
 			<div className="space-y-1.5">
@@ -812,7 +859,7 @@ function GlitchName() {
 	return (
 		<EncryptedText
 			key={glitchKey}
-			text="wagesav3"
+			text="seneca"
 			revealDelayMs={70}
 			flipDelayMs={60}
 		/>

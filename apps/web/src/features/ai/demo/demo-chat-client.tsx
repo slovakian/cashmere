@@ -33,7 +33,7 @@ export function DemoChatFallback() {
 					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
 				</span>
 				<span className="text-muted-foreground font-mono">
-					wagesav3 // online
+					seneca // online
 				</span>
 			</div>
 		</div>

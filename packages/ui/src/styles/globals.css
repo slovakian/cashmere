@@ -44,6 +44,9 @@
 	--sidebar-accent-foreground: oklch(0.228 0.013 107.4);
 	--sidebar-border: oklch(0.93 0.007 106.5);
 	--sidebar-ring: oklch(0.737 0.021 106.9);
+	/* Warm create-page surface (ui.shadcn.com/create `section-soft` / `--surface`). */
+	--surface: oklch(0.978 0.008 95);
+	--surface-foreground: oklch(0.153 0.006 107.1);
 	color-scheme: light;
 }
 
@@ -86,9 +89,16 @@
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
+	--color-surface: var(--surface);
+	--color-surface-foreground: var(--surface-foreground);
 	--font-mono: "Geist Mono Variable", monospace;
 	--font-heading: "Noto Serif Variable", serif;
 	--font-sans: "Inter Variable", sans-serif;
+}
+
+/* Matches ui.shadcn.com/create `section-soft` — warm page wash, not primary. */
+@utility section-soft {
+	@apply bg-linear-to-b from-background to-surface/40;
 }
 
 @layer base {

@@ -29,7 +29,7 @@ function DemoGlitchName() {
 	return (
 		<EncryptedText
 			key={glitchKey}
-			text="wagesav3"
+			text="seneca"
 			revealDelayMs={70}
 			flipDelayMs={60}
 		/>
@@ -64,7 +64,7 @@ function DemoOnlineStatus() {
 			</span>
 			<EncryptedText
 				key={statusKey}
-				text="wagesav3 // online"
+				text="seneca // online"
 				revealDelayMs={55}
 				flipDelayMs={50}
 			/>
@@ -143,7 +143,7 @@ function DemoMessageRow({
 						isUser ? "text-muted-foreground" : "text-primary"
 					} mb-1 font-mono text-[10px] tracking-widest uppercase`}
 				>
-					{isUser ? "you" : isLatestAssistant ? <DemoGlitchName /> : "wagesav3"}
+					{isUser ? "you" : isLatestAssistant ? <DemoGlitchName /> : "seneca"}
 				</div>
 			) : null}
 			<div className="space-y-1.5">

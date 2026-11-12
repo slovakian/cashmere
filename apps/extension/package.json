@@ -1,8 +1,8 @@
 {
 	"name": "extension",
-	"version": "1.3.0",
+	"version": "1.4.0",
 	"private": true,
-	"description": "WageSav3 browser extension",
+	"description": "Seneca browser extension",
 	"type": "module",
 	"scripts": {
 		"dev": "wxt --port 5555",

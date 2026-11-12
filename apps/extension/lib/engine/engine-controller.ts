@@ -6,7 +6,7 @@ import type { BadgeContent, Renderer } from "./renderer";
 import { createScheduler } from "./scheduler";
 import type { Scheduler } from "./scheduler";
 
-/** Page opt-out: the WageSav3 app carries this meta tag so the engine leaves it alone (§6.14). */
+/** Page opt-out: the Seneca app carries this meta tag so the engine leaves it alone (§6.14). */
 export const DISABLE_META_SELECTOR =
 	'meta[name="wagesav3-extension"][content="disabled"]';
 
