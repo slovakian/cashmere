@@ -1,6 +1,5 @@
 import { cpSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * Prisma's first D1 migration is `0001_init`. Alchemy v2's directory reader

@@ -100,7 +100,7 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 - **Local runtime (`bun run dev`)**: runs `alchemy dev` from `packages/infra`, which executes the v2 `Alchemy.Stack` in `alchemy.run.ts`. Alchemy injects its Cloudflare Vite plugin at runtime (do not add `alchemy()` or `@cloudflare/vite-plugin` to `apps/web/vite.config.ts`). Local D1 is emulated; `Cloudflare.D1.Database` `migrations` apply on reconcile. Restart `bun run dev` after authoring a migration.
   - State: `Cloudflare.state()` (Durable Object + Secrets Store). Local emulation still uses `.alchemy/` on disk. If local D1 looks stale, delete `.alchemy/` under the infra/dev persist path and restart. Do **not** `alchemy destroy` the v1 app after adopting into v2 — that would delete the same physical D1/Worker.
 - **Production / preview**: `alchemy deploy --yes --adopt` (via `bun run deploy`, or GitHub Actions) applies pending migrations to real D1. First v2 deploys **must** use `--adopt` so existing `wageslav3-{id}-{stage}` resources are taken over. **No separate prod migration command — committing the migration is sufficient.**
-- Alchemy v2 only reads `{YYYYMMDDHHMMSS}_{name}/migration.sql` folders, so Prisma's `0001_init` is copied to `20260508173244_init` (original prod apply time) under `packages/infra/.alchemy/prisma-migrations-v2` at deploy. Existing D1s that still record `0001_init/migration.sql` in `d1_migrations` get that row renamed to match — table data is not rewritten.
+- Alchemy v2 only reads `{YYYYMMDDHHMMSS}_{name}/migration.sql` folders, so Prisma's `0001_init` is copied to `20260508173244_init` (original prod apply time) under `packages/infra/.alchemy/prisma-migrations-v2` at deploy. Existing D1s that still record `0001_init/migration.sql` in `d1_migrations` get that row renamed to match — table data is not rewritten. On first contact Alchemy copies applied history into `__alchemy_migrations` and leaves the old `d1_migrations` table frozen.
 
 ### Key points
 
@@ -112,7 +112,9 @@ The database is Cloudflare D1 (SQLite). Prisma generates migration SQL files loc
 
 Pin is **Bun 1.3.5** via `.bun-version` and `packageManager` in `package.json` (no mise). Install with `curl -fsSL https://bun.sh/install | bash -s -- bun-v1.3.5` if `bun --version` does not match. CI uses `oven-sh/setup-bun` with `bun-version-file: .bun-version`.
 
-Do not bump to **1.3.14+** without re-testing `bun run dev` on macOS: Bun previously segfaulted when Alchemy ran `alchemy.run.ts` (with or without `--watch`). Alchemy is on **2.0.0-beta.83** (Effect v4). Re-test that combo before raising the pin.
+Do not bump to **1.3.14+** without re-testing `bun run dev` on macOS: Bun previously segfaulted when Alchemy ran `alchemy.run.ts` (with or without `--watch`). Alchemy is on **2.0.0-beta.85** (Effect ^4.1). Re-test that combo before raising the pin.
+
+Providers live in `@alchemy.run/cloudflare` / `@alchemy.run/github` (not `alchemy/Cloudflare`). First deploy with beta.85 upgrades the Cloudflare state store to v8 — upgrade every machine and CI together; do not run older Alchemy against that store afterward.
 
 ## Common commands
 
