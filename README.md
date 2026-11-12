@@ -57,10 +57,13 @@ Maintainers run the same deploy/destroy scripts locally when needed (`bun run de
 
 ## Lint & format
 
-- `bun run check` — format + lint with fixes (preferred before pushing)
+Lint/format live in the root `vite.config.ts` via **Vite+** (`vp`): Oxlint + Oxfmt, with **Ultracite** presets (React/TanStack/Vitest) and the opt-in **anti-slop** JS plugin. No separate `oxlint.config.*` / `oxfmt.config.*`.
+
+- `bun run check` — format + lint (preferred before pushing; `vp check --fix` to autofix)
 - `bun run fmt` / `bun run fmt:check` — Oxfmt
 - `bun run lint` / `bun run lint:fix` — Oxlint
 - Typecheck: `bun run check-types`
+- Pre-commit (`.vite-hooks/pre-commit`): staged token budget (`tokens = bytes/4`, max 5000) then `vp staged`
 
 ## Project layout
 
