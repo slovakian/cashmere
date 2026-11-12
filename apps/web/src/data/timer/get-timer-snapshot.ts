@@ -7,7 +7,7 @@ import type { Comparison } from "~/features/timer/lib/compute-comparisons";
 
 import { buildSsrComparisons } from "./build-ssr-comparisons";
 
-export type TimerSnapshotJob = {
+export interface TimerSnapshotJob {
 	id: string;
 	name: string;
 	wageType: "HOURLY" | "SALARY";
@@ -20,15 +20,15 @@ export type TimerSnapshotJob = {
 	countryCode: CountryCode | null;
 	isActive: boolean;
 	notes: string | null;
-};
+}
 
-export type TimerSnapshotBreak = {
+export interface TimerSnapshotBreak {
 	id: string;
 	startedAt: number;
 	endedAt: number | null;
-};
+}
 
-export type TimerSnapshotSession = {
+export interface TimerSnapshotSession {
 	id: string;
 	jobId: string;
 	startedAt: number;
@@ -37,15 +37,15 @@ export type TimerSnapshotSession = {
 	currencySnapshot: string;
 	homeCountrySnapshot: string | null;
 	breaks: TimerSnapshotBreak[];
-};
+}
 
-export type TimerSnapshotPreferences = {
+export interface TimerSnapshotPreferences {
 	hourlyWage: string;
 	homeCountryCode: string;
 	comparisonCountryCodes: string[];
-};
+}
 
-export type TimerSnapshot = {
+export interface TimerSnapshot {
 	signedIn: boolean;
 	jobs: TimerSnapshotJob[];
 	activeJob: TimerSnapshotJob | null;
@@ -55,18 +55,20 @@ export type TimerSnapshot = {
 	preferences: TimerSnapshotPreferences | null;
 	/** Loader-derived rows for SSR (signed-in users with pinned countries). */
 	ssrComparisons: Comparison[];
-};
+}
 
 /** Tolerant decode of the JSON-encoded `comparisonCountryCodes` column. */
 function parseComparisonCodes(raw: string): string[] {
 	try {
 		const parsed = JSON.parse(raw);
+
 		if (Array.isArray(parsed) && parsed.every((c) => typeof c === "string")) {
-			return parsed as string[];
+			return parsed;
 		}
 	} catch {
 		// Malformed JSON → fall back to no comparisons rather than throwing.
 	}
+
 	return [];
 }
 
@@ -113,7 +115,9 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			? {
 					hourlyWage: preferencesRow.hourlyWage,
 					homeCountryCode: preferencesRow.homeCountryCode,
-					comparisonCountryCodes: parseComparisonCodes(preferencesRow.comparisonCountryCodes),
+					comparisonCountryCodes: parseComparisonCodes(
+						preferencesRow.comparisonCountryCodes
+					),
 				}
 			: null;
 
@@ -125,6 +129,7 @@ export const getTimerSnapshot = createServerFn({ method: "GET" })
 			annualSalaryMinor: job.annualSalaryMinor,
 			annualHours: job.annualHours,
 			currency: job.currency,
+			// SAFETY: `countryCode` is validated as ISO alpha-2 on job create/update.
 			countryCode: job.countryCode as CountryCode | null,
 			isActive: job.isActive,
 			notes: job.notes,

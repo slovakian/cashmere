@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { cn } from "@wagesav3/ui/lib/utils";
 
-type Props = {
+interface Props {
 	/** Active mic stream — when null, the waveform fades out. */
 	stream: MediaStream | null;
 	/** Show the processing/sine-wave animation instead of mic data (used during upload). */
@@ -14,7 +14,7 @@ type Props = {
 	barRadius?: number;
 	sensitivity?: number;
 	fadeEdges?: boolean;
-};
+}
 
 export function LiveWaveform({
 	stream,
@@ -40,7 +40,11 @@ export function LiveWaveform({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const container = containerRef.current;
-		if (!canvas || !container) return;
+
+		if (!canvas || !container) {
+			return;
+		}
+
 		const ro = new ResizeObserver(() => {
 			const r = container.getBoundingClientRect();
 			const dpr = window.devicePixelRatio || 1;
@@ -49,10 +53,17 @@ export function LiveWaveform({
 			canvas.style.width = `${r.width}px`;
 			canvas.style.height = `${r.height}px`;
 			const ctx = canvas.getContext("2d");
-			if (ctx) ctx.scale(dpr, dpr);
+
+			if (ctx) {
+				ctx.scale(dpr, dpr);
+			}
 		});
+
 		ro.observe(container);
-		return () => ro.disconnect();
+
+		return () => {
+			ro.disconnect();
+		};
 	}, []);
 
 	// Hook up / tear down the analyser when the stream changes.
@@ -61,15 +72,23 @@ export function LiveWaveform({
 			sourceRef.current?.disconnect();
 			sourceRef.current = null;
 			analyserRef.current = null;
+
 			if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
-				void audioCtxRef.current.close().catch(() => undefined);
+				void audioCtxRef.current.close().catch(() => {});
 			}
+
 			audioCtxRef.current = null;
+
 			return;
 		}
-		const AC =
-			window.AudioContext ||
-			(window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+		type WindowWithWebkit = Window & {
+			webkitAudioContext?: typeof AudioContext;
+		};
+		// SAFETY: Safari exposes the same ctor under webkitAudioContext when AudioContext is missing.
+		const webkitCtx = (window as WindowWithWebkit).webkitAudioContext;
+		const AC = window.AudioContext ?? webkitCtx;
+
 		const ctx = new AC();
 		const analyser = ctx.createAnalyser();
 		analyser.fftSize = 256;
@@ -79,9 +98,13 @@ export function LiveWaveform({
 		audioCtxRef.current = ctx;
 		analyserRef.current = analyser;
 		sourceRef.current = source;
+
 		return () => {
 			source.disconnect();
-			if (ctx.state !== "closed") void ctx.close().catch(() => undefined);
+
+			if (ctx.state !== "closed") {
+				void ctx.close().catch(() => {});
+			}
 		};
 	}, [stream]);
 
@@ -89,9 +112,16 @@ export function LiveWaveform({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const container = containerRef.current;
-		if (!canvas || !container) return;
+
+		if (!canvas || !container) {
+			return;
+		}
+
 		const ctx2d = canvas.getContext("2d");
-		if (!ctx2d) return;
+
+		if (!ctx2d) {
+			return;
+		}
 
 		processingStartRef.current = performance.now();
 
@@ -101,6 +131,7 @@ export function LiveWaveform({
 			const barCount = Math.max(1, Math.floor(rect.width / step));
 
 			let data: number[];
+
 			if (stream && analyserRef.current) {
 				const buf = new Uint8Array(analyserRef.current.frequencyBinCount);
 				analyserRef.current.getByteFrequencyData(buf);
@@ -109,30 +140,44 @@ export function LiveWaveform({
 				const slice = buf.slice(startFreq, endFreq);
 				const half = Math.floor(barCount / 2);
 				const out: number[] = [];
+
 				for (let i = half - 1; i >= 0; i--) {
 					const idx = Math.floor((i / Math.max(half, 1)) * slice.length);
-					out.push(Math.max(0.05, Math.min(1, ((slice[idx] ?? 0) / 255) * sensitivity)));
+					out.push(
+						Math.max(0.05, Math.min(1, ((slice[idx] ?? 0) / 255) * sensitivity))
+					);
 				}
+
 				for (let i = 0; i < barCount - half; i++) {
-					const idx = Math.floor((i / Math.max(barCount - half, 1)) * slice.length);
-					out.push(Math.max(0.05, Math.min(1, ((slice[idx] ?? 0) / 255) * sensitivity)));
+					const idx = Math.floor(
+						(i / Math.max(barCount - half, 1)) * slice.length
+					);
+
+					out.push(
+						Math.max(0.05, Math.min(1, ((slice[idx] ?? 0) / 255) * sensitivity))
+					);
 				}
+
 				data = out;
 				barsRef.current = out;
 			} else if (processing) {
 				const t = (performance.now() - processingStartRef.current) / 1000;
 				const half = barCount / 2;
 				data = [];
+
 				for (let i = 0; i < barCount; i++) {
 					const np = (i - half) / Math.max(half, 1);
 					const weight = 1 - Math.abs(np) * 0.4;
+
 					const v =
 						0.18 +
 						(Math.sin(t * 2 + np * 3) * 0.22 +
 							Math.sin(t * 1.1 - np * 2) * 0.18 +
 							Math.cos(t * 2.6 + np) * 0.12);
+
 					data.push(Math.max(0.05, Math.min(1, v * weight)));
 				}
+
 				barsRef.current = data;
 			} else if (barsRef.current.length > 0) {
 				data = barsRef.current.map((v) => v * 0.92);
@@ -144,6 +189,7 @@ export function LiveWaveform({
 			ctx2d.clearRect(0, 0, rect.width, rect.height);
 			const centerY = rect.height / 2;
 			const computed = getComputedStyle(canvas).color || "currentColor";
+
 			for (let i = 0; i < data.length; i++) {
 				const v = data[i] ?? 0.05;
 				const x = i * step;
@@ -151,6 +197,7 @@ export function LiveWaveform({
 				const y = centerY - bh / 2;
 				ctx2d.fillStyle = computed;
 				ctx2d.globalAlpha = 0.45 + v * 0.55;
+
 				if (barRadius > 0) {
 					ctx2d.beginPath();
 					ctx2d.roundRect(x, y, barWidth, bh, barRadius);
@@ -159,6 +206,7 @@ export function LiveWaveform({
 					ctx2d.fillRect(x, y, barWidth, bh);
 				}
 			}
+
 			ctx2d.globalAlpha = 1;
 
 			if (fadeEdges && rect.width > 0) {
@@ -176,9 +224,13 @@ export function LiveWaveform({
 
 			rafRef.current = requestAnimationFrame(tick);
 		};
+
 		rafRef.current = requestAnimationFrame(tick);
+
 		return () => {
-			if (rafRef.current) cancelAnimationFrame(rafRef.current);
+			if (rafRef.current) {
+				cancelAnimationFrame(rafRef.current);
+			}
 		};
 	}, [stream, processing, barWidth, barGap, barRadius, sensitivity, fadeEdges]);
 
@@ -188,7 +240,13 @@ export function LiveWaveform({
 			className={cn("text-primary relative h-full w-full", className)}
 			style={{ height }}
 			role="img"
-			aria-label={stream ? "Live audio waveform" : processing ? "Processing audio" : "Idle"}
+			aria-label={
+				stream
+					? "Live audio waveform"
+					: processing
+						? "Processing audio"
+						: "Idle"
+			}
 		>
 			<canvas ref={canvasRef} className="block h-full w-full" aria-hidden />
 		</div>

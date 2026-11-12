@@ -19,10 +19,18 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
 	{ code: "ANG", name: "Netherlands Antillean Guilder", symbols: ["ƒ", "ANG"] },
 	{ code: "AOA", name: "Angolan Kwanza", symbols: ["Kz", "AOA"] },
 	{ code: "ARS", name: "Argentine Peso", symbols: ["ARS$", "AR$", "ARS"] },
-	{ code: "AUD", name: "Australian Dollar", symbols: ["A$", "AUD$", "AU$", "AUD"] },
+	{
+		code: "AUD",
+		name: "Australian Dollar",
+		symbols: ["A$", "AUD$", "AU$", "AUD"],
+	},
 	{ code: "AWG", name: "Aruban Florin", symbols: ["ƒ", "AWG"] },
 	{ code: "AZN", name: "Azerbaijani Manat", symbols: ["₼", "AZN"] },
-	{ code: "BAM", name: "Bosnia-Herzegovina Convertible Mark", symbols: ["KM", "BAM"] },
+	{
+		code: "BAM",
+		name: "Bosnia-Herzegovina Convertible Mark",
+		symbols: ["KM", "BAM"],
+	},
 	{ code: "BBD", name: "Barbadian Dollar", symbols: ["Bds$", "BBD"] },
 	{ code: "BDT", name: "Bangladeshi Taka", symbols: ["৳", "BDT"] },
 	{ code: "BGN", name: "Bulgarian Lev", symbols: ["лв", "BGN"] },
@@ -37,7 +45,11 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
 	{ code: "BWP", name: "Botswana Pula", symbols: ["P", "BWP"] },
 	{ code: "BYN", name: "Belarusian Ruble", symbols: ["Br", "BYN"] },
 	{ code: "BZD", name: "Belize Dollar", symbols: ["BZ$", "BZD"] },
-	{ code: "CAD", name: "Canadian Dollar", symbols: ["C$", "CAD$", "CA$", "CAD"] },
+	{
+		code: "CAD",
+		name: "Canadian Dollar",
+		symbols: ["C$", "CAD$", "CA$", "CAD"],
+	},
 	{ code: "CDF", name: "Congolese Franc", symbols: ["FC", "CDF"] },
 	{ code: "CHF", name: "Swiss Franc", symbols: ["CHF"] },
 	{ code: "CLP", name: "Chilean Peso", symbols: ["CLP$", "CLP"] },
@@ -137,17 +149,22 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
 ];
 
 export const POPULAR_CURRENCY_OPTIONS = POPULAR_CURRENCY_CODES.map((code) =>
-	CURRENCY_OPTIONS.find((currency) => currency.code === code),
+	CURRENCY_OPTIONS.find((currency) => currency.code === code)
 ).filter((currency): currency is CurrencyOption => currency != null);
 
 export const ALPHABETICAL_CURRENCY_OPTIONS = CURRENCY_OPTIONS.filter(
 	(currency) =>
-		!POPULAR_CURRENCY_CODES.includes(currency.code as (typeof POPULAR_CURRENCY_CODES)[number]),
+		!POPULAR_CURRENCY_CODES.includes(
+			// SAFETY: `POPULAR_CURRENCY_CODES` is a const tuple of valid ISO 4217 codes.
+			currency.code as (typeof POPULAR_CURRENCY_CODES)[number]
+		)
 ).toSorted((a, b) => a.name.localeCompare(b.name));
 
 export function getCurrencyOption(code: string): CurrencyOption {
 	return (
 		CURRENCY_OPTIONS.find((currency) => currency.code === code.toUpperCase()) ??
-		CURRENCY_OPTIONS.find((currency) => currency.code === DEFAULT_CURRENCY_CODE)!
+		CURRENCY_OPTIONS.find(
+			(currency) => currency.code === DEFAULT_CURRENCY_CODE
+		)!
 	);
 }

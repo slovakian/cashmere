@@ -1,9 +1,17 @@
 import { useMemo } from "react";
 
-import { COUNTRIES, countryForCurrency, createMoneyFormatter, getCountry } from "@wagesav3/ppp";
+import {
+	COUNTRIES,
+	countryForCurrency,
+	createMoneyFormatter,
+	getCountry,
+} from "@wagesav3/ppp";
 
-import { computeComparisons, type Comparison } from "../lib/compute-comparisons";
+import { computeComparisons } from "../lib/compute-comparisons";
+import type { Comparison } from "../lib/compute-comparisons";
+
 export type { Comparison } from "../lib/compute-comparisons";
+
 import { noopPersistence } from "../persistence/noop-persistence";
 import { useTimerStore } from "../timer-provider";
 import { createTimerStore } from "./create-timer-store";
@@ -44,11 +52,16 @@ export function selectEarningsCurrency(s: TimerStore): string {
 	if (s.session) {
 		return s.session.wage.currency;
 	}
+
 	const job = selectSelectedJob(s);
+
 	if (job) {
 		return job.currency;
 	}
-	const country = getCountry(s.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+
+	const country =
+		getCountry(s.homeCountryCode) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+
 	return country.currency;
 }
 
@@ -58,18 +71,26 @@ export function selectCountryPickerLocked(s: TimerStore): boolean {
 }
 
 export function selectTotalBreakMs(s: TimerStore): number {
-	return s.breaks.reduce((total, b) => total + Math.max(0, (b.endedAt ?? s.now) - b.startedAt), 0);
+	return s.breaks.reduce(
+		(total, b) => total + Math.max(0, (b.endedAt ?? s.now) - b.startedAt),
+		0
+	);
 }
 
 export function selectBillableMs(s: TimerStore): number {
-	if (!s.session) return 0;
+	if (!s.session) {
+		return 0;
+	}
+
 	const elapsed = (s.session.endedAt ?? s.now) - s.session.startedAt;
+
 	return Math.max(0, elapsed - selectTotalBreakMs(s));
 }
 
 /** Earnings in major units, using the frozen session wage snapshot. */
 export function selectEarnings(s: TimerStore): number {
 	const rateMinor = s.session?.wage.hourlyRateMinor ?? 0;
+
 	return (rateMinor / MINOR_PER_MAJOR) * (selectBillableMs(s) / MS_PER_HOUR);
 }
 
@@ -83,7 +104,11 @@ export function selectEarnings(s: TimerStore): number {
  * memoizes over the stable primitive inputs instead.
  */
 export function selectComparisons(s: TimerStore): Comparison[] {
-	return computeComparisons(s.homeCountryCode, s.comparisonCountryCodes, selectEarnings(s));
+	return computeComparisons(
+		s.homeCountryCode,
+		s.comparisonCountryCodes,
+		selectEarnings(s)
+	);
 }
 
 // --- Auto-generated raw-state selectors ------------------------------------
@@ -94,14 +119,18 @@ export function selectComparisons(s: TimerStore): Comparison[] {
  * `useTimerField.hourlyWage()`, `useTimerField.startSession()`.
  */
 function createSelectors() {
+	// SAFETY: `Object.keys` on `TimerStore` state returns exactly its top-level keys.
 	const keys = Object.keys(
-		createTimerStore({ persistence: noopPersistence }).getState(),
+		createTimerStore({ persistence: noopPersistence }).getState()
 	) as (keyof TimerStore)[];
 
 	const use: Record<string, () => unknown> = {};
+
 	for (const key of keys) {
 		use[key] = () => useTimerStore((s) => s[key]);
 	}
+
+	// SAFETY: Each hook reads one `TimerStore` key populated in the loop above.
 	return use as { [K in keyof TimerStore]: () => TimerStore[K] };
 }
 
@@ -141,21 +170,29 @@ export function useComparisons(): Comparison[] {
 	const earnings = useTimerStore(selectEarnings);
 	const homeCountryCode = useTimerStore((s) => s.homeCountryCode);
 	const comparisonCountryCodes = useTimerStore((s) => s.comparisonCountryCodes);
+
 	return useMemo(
 		() => computeComparisons(homeCountryCode, comparisonCountryCodes, earnings),
-		[homeCountryCode, comparisonCountryCodes, earnings],
+		[homeCountryCode, comparisonCountryCodes, earnings]
 	);
 }
 
 export function useHomeCountry() {
 	const code = useTimerStore((s) => s.homeCountryCode);
-	return useMemo(() => getCountry(code) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!, [code]);
+
+	return useMemo(
+		() => getCountry(code) ?? COUNTRIES[DEFAULT_HOME_COUNTRY],
+		[code]
+	);
 }
 
 export function useMoneyFormatter() {
 	const currency = useTimerStore(selectEarningsCurrency);
+
 	return useMemo(() => {
-		const country = countryForCurrency(currency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY]!;
+		const country =
+			countryForCurrency(currency) ?? COUNTRIES[DEFAULT_HOME_COUNTRY];
+
 		return createMoneyFormatter(country);
 	}, [currency]);
 }

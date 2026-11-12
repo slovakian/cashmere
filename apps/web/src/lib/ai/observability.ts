@@ -62,14 +62,18 @@ interface SafeRecord {
  * NEVER copies content, arguments, result, messages, delta, or any free-text.
  */
 function project(payload: unknown): Omit<SafeRecord, "event"> {
-	if (!payload || typeof payload !== "object") return {};
+	if (!payload || typeof payload !== "object") {
+		return {};
+	}
+
+	// SAFETY: Guarded by `typeof payload === "object"` above.
 	const p = payload as Record<string, unknown>;
 
 	// Usage may be nested under `usage` or flat on the payload
-	const usage = (p.usage != null && typeof p.usage === "object" ? p.usage : {}) as Record<
-		string,
-		unknown
-	>;
+	// SAFETY: Non-object `usage` is treated as empty; nested fields are scalar-checked below.
+	const usage = (
+		p.usage != null && typeof p.usage === "object" ? p.usage : {}
+	) as Record<string, unknown>;
 
 	return {
 		// Identity fields (safe scalars — no message text)
@@ -82,10 +86,15 @@ function project(payload: unknown): Omit<SafeRecord, "event"> {
 		// Tool call — `toolName` is the real field (confirmed empirically);
 		// fall back to `name` for future-proofing
 		toolName:
-			typeof p.toolName === "string" ? p.toolName : typeof p.name === "string" ? p.name : undefined,
+			typeof p.toolName === "string"
+				? p.toolName
+				: typeof p.name === "string"
+					? p.name
+					: undefined,
 		toolCallId: typeof p.toolCallId === "string" ? p.toolCallId : undefined,
 		// Outcome
-		finishReason: typeof p.finishReason === "string" ? p.finishReason : undefined,
+		finishReason:
+			typeof p.finishReason === "string" ? p.finishReason : undefined,
 		// Token counts (prefer nested usage object, fall back to flat fields)
 		promptTokens:
 			typeof usage.promptTokens === "number"
@@ -142,10 +151,13 @@ export function attachAiDebugSink(): () => void {
 	}
 
 	// Idempotency guard: don't double-subscribe across hot-reloads
-	if (sinkAttached) return () => {};
+	if (sinkAttached) {
+		return () => {};
+	}
+
 	sinkAttached = true;
 
-	const cleanups: Array<() => void> = [];
+	const cleanups: (() => void)[] = [];
 
 	for (const name of TRACKED) {
 		try {
@@ -153,20 +165,23 @@ export function attachAiDebugSink(): () => void {
 			// internal EventTarget that @tanstack/ai dispatches to unconditionally,
 			// bypassing the devtools bus connection requirement.  Without it, the
 			// sink would subscribe to a bus that never fires outside a devtools panel.
+			// SAFETY: `name` is a member of `TRACKED`, which matches subscribed event names.
 			const off = aiEventClient.on(
 				name as never,
-				((event: { type: string; payload: unknown }) => {
+				(event: { type: string; payload: unknown }) => {
 					// The callback arg is `TanStackDevtoolsEvent` = { type, payload, pluginId }
 					// NOT the raw payload — extract .payload before projecting.
 					const safe: SafeRecord = {
 						event: name,
 						...project(event.payload),
 					};
+
 					// Compact single-line JSON — easy to grep, no multi-line blobs
 					console.log("[ai-debug]", JSON.stringify(safe));
-				}) as never,
-				{ withEventTarget: true },
+				},
+				{ withEventTarget: true }
 			);
+
 			cleanups.push(off);
 		} catch {
 			// Event name not supported on this version — skip gracefully
@@ -174,7 +189,10 @@ export function attachAiDebugSink(): () => void {
 	}
 
 	return () => {
-		for (const off of cleanups) off();
+		for (const off of cleanups) {
+			off();
+		}
+
 		sinkAttached = false;
 	};
 }

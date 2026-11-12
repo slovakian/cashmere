@@ -17,17 +17,29 @@ export type RecorderError =
 	| { kind: "network"; message: string }
 	| { kind: "unknown"; message: string };
 
-type Args = {
+interface Args {
 	onTranscribed: (text: string) => void;
 	transcribe: (blob: Blob, signal: AbortSignal) => Promise<string>;
-};
+}
 
 function pickMimeType(): string | undefined {
-	if (typeof MediaRecorder === "undefined") return undefined;
-	const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
-	for (const c of candidates) {
-		if (MediaRecorder.isTypeSupported(c)) return c;
+	if (typeof MediaRecorder === "undefined") {
+		return undefined;
 	}
+
+	const candidates = [
+		"audio/webm;codecs=opus",
+		"audio/webm",
+		"audio/mp4",
+		"audio/ogg",
+	];
+
+	for (const c of candidates) {
+		if (MediaRecorder.isTypeSupported(c)) {
+			return c;
+		}
+	}
+
 	return undefined;
 }
 
@@ -51,14 +63,19 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 			clearInterval(tickRef.current);
 			tickRef.current = null;
 		}
+
 		if (autoStopRef.current) {
 			clearTimeout(autoStopRef.current);
 			autoStopRef.current = null;
 		}
+
 		if (streamRef.current) {
-			streamRef.current.getTracks().forEach((t) => t.stop());
+			streamRef.current.getTracks().forEach((t) => {
+				t.stop();
+			});
 			streamRef.current = null;
 		}
+
 		setStream(null);
 		recorderRef.current = null;
 		chunksRef.current = [];
@@ -67,18 +84,27 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 	useEffect(() => cleanup, [cleanup]);
 
 	const start = useCallback(async () => {
-		if (state !== "idle" && state !== "error") return;
+		if (state !== "idle" && state !== "error") {
+			return;
+		}
+
 		setError(null);
 		setState("requesting");
 		cancelledRef.current = false;
 
 		let mediaStream: MediaStream;
+
 		try {
 			mediaStream = await navigator.mediaDevices.getUserMedia({
-				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+				audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true,
+				},
 			});
-		} catch (err) {
-			const name = err instanceof Error ? err.name : "";
+		} catch (error_) {
+			const name = error_ instanceof Error ? error_.name : "";
+
 			if (name === "NotAllowedError" || name === "SecurityError") {
 				setError({ kind: "permission" });
 			} else if (name === "NotFoundError" || name === "OverconstrainedError") {
@@ -86,10 +112,15 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 			} else {
 				setError({
 					kind: "unknown",
-					message: err instanceof Error ? err.message : "Microphone unavailable.",
+					message:
+						error_ instanceof Error
+							? error_.message
+							: "Microphone unavailable.",
 				});
 			}
+
 			setState("error");
+
 			return;
 		}
 
@@ -99,60 +130,85 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 
 		const mimeType = pickMimeType();
 		let recorder: MediaRecorder;
+
 		try {
 			recorder = mimeType
 				? new MediaRecorder(mediaStream, { mimeType })
 				: new MediaRecorder(mediaStream);
-		} catch (err) {
+		} catch (error_) {
 			cleanup();
 			setError({
 				kind: "unknown",
-				message: err instanceof Error ? err.message : "Recorder unavailable.",
+				message:
+					error_ instanceof Error ? error_.message : "Recorder unavailable.",
 			});
 			setState("error");
+
 			return;
 		}
+
 		recorderRef.current = recorder;
 
 		recorder.ondataavailable = (e) => {
-			if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+			if (e.data && e.data.size > 0) {
+				chunksRef.current.push(e.data);
+			}
 		};
+
 		recorder.onstop = async () => {
-			const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+			const blob = new Blob(chunksRef.current, {
+				type: recorder.mimeType || "audio/webm",
+			});
+
 			cleanup();
+
 			if (cancelledRef.current || blob.size === 0) {
 				setState("idle");
+
 				return;
 			}
+
 			setState("uploading");
 			const abort = new AbortController();
 			uploadAbortRef.current = abort;
+
 			try {
 				const text = await transcribe(blob, abort.signal);
+
 				if (cancelledRef.current) {
 					setState("idle");
+
 					return;
 				}
+
 				onTranscribed(text);
 				setState("idle");
-			} catch (err) {
+			} catch (error_) {
 				if (cancelledRef.current) {
 					setState("idle");
+
 					return;
 				}
-				if (err instanceof Error && err.name === "AbortError") {
+
+				if (error_ instanceof Error && error_.name === "AbortError") {
 					setState("idle");
+
 					return;
 				}
+
 				const isLimit =
-					err instanceof Error && (err as Error & { code?: string }).code === "AI_USAGE_LIMIT";
+					error_ instanceof Error &&
+					"code" in error_ &&
+					error_.code === "AI_USAGE_LIMIT";
+
 				setError(
 					isLimit
-						? { kind: "limit", message: err.message }
+						? { kind: "limit", message: error_.message }
 						: {
 								kind: "network",
-								message: err instanceof Error ? err.message : "Upload failed.",
-							},
+								message:
+									error_ instanceof Error ? error_.message : "Upload failed.",
+							}
 				);
 				setState("error");
 			} finally {
@@ -177,7 +233,11 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 
 	const stop = useCallback(() => {
 		const r = recorderRef.current;
-		if (!r || r.state !== "recording") return;
+
+		if (!r || r.state !== "recording") {
+			return;
+		}
+
 		setState("stopping");
 		r.stop();
 	}, []);
@@ -185,13 +245,16 @@ export function useVoiceRecorder({ onTranscribed, transcribe }: Args) {
 	const cancel = useCallback(() => {
 		cancelledRef.current = true;
 		const r = recorderRef.current;
+
 		if (r && r.state === "recording") {
 			r.stop();
 		}
+
 		if (uploadAbortRef.current) {
 			uploadAbortRef.current.abort();
 			uploadAbortRef.current = null;
 		}
+
 		cleanup();
 		setState("idle");
 		setError(null);
