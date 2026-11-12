@@ -1,6 +1,6 @@
 # Seneca — Product Vision
 
-The authoritative product brief. Agents should read this before touching jobs, the extension bridge, deductions, or the sidebar. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
+The authoritative product brief. Agents should read this before touching jobs, the extension bridge, deductions, or chat. Architecture details live elsewhere (root `AGENTS.md`, per-package `AGENTS.md`); this file is _what we are building and why_.
 
 ## Core loop
 
@@ -75,7 +75,7 @@ Goals are user-level by default but can be **scoped to a specific job** at creat
 
 ### Auth gate
 
-Goals are **signed-in only**, alongside jobs / deductions. Anonymous users see a teaser in the sidebar — a sample goal card with a "Sign in to set a goal" CTA — so the feature is discoverable without being usable.
+Goals are **signed-in only**, alongside jobs / deductions. Anonymous users see a teaser on home — a sample goal card with a "Sign in to set a goal" CTA — so the feature is discoverable without being usable.
 
 ## AI in Seneca
 
@@ -83,8 +83,7 @@ AI is a **money interface**, not a feature. Prefer a **guided** wage-estimation 
 
 ### Surfaces
 
-- **Insights-sidebar chat panel (v1).** A persistent chat input in the right sidebar, scoped to the user's jobs (and later goals / expenses). Always-on, low-friction.
-- **Dedicated `/ask` route (later).** Full chat surface for longer conversations and richer responses.
+- **Temporary `/chat` route (v1).** Full-page chat for wage updates and job interview; home “Update my earnings” prefills and auto-sends. Guided Clef / code-mode coach is deferred.
 - **Command-bar (Cmd+K, later).** One-shot questions without opening a panel.
 
 ### Capabilities

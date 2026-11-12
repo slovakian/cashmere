@@ -503,8 +503,8 @@ export function CreateJobForm() {
 											>
 												This is a rough default. Small differences here (lunch
 												breaks, vacation, holidays) add up to hours of your life
-												over a year. Ask the AI in the sidebar to walk through
-												it — it makes a real difference.
+												over a year. Ask the AI in chat to walk through it — it
+												makes a real difference.
 											</p>
 										</Field>
 									)}

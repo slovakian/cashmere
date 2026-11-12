@@ -6,18 +6,9 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 
-import {
-	Sidebar,
-	SidebarContent,
-	SidebarGroup,
-	SidebarGroupLabel,
-	SidebarHeader,
-	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarProvider,
-} from "@wagesav3/ui/components/sidebar";
+import { cn } from "@wagesav3/ui/lib/utils";
 import { prefetchAuth } from "~/features/auth/query";
+import { SenecaWordmark } from "~/routes/extension/-components/seneca-wordmark";
 
 export const Route = createFileRoute("/settings")({
 	beforeLoad: async ({ context }) => {
@@ -30,107 +21,63 @@ export const Route = createFileRoute("/settings")({
 	component: SettingsLayout,
 });
 
-const navGroups = [
+const navItems = [
+	{ to: "/settings/account", label: "Account", match: "/settings/account" },
 	{
-		label: "General",
-		items: [
-			{ to: "/settings/account", label: "Account", match: "/settings/account" },
-		],
-	},
-	{
-		label: "Danger Zone",
-		items: [
-			{
-				to: "/settings/danger-zone",
-				label: "Delete Account",
-				match: "/settings/danger-zone",
-			},
-		],
+		to: "/settings/danger-zone",
+		label: "Delete Account",
+		match: "/settings/danger-zone",
 	},
 ] as const;
 
 function SettingsLayout() {
-	return (
-		<SidebarProvider>
-			<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
-				<div className="mx-auto flex w-full max-w-6xl flex-1 overflow-hidden">
-					<div className="relative grid w-full grid-cols-[14rem_1fr] overflow-hidden">
-						<div
-							aria-hidden
-							className="bg-border pointer-events-none absolute inset-y-0 left-[14rem] z-10 w-px"
-						/>
-
-						<div className="flex flex-col overflow-y-auto">
-							<SettingsSidebar />
-						</div>
-
-						<div className="relative flex flex-col overflow-y-auto">
-							<div className="flex min-h-full flex-col">
-								<Outlet />
-							</div>
-							<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
-						</div>
-					</div>
-				</div>
-			</div>
-		</SidebarProvider>
-	);
-}
-
-function SettingsSidebar() {
 	const { location } = useRouterState();
 
 	return (
-		<Sidebar
-			collapsible="none"
-			className="h-full w-full border-0 bg-transparent"
-		>
-			<SidebarHeader className="p-0">
-				<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
+		<div className="flex h-screen w-full flex-col">
+			<header className="border-border flex h-14 shrink-0 items-center gap-4 border-b px-4 sm:px-6">
+				<Link to="/" className="shrink-0">
+					<SenecaWordmark className="text-base" />
+				</Link>
+				<span className="text-muted-foreground font-mono text-xs tracking-[0.2em] uppercase">
 					Settings
-				</div>
-			</SidebarHeader>
-			<SidebarContent className="px-2 py-3">
-				{navGroups.map((group) => (
-					<SidebarGroup key={group.label} className="p-0">
-						<SidebarGroupLabel className="font-mono text-[0.65rem] tracking-[0.2em] uppercase">
-							{group.label}
-						</SidebarGroupLabel>
-						<SidebarMenu>
-							{group.items.map(({ to, label, match }) => {
-								const isActive =
-									location.pathname === match ||
-									location.pathname.startsWith(`${match}/`);
+				</span>
+				<nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+					{navItems.map(({ to, label, match }) => {
+						const isActive =
+							location.pathname === match ||
+							location.pathname.startsWith(`${match}/`);
 
-								return (
-									<SidebarMenuItem key={to}>
-										<SidebarMenuButton
-											isActive={isActive}
-											render={
-												<Link to={to} className="group">
-													<span
-														aria-hidden
-														className="text-primary inline-flex w-3 justify-center font-mono leading-none"
-													>
-														{isActive ? (
-															"▸"
-														) : (
-															<span className="opacity-0 transition-opacity group-hover:opacity-100">
-																→
-															</span>
-														)}
-													</span>
-													<span className="font-mono">{label}</span>
-												</Link>
-											}
-										/>
-									</SidebarMenuItem>
-								);
-							})}
-						</SidebarMenu>
-					</SidebarGroup>
-				))}
-			</SidebarContent>
-		</Sidebar>
+						return (
+							<Link
+								key={to}
+								to={to}
+								className={cn(
+									"px-2.5 py-1.5 font-mono text-xs tracking-[0.16em] whitespace-nowrap uppercase transition-colors",
+									isActive
+										? "text-foreground"
+										: "text-muted-foreground hover:text-foreground"
+								)}
+							>
+								{label}
+							</Link>
+						);
+					})}
+				</nav>
+				<Link
+					to="/"
+					className="text-muted-foreground hover:text-foreground shrink-0 font-mono text-xs tracking-[0.16em] uppercase"
+				>
+					Home
+				</Link>
+			</header>
+
+			<div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+				<div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+					<Outlet />
+				</div>
+				<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
+			</div>
+		</div>
 	);
 }

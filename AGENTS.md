@@ -38,26 +38,25 @@ Seneca (repo/packages may still say wagesav3) is a lightweight monorepo for a "t
 
 ## Page layout (apps/web `_main` routes)
 
-Routes under `_main` share a 3-column grid: left nav · main · right sidebar. The middle column has a fixed top header bar that's owned by the layout — pages publish their own header into it via the `Page` compound component at `apps/web/src/routes/_main/-components/page.tsx`.
+Routes under `_main` are a single column with **no chrome sidebars and no top nav bar**. Site links live in page content (home prose + `SiteLinks` on Chat/Jobs). Chat is `/chat`. Pages compose with the `Page` compound component at `apps/web/src/components/page.tsx`.
 
 ```tsx
-import { Page } from "../-components/page";
+import { Page } from "~/components/page";
 
 export function MyRoute() {
 	return (
 		<Page>
-			<Page.Header>
-				{/* controls rendered into the layout's header slot */}
-			</Page.Header>
-			<Page.Content className="...">{/* main column body */}</Page.Content>
+			<Page.Header>{/* optional page title / controls */}</Page.Header>
+			<Page.Content className="...">{/* main body */}</Page.Content>
 		</Page>
 	);
 }
 ```
 
-- `Page.Header` is optional. When omitted the layout shows the default header copy.
-- The header slot is wired via React context — `Page.Header` registers its children on mount and clears them on unmount, so navigation swaps headers automatically.
-- Keep header content compact (the slot is ~3.5rem tall) and styled to match the gridline aesthetic (mono caps labels, divide-x dividers, no chunky form controls).
+- Home should feel like a short mid-page text document: only **Seneca** bolded in the title line; explainer + static price→hours example; link-style CTAs (`senecaLinkClass` — dashed underline, solid on hover), no traditional buttons; Chrome Web Store link is direct (Firefox/Safari not supported yet).
+- Site background is the warm create-page `--surface` token applied as `--background` on `html`/`body` (not a contrasting `section-soft` box on home).
+- `Page.Header` is optional on inner routes.
+- Theme is light-only (no dark mode / theme switcher).
 
 ## Commit messages
 
