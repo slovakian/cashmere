@@ -38,7 +38,7 @@ Seneca (repo/packages may still say wagesav3) is a lightweight monorepo for a "t
 
 ## Page layout (apps/web `_main` routes)
 
-Routes under `_main` are a single column with a compact top nav (brand, links, account). There is no left nav sidebar and no right Insights / sidechat column — chat lives on `/chat`. Pages compose with the `Page` compound component at `apps/web/src/components/page.tsx`.
+Routes under `_main` are a single column with **no chrome sidebars and no top nav bar**. Site links live in page content (home prose + `SiteLinks` on Chat/Jobs). Chat is `/chat`. Pages compose with the `Page` compound component at `apps/web/src/components/page.tsx`.
 
 ```tsx
 import { Page } from "~/components/page";
@@ -53,8 +53,8 @@ export function MyRoute() {
 }
 ```
 
-- `Page.Header` is optional.
-- Keep header content compact (~3.5rem) and styled to match the gridline aesthetic (mono caps labels, no chunky form controls).
+- Home should feel like a short centered text document: only **Seneca** bolded in the title line; explainer + static price→hours example; link-style CTAs (shadcn `buttonVariants({ variant: "link" })`), no traditional buttons; Chrome Web Store link is direct (Firefox/Safari not supported yet).
+- `Page.Header` is optional on inner routes.
 - Theme is light-only (no dark mode / theme switcher).
 
 ## Commit messages

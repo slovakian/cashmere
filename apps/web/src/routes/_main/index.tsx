@@ -13,12 +13,15 @@ import {
 } from "~/lib/brand";
 import { describeActiveWage } from "~/lib/format-job-wage";
 
-import { PriceHoursDemo } from "./-components/price-hours-demo";
+import { PriceHoursExample } from "./-components/price-hours-demo";
+import { SiteLinks } from "./-components/site-links";
 
 export const Route = createFileRoute("/_main/")({
 	loader: async () => ({ activeJob: await getActiveJob() }),
 	component: HomeComponent,
 });
+
+const linkClass = cn(buttonVariants({ variant: "link" }), "h-auto p-0 text-sm");
 
 function HomeComponent() {
 	const { data: session } = useAuth();
@@ -28,25 +31,30 @@ function HomeComponent() {
 	return (
 		<Page>
 			<Page.Content className="section-soft flex flex-1 flex-col">
-				<div className="flex flex-1 flex-col items-start justify-center gap-8 p-8">
+				<article className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-16 sm:px-8">
 					<img
 						src="/favicon32.png"
 						alt=""
-						width={40}
-						height={40}
-						className="size-10"
+						width={32}
+						height={32}
+						className="size-8"
 					/>
 
-					<p className="font-heading text-foreground max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-						{PRODUCT_NAME}
-						<span className="text-muted-foreground font-medium"> — </span>
-						<span className="font-medium">{PRODUCT_TAGLINE}</span>
+					<p className="font-heading text-foreground text-2xl leading-snug tracking-tight text-balance sm:text-3xl">
+						<strong className="font-semibold">{PRODUCT_NAME}</strong>
+						<span className="text-muted-foreground font-normal"> — </span>
+						<span className="font-normal">{PRODUCT_TAGLINE}</span>
 					</p>
 
-					<PriceHoursDemo />
+					<p className="text-foreground text-sm leading-relaxed">
+						Set your wage. {PRODUCT_NAME} converts prices into hours of life
+						spent to buy that thing.
+					</p>
+
+					<PriceHoursExample />
 
 					{session ? (
-						<div className="flex max-w-lg flex-col gap-4">
+						<div className="flex flex-col gap-3">
 							{wageCopy ? (
 								<p className="text-foreground text-sm leading-relaxed">
 									{wageCopy.hourlySentence}
@@ -59,58 +67,60 @@ function HomeComponent() {
 											</strong>
 											.
 										</>
-									) : null}
+									) : null}{" "}
+									<Link
+										to="/chat"
+										search={{
+											message: UPDATE_EARNINGS_CHAT_MESSAGE,
+											send: true,
+										}}
+										className={linkClass}
+									>
+										Update my earnings
+									</Link>
+									.
 								</p>
 							) : (
-								<p className="text-muted-foreground text-sm leading-relaxed">
-									No active wage yet. Set one so the extension can measure
-									prices in hours of your life.
+								<p className="text-foreground text-sm leading-relaxed">
+									No active wage yet.{" "}
+									<Link
+										to="/chat"
+										search={{
+											message: UPDATE_EARNINGS_CHAT_MESSAGE,
+											send: true,
+										}}
+										className={linkClass}
+									>
+										Set your earnings
+									</Link>{" "}
+									so the extension can measure prices in hours of your life.
 								</p>
 							)}
-
-							<div className="flex flex-wrap items-center gap-3">
-								<Link
-									to="/chat"
-									search={{
-										message: UPDATE_EARNINGS_CHAT_MESSAGE,
-										send: true,
-									}}
-									className={cn(buttonVariants(), "text-sm")}
-								>
-									Update my earnings
-								</Link>
-								<a
-									href={CHROME_EXTENSION_STORE_URL}
-									target="_blank"
-									rel="noreferrer"
-									className={cn(
-										buttonVariants({ variant: "outline" }),
-										"text-sm"
-									)}
-								>
-									Get the Chrome extension
-								</a>
-							</div>
 						</div>
 					) : (
-						<div className="flex flex-wrap items-center gap-3">
-							<Link to="/login" className={cn(buttonVariants(), "text-sm")}>
+						<p className="text-foreground text-sm leading-relaxed">
+							<Link to="/login" className={linkClass}>
 								Sign in
-							</Link>
-							<a
-								href={CHROME_EXTENSION_STORE_URL}
-								target="_blank"
-								rel="noreferrer"
-								className={cn(
-									buttonVariants({ variant: "outline" }),
-									"text-sm"
-								)}
-							>
-								Get the Chrome extension
-							</a>
-						</div>
+							</Link>{" "}
+							to save your wage so the extension can convert prices into hours
+							of your life — not just a guest estimate.
+						</p>
 					)}
-				</div>
+
+					<p className="text-foreground text-sm leading-relaxed">
+						<a
+							href={CHROME_EXTENSION_STORE_URL}
+							target="_blank"
+							rel="noreferrer"
+							className={linkClass}
+						>
+							Get the Chrome Extension
+						</a>
+						. Firefox and Safari are not supported yet.
+					</p>
+
+					<SiteLinks className="pt-2" />
+				</article>
 			</Page.Content>
 		</Page>
 	);

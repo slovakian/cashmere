@@ -4,6 +4,7 @@ import { Page } from "~/components/page";
 import { getJobs } from "~/data/job/get-jobs";
 import { formatJobAnnualSalary, formatJobWage } from "~/lib/format-job-wage";
 
+import { SiteLinks } from "../-components/site-links";
 import { CreateJobForm } from "./-components/create-job-form";
 
 export const Route = createFileRoute("/_main/jobs/")({
@@ -21,6 +22,9 @@ function JobsPage() {
 					<span className="font-mono text-xs tracking-[0.2em] uppercase">
 						Jobs
 					</span>
+				</Page.HeaderItem>
+				<Page.HeaderItem className="ml-auto">
+					<SiteLinks />
 				</Page.HeaderItem>
 			</Page.Header>
 

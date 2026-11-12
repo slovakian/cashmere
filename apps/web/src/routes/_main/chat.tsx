@@ -4,6 +4,8 @@ import { Page } from "~/components/page";
 import { ChatPanel } from "~/features/ai";
 import { prefetchAuth } from "~/features/auth/query";
 
+import { SiteLinks } from "./-components/site-links";
+
 export interface ChatSearch {
 	message?: string;
 	send?: boolean;
@@ -44,6 +46,9 @@ function ChatPage() {
 					<span className="font-mono text-xs tracking-[0.2em] uppercase">
 						Chat
 					</span>
+				</Page.HeaderItem>
+				<Page.HeaderItem className="ml-auto">
+					<SiteLinks />
 				</Page.HeaderItem>
 			</Page.Header>
 
