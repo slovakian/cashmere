@@ -92,7 +92,7 @@ function JobsPage() {
 													{job.notes}
 												</p>
 												<span className="text-muted-foreground/80 text-[10px]">
-													Ask the AI in the sidebar to revise these assumptions.
+													Ask the AI in chat to revise these assumptions.
 												</span>
 											</div>
 										) : null}

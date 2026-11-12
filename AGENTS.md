@@ -38,26 +38,24 @@ Seneca (repo/packages may still say wagesav3) is a lightweight monorepo for a "t
 
 ## Page layout (apps/web `_main` routes)
 
-Routes under `_main` share a 3-column grid: left nav · main · right sidebar. The middle column has a fixed top header bar that's owned by the layout — pages publish their own header into it via the `Page` compound component at `apps/web/src/routes/_main/-components/page.tsx`.
+Routes under `_main` are a single column with a compact top nav (brand, links, account). There is no left nav sidebar and no right Insights / sidechat column — chat lives on `/chat`. Pages compose with the `Page` compound component at `apps/web/src/components/page.tsx`.
 
 ```tsx
-import { Page } from "../-components/page";
+import { Page } from "~/components/page";
 
 export function MyRoute() {
 	return (
 		<Page>
-			<Page.Header>
-				{/* controls rendered into the layout's header slot */}
-			</Page.Header>
-			<Page.Content className="...">{/* main column body */}</Page.Content>
+			<Page.Header>{/* optional page title / controls */}</Page.Header>
+			<Page.Content className="...">{/* main body */}</Page.Content>
 		</Page>
 	);
 }
 ```
 
-- `Page.Header` is optional. When omitted the layout shows the default header copy.
-- The header slot is wired via React context — `Page.Header` registers its children on mount and clears them on unmount, so navigation swaps headers automatically.
-- Keep header content compact (the slot is ~3.5rem tall) and styled to match the gridline aesthetic (mono caps labels, divide-x dividers, no chunky form controls).
+- `Page.Header` is optional.
+- Keep header content compact (~3.5rem) and styled to match the gridline aesthetic (mono caps labels, no chunky form controls).
+- Theme is light-only (no dark mode / theme switcher).
 
 ## Commit messages
 

@@ -60,9 +60,9 @@ export default function UserMenu() {
 
 	if (!session) {
 		return (
-			<div className="flex w-full items-center gap-2">
-				<Link to="/login" className="flex-1">
-					<Button variant="outline" className="w-full">
+			<div className="flex items-center gap-2">
+				<Link to="/login">
+					<Button variant="outline" size="sm" className="font-mono text-xs">
 						Sign In
 					</Button>
 				</Link>

@@ -5,24 +5,10 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 
-import {
-	Sidebar,
-	SidebarContent,
-	SidebarFooter,
-	SidebarGroup,
-	SidebarHeader,
-	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarProvider,
-} from "@wagesav3/ui/components/sidebar";
+import { cn } from "@wagesav3/ui/lib/utils";
 import UserMenu from "~/components/user-menu";
 import { useAuth } from "~/features/auth/query";
-import { PRODUCT_NAME, PRODUCT_TAGLINE } from "~/lib/brand";
 import { SenecaWordmark } from "~/routes/extension/-components/seneca-wordmark";
-
-import { ExtensionNavItem } from "./-components/extension-nav-item";
-import { GlitchSymbol } from "./-components/glitch-symbol";
 
 const baseLinks = [{ to: "/", label: "Home", match: "/" }] as const;
 
@@ -30,6 +16,10 @@ const signedInLinks = [
 	{ to: "/chat", label: "Chat", match: "/chat" },
 	{ to: "/jobs", label: "Jobs", match: "/jobs" },
 	{ to: "/settings/account", label: "Settings", match: "/settings" },
+] as const;
+
+const alwaysLinks = [
+	{ to: "/extension", label: "Extension", match: "/extension" },
 ] as const;
 
 interface NavLink {
@@ -44,129 +34,60 @@ export const Route = createFileRoute("/_main")({
 
 function MainLayout() {
 	return (
-		<SidebarProvider>
-			<div className="flex h-screen w-full flex-col px-6 pt-6 pb-6">
-				<div className="relative grid flex-1 grid-cols-[16rem_1fr_24rem] overflow-hidden">
-					{/* Vertical separator lines spanning the full grid height */}
-					<div
-						aria-hidden
-						className="bg-border pointer-events-none absolute inset-y-0 left-[16rem] z-10 w-px"
-					/>
-					<div
-						aria-hidden
-						className="bg-border pointer-events-none absolute inset-y-0 right-[24rem] z-10 w-px"
-					/>
-
-					{/* Left column */}
-					<div className="flex flex-col overflow-y-auto">
-						<LeftSidebarContent />
-					</div>
-
-					{/* Center column */}
-					<div className="relative flex flex-col overflow-y-auto">
-						<div className="flex min-h-full flex-col">
-							<Outlet />
-						</div>
-						<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
-					</div>
-
-					{/* Right column */}
-					<RightSidebarContent />
+		<div className="flex h-screen w-full flex-col">
+			<MainTopNav />
+			<div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+				<div className="flex min-h-full flex-col">
+					<Outlet />
 				</div>
+				<div className="from-background pointer-events-none sticky bottom-0 h-16 bg-gradient-to-t to-transparent" />
 			</div>
-		</SidebarProvider>
-	);
-}
-
-function RightSidebarContent() {
-	const { data: session } = useAuth();
-
-	return (
-		<div className="flex min-h-0 flex-col overflow-hidden">
-			<div className="border-border flex h-14 shrink-0 items-center border-b px-4 font-mono text-xs tracking-[0.2em] uppercase">
-				Insights
-			</div>
-			{session ? (
-				<div className="text-muted-foreground flex flex-col gap-3 p-4 font-mono text-xs leading-relaxed">
-					<p>Chat is parked on its own page for now.</p>
-					<Link to="/chat" className="text-foreground hover:underline">
-						Open chat →
-					</Link>
-				</div>
-			) : (
-				<div className="text-muted-foreground p-4 font-mono text-xs">
-					Sign in to chat with the {PRODUCT_NAME} assistant.
-				</div>
-			)}
 		</div>
 	);
 }
 
-function LeftSidebarContent() {
+function MainTopNav() {
 	const { location } = useRouterState();
 	const { data: session } = useAuth();
 
 	const links: readonly NavLink[] = session
-		? [...baseLinks, ...signedInLinks]
-		: baseLinks;
+		? [...baseLinks, ...signedInLinks, ...alwaysLinks]
+		: [...baseLinks, ...alwaysLinks];
 
 	return (
-		<Sidebar
-			collapsible="none"
-			className="h-full w-full border-0 bg-transparent"
-		>
-			<SidebarHeader className="p-0">
-				<div className="border-border flex h-14 shrink-0 flex-col justify-center border-b px-2">
-					<SenecaWordmark className="text-base" />
-					<p className="text-muted-foreground truncate font-mono text-[0.65rem] leading-tight">
-						{PRODUCT_TAGLINE}
-					</p>
-				</div>
-			</SidebarHeader>
-			<SidebarContent className="flex flex-1 flex-col px-2 py-3">
-				<SidebarGroup className="p-0">
-					<SidebarMenu>
-						{links.map(({ to, label, match }) => {
-							const isActive =
-								match === "/"
-									? location.pathname === "/"
-									: location.pathname === match ||
-										location.pathname.startsWith(`${match}/`);
+		<header className="border-border flex h-14 shrink-0 items-center gap-4 border-b px-4 sm:px-6">
+			<Link to="/" className="shrink-0">
+				<SenecaWordmark className="text-base" />
+			</Link>
 
-							return (
-								<SidebarMenuItem key={to}>
-									<SidebarMenuButton
-										isActive={isActive}
-										render={
-											<Link to={to} className="group">
-												<span
-													aria-hidden
-													className="inline-flex w-3 justify-center font-mono leading-none"
-												>
-													{isActive ? (
-														<GlitchSymbol className="text-primary" />
-													) : (
-														<span className="opacity-0 transition-opacity group-hover:opacity-100">
-															→
-														</span>
-													)}
-												</span>
-												<span className="font-mono">{label}</span>
-											</Link>
-										}
-									/>
-								</SidebarMenuItem>
-							);
-						})}
-					</SidebarMenu>
-				</SidebarGroup>
-				<div className="mt-auto pt-3">
-					<ExtensionNavItem />
-				</div>
-			</SidebarContent>
-			<SidebarFooter className="border-border border-t p-3">
+			<nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+				{links.map(({ to, label, match }) => {
+					const isActive =
+						match === "/"
+							? location.pathname === "/"
+							: location.pathname === match ||
+								location.pathname.startsWith(`${match}/`);
+
+					return (
+						<Link
+							key={to}
+							to={to}
+							className={cn(
+								"px-2.5 py-1.5 font-mono text-xs tracking-[0.16em] whitespace-nowrap uppercase transition-colors",
+								isActive
+									? "text-foreground"
+									: "text-muted-foreground hover:text-foreground"
+							)}
+						>
+							{label}
+						</Link>
+					);
+				})}
+			</nav>
+
+			<div className="w-auto max-w-56 shrink-0">
 				<UserMenu />
-			</SidebarFooter>
-		</Sidebar>
+			</div>
+		</header>
 	);
 }
