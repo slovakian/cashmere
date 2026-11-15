@@ -24,7 +24,6 @@ import { Route as SettingsAccountRouteImport } from './routes/settings/account'
 import { Route as SettingsDangerZoneRouteImport } from './routes/settings/danger-zone'
 import { Route as MainJobsIndexRouteImport } from './routes/_main/jobs/index'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
-import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiExtensionSnapshotRouteImport } from './routes/api/extension/snapshot'
 import { Route as ExtensionLegalPrivacyPolicyRouteImport } from './routes/extension/legal/privacy-policy'
@@ -102,11 +101,6 @@ const ApiAiChatRoute = ApiAiChatRouteImport.update({
   path: '/api/ai/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
-  id: '/api/ai/transcribe',
-  path: '/api/ai/transcribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -137,7 +131,6 @@ export interface FileRoutesByFullPath {
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
-  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -153,7 +146,6 @@ export interface FileRoutesByTo {
   '/extension': typeof ExtensionIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
-  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -175,7 +167,6 @@ export interface FileRoutesById {
   '/extension/': typeof ExtensionIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
-  '/api/ai/transcribe': typeof ApiAiTranscribeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/snapshot': typeof ApiExtensionSnapshotRoute
   '/extension/legal/privacy-policy': typeof ExtensionLegalPrivacyPolicyRoute
@@ -196,7 +187,6 @@ export interface FileRouteTypes {
     | '/extension/'
     | '/settings/'
     | '/api/ai/chat'
-    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -212,7 +202,6 @@ export interface FileRouteTypes {
     | '/extension'
     | '/settings'
     | '/api/ai/chat'
-    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -233,7 +222,6 @@ export interface FileRouteTypes {
     | '/extension/'
     | '/settings/'
     | '/api/ai/chat'
-    | '/api/ai/transcribe'
     | '/api/auth/$'
     | '/api/extension/snapshot'
     | '/extension/legal/privacy-policy'
@@ -247,7 +235,6 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRouteWithChildren
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
-  ApiAiTranscribeRoute: typeof ApiAiTranscribeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiExtensionSnapshotRoute: typeof ApiExtensionSnapshotRoute
 }
@@ -359,13 +346,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ai/transcribe': {
-      id: '/api/ai/transcribe'
-      path: '/api/ai/transcribe'
-      fullPath: '/api/ai/transcribe'
-      preLoaderRoute: typeof ApiAiTranscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -465,7 +445,6 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRouteWithChildren,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   ApiAiChatRoute: ApiAiChatRoute,
-  ApiAiTranscribeRoute: ApiAiTranscribeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiExtensionSnapshotRoute: ApiExtensionSnapshotRoute,
 }

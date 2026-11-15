@@ -3,7 +3,7 @@ import { env } from "@wagesav3/env/server";
 /**
  * True for local Alchemy dev stages (not prod or PR preview deploys).
  * When true, daily usage limits are tracked and shown in the UI but not enforced
- * on `/api/ai/chat` or `/api/ai/transcribe`.
+ * on `/api/ai/chat`.
  */
 export function isLocalAiDev(): boolean {
 	const stage = env.APP_STAGE;

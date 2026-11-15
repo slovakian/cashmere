@@ -8,13 +8,12 @@
  * (baseline_$/Mtok). Round UP when uncertain — the cost of being conservative
  * is a noisier "limit reached" toast.
  *
- * When you change OPENROUTER_DEFAULT_MODEL or OPENROUTER_TRANSCRIBE_MODEL,
- * update this map. Missing models fall back to DEFAULT_WEIGHT.
+ * When you change OPENROUTER_DEFAULT_MODEL, update this map. Missing models
+ * fall back to DEFAULT_WEIGHT.
  */
 export const MODEL_WEIGHTS: Readonly<Record<string, number>> = {
 	"mistralai/mistral-nemo": 1,
 	"deepseek/deepseek-v4-flash": 1,
-	"qwen/qwen3-asr-flash-2026-02-10": 2,
 } as const;
 
 export const DEFAULT_WEIGHT = 2;

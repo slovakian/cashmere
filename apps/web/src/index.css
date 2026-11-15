@@ -1,1 +1,17 @@
 @import "@wagesav3/ui/globals.css";
+
+/* Home ↔ chat Seneca mark morph (View Transitions API). */
+::view-transition-old(seneca-logo),
+::view-transition-new(seneca-logo) {
+	height: 100%;
+	object-fit: contain;
+	overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}

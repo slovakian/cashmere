@@ -9,6 +9,7 @@ import {
 	deleteJobDef,
 	listJobsDef,
 	setActiveJobDef,
+	suggestChoicesDef,
 	updateJobDef,
 } from "./definitions";
 
@@ -92,10 +93,15 @@ const setActiveJobTool = setActiveJobDef.server(async ({ jobId }) => {
 	return { ok: true };
 });
 
+const suggestChoicesTool = suggestChoicesDef.server(async () => ({
+	presented: true,
+}));
+
 export const serverTools = [
 	listJobs,
 	createJobTool,
 	updateJobTool,
 	deleteJobTool,
 	setActiveJobTool,
+	suggestChoicesTool,
 ];

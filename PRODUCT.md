@@ -83,7 +83,7 @@ AI is a **money interface**, not a feature. Prefer a **guided** wage-estimation 
 
 ### Surfaces
 
-- **Temporary `/chat` route (v1).** Full-page chat for wage updates and job interview; home “Update my earnings” prefills and auto-sends. Guided Clef / code-mode coach is deferred.
+- **Guided home → inset `/chat` (v1).** Logged-in home lists prose actions that open inset chat and auto-send a predetermined prompt. When the agent needs a constrained answer it calls `suggest_choices` so muted choice cards appear in the thread (plain text input stays available). Code-mode / Clef coach remains deferred.
 - **Command-bar (Cmd+K, later).** One-shot questions without opening a panel.
 
 ### Capabilities

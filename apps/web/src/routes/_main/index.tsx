@@ -1,13 +1,15 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Fragment } from "react";
 
 import { Page } from "~/components/page";
+import { SenecaMark } from "~/components/seneca-mark";
 import { getActiveJob } from "~/data/job/get-active-job";
 import { useAuth } from "~/features/auth/query";
 import {
 	CHROME_EXTENSION_STORE_URL,
+	GUIDED_HOME_ACTIONS,
 	PRODUCT_NAME,
 	PRODUCT_TAGLINE,
-	UPDATE_EARNINGS_CHAT_MESSAGE,
 } from "~/lib/brand";
 import { describeActiveWage } from "~/lib/format-job-wage";
 import { senecaLinkClass } from "~/lib/seneca-link";
@@ -29,13 +31,7 @@ function HomeComponent() {
 		<Page>
 			<Page.Content className="flex min-h-dvh flex-1 flex-col justify-center">
 				<article className="mx-auto flex w-full max-w-xl flex-col gap-6 px-6 py-24 sm:px-8 sm:py-32">
-					<img
-						src="/favicon32.png"
-						alt=""
-						width={32}
-						height={32}
-						className="size-8"
-					/>
+					<SenecaMark />
 
 					<p className="font-heading text-foreground text-2xl leading-snug tracking-tight text-balance sm:text-3xl">
 						<strong className="font-semibold">{PRODUCT_NAME}</strong>
@@ -64,35 +60,17 @@ function HomeComponent() {
 											</strong>
 											.
 										</>
-									) : null}{" "}
-									<Link
-										to="/chat"
-										search={{
-											message: UPDATE_EARNINGS_CHAT_MESSAGE,
-											send: true,
-										}}
-										className={senecaLinkClass}
-									>
-										Update my earnings
-									</Link>
-									.
+									) : null}
 								</p>
 							) : (
 								<p className="text-foreground text-sm leading-relaxed">
-									No active wage yet.{" "}
-									<Link
-										to="/chat"
-										search={{
-											message: UPDATE_EARNINGS_CHAT_MESSAGE,
-											send: true,
-										}}
-										className={senecaLinkClass}
-									>
-										Set your earnings
-									</Link>{" "}
-									so the extension can measure prices in hours of your life.
+									No active wage yet — set one so the extension can measure
+									prices in hours of your life.
 								</p>
 							)}
+							<p className="text-foreground text-sm leading-relaxed">
+								You can <GuidedActionList />.
+							</p>
 						</div>
 					) : (
 						<p className="text-foreground text-sm leading-relaxed">
@@ -120,5 +98,30 @@ function HomeComponent() {
 				</article>
 			</Page.Content>
 		</Page>
+	);
+}
+
+function GuidedActionList() {
+	const last = GUIDED_HOME_ACTIONS.length - 1;
+
+	return (
+		<>
+			{GUIDED_HOME_ACTIONS.map((action, index) => (
+				<Fragment key={action.id}>
+					{index > 0 ? (index === last ? ", or " : ", ") : null}
+					<Link
+						to="/chat"
+						search={{
+							message: action.message,
+							send: true,
+						}}
+						className={senecaLinkClass}
+						viewTransition
+					>
+						{action.label}
+					</Link>
+				</Fragment>
+			))}
+		</>
 	);
 }
