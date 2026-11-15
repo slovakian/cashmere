@@ -43,9 +43,9 @@ function ChatPage() {
 
 	return (
 		<Page>
-			<Page.Content className="flex min-h-dvh flex-1 flex-col p-3 sm:p-4 md:p-6">
-				<div className="border-border bg-card/50 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-xs">
-					<header className="border-border flex shrink-0 items-center gap-3 border-b px-4 py-3">
+			<Page.Content className="flex min-h-dvh flex-1 flex-col items-center px-4 py-6 sm:px-6 sm:py-10">
+				<div className="flex w-full max-w-md flex-1 flex-col">
+					<header className="bg-background flex shrink-0 items-center gap-3 py-3">
 						<Link
 							to="/"
 							aria-label={`${PRODUCT_NAME} home`}
@@ -60,11 +60,13 @@ function ChatPage() {
 						<SiteLinks className="ml-auto" />
 					</header>
 
-					<div className="flex min-h-0 flex-1 flex-col">
-						<ChatPanel
-							initialMessage={message}
-							autoSend={Boolean(message && send)}
-						/>
+					<div className="flex min-h-0 flex-1 flex-col py-4 sm:py-6">
+						<div className="flex min-h-[min(28rem,58dvh)] max-h-[min(40rem,72dvh)] flex-1 flex-col">
+							<ChatPanel
+								initialMessage={message}
+								autoSend={Boolean(message && send)}
+							/>
+						</div>
 					</div>
 				</div>
 			</Page.Content>

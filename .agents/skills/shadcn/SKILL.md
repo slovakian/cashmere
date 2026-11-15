@@ -136,6 +136,51 @@ These are the most common patterns that differentiate correct shadcn/ui code. Fo
 | Empty states               | `Empty`                                                                                             |
 | Menus                      | `DropdownMenu`, `ContextMenu`, `Menubar`                                                            |
 | Tooltips/info              | `Tooltip`, `HoverCard`, `Popover`                                                                   |
+| Chat transcript scroll     | `MessageScroller` (+ `scroll-fade` / `scroll-fade-y` on the viewport)                               |
+| Chat message row / bubble  | `Message` + `Bubble` (+ `Attachment`, `Marker` as needed)                                            |
+| Agent reasoning / tools    | `Trace` (+ collapsible lines). See [AI / Chat](#ai--chat)                                           |
+| Choice / option cards      | `Item` with `variant="muted"` inside `ItemGroup`                                                    |
+
+## AI / Chat
+
+Use the June 2026 chat components and Trace-based AI patterns. Prefer registry UI over custom scroll/glitch markup.
+
+### Install
+
+```bash
+npx shadcn@latest add message-scroller message bubble marker attachment trace collapsible
+```
+
+`scroll-fade` / `shimmer` ship in `shadcn/tailwind.css` (already imported when the project uses `@import "shadcn/tailwind.css"`). They are CSS utilities — not registry items.
+
+### MessageScroller + scroll-fade
+
+- Wrap the transcript in `MessageScrollerProvider` → `MessageScroller` → `MessageScrollerViewport` → `MessageScrollerContent`.
+- Put each turn in `MessageScrollerItem` with `scrollAnchor` on user messages.
+- For fades at **upper and lower** edges, apply `scroll-fade` or `scroll-fade-y` on the viewport (not only `scroll-fade-b`).
+- Docs: https://ui.shadcn.com/docs/components/base/message-scroller
+- Changelog: https://ui.shadcn.com/docs/changelog/2026-06-chat-components
+
+### Reasoning (thinking) and tools via Trace
+
+AI Elements **Reasoning** and **Tool** are compositions of `Trace`:
+
+- Reasoning: `Trace` + `TraceCollapsible` — title "Thinking" while running (`status="running"` shimmer), "Thought" when done. Open while streaming; close when finished unless the user toggled. Docs: https://ui.shadcn.com/docs/ai-elements/base/reasoning
+- Tool: map tool-call state → `TraceLine` `status` / title ("Running…", "Ran…", "Failed…"). Collapsible once output exists. Approvals sit **outside** `Trace` as an `Item`. Docs: https://ui.shadcn.com/docs/ai-elements/base/tool
+- Trace building block: https://ui.shadcn.com/docs/components/base/trace
+
+### TanStack AI parts
+
+When using `@tanstack/ai-react` `useChat`, render `message.parts` **in order**:
+
+| Part type       | UI                                      |
+| --------------- | --------------------------------------- |
+| `thinking`      | Trace reasoning line (content streams)  |
+| `text`          | `Bubble` / message content              |
+| `tool-call`     | Trace tool line (or approval `Item`)    |
+| `tool-result`   | Prefer pairing with the tool-call state |
+
+Do not invent glitch / encrypted-text effects for status — use `Marker` or Trace `status="running"` + `shimmer`.
 
 ## Key Fields
 
