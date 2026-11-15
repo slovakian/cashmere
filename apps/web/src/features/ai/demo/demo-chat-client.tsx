@@ -27,14 +27,10 @@ export function DemoChatClient({ onSkip, onActivity }: DemoChatClientProps) {
 
 export function DemoChatFallback() {
 	return (
-		<div className="space-y-3">
-			<div className="text-primary flex items-center gap-2 text-[10px] tracking-widest uppercase">
-				<span className="relative inline-flex size-1.5">
-					<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
-				</span>
-				<span className="text-muted-foreground font-mono">
-					seneca // online
-				</span>
+		<div className="flex flex-col gap-3">
+			<div className="text-muted-foreground flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase">
+				<span className="bg-primary relative inline-flex size-1.5 rounded-full" />
+				seneca // online
 			</div>
 		</div>
 	);

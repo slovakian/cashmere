@@ -1,16 +1,22 @@
-import { useEffect, useState } from "react";
+import {
+	Cancel01Icon,
+	Loading03Icon,
+	Tick02Icon,
+	Wrench01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 
 import {
-	Item,
-	ItemContent,
-	ItemMedia,
-	ItemTitle,
-} from "@wagesav3/ui/components/item";
+	Trace,
+	TraceCollapsible,
+	TraceCollapsibleContent,
+	TraceCollapsibleTrigger,
+	TraceIcon,
+	TraceLine,
+	TraceTitle,
+} from "@wagesav3/ui/components/trace";
 
-export const TOOL_LABELS: Record<
-	string,
-	{ active: string; done: string; failed: string }
-> = {
+export const TOOL_LABELS = {
 	list_jobs: {
 		active: "Reading jobs",
 		done: "Read jobs",
@@ -36,111 +42,81 @@ export const TOOL_LABELS: Record<
 		done: "Switched active job",
 		failed: "Couldn't switch active job",
 	},
-};
+} as const;
 
-const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+function toolLabel(name: string) {
+	if (name in TOOL_LABELS) {
+		return TOOL_LABELS[name as keyof typeof TOOL_LABELS];
+	}
 
-function Spinner() {
-	const [i, setI] = useState(0);
-	useEffect(() => {
-		const id = setInterval(() => {
-			setI((v) => (v + 1) % SPINNER_FRAMES.length);
-		}, 80);
-
-		return () => {
-			clearInterval(id);
-		};
-	}, []);
-
-	return (
-		<span className="inline-block w-[1ch] text-center tabular-nums">
-			{SPINNER_FRAMES[i]}
-		</span>
-	);
-}
-
-function Dots() {
-	const [i, setI] = useState(1);
-	useEffect(() => {
-		const id = setInterval(() => {
-			setI((v) => (v % 3) + 1);
-		}, 350);
-
-		return () => {
-			clearInterval(id);
-		};
-	}, []);
-
-	return (
-		<span aria-hidden className="inline-block w-[3ch] text-left tabular-nums">
-			{".".repeat(i)}
-		</span>
-	);
+	return { active: name, done: name, failed: name };
 }
 
 export function ToolCallItem({
 	name,
+	args,
 	done,
 	failed,
 	inFlight,
 }: {
 	name: string;
+	args?: string;
 	done: boolean;
 	failed: boolean;
 	inFlight: boolean;
 }) {
-	const label = TOOL_LABELS[name] ?? { active: name, done: name, failed: name };
+	const label = toolLabel(name);
 	const isActive = !done && !failed && inFlight;
 
-	const containerClass = failed
-		? "border-destructive/30 bg-destructive/[0.06] text-destructive/90"
-		: done
-			? "border-primary/15 bg-primary/[0.04] text-primary/60"
-			: isActive
-				? "border-primary/15 bg-primary/[0.04] text-primary/80"
-				: "border-primary/15 bg-primary/[0.04] text-primary/50";
+	let status: "error" | "running" | undefined;
+
+	if (failed) {
+		status = "error";
+	} else if (isActive) {
+		status = "running";
+	}
+
+	let title = label.active;
+
+	if (failed) {
+		title = label.failed;
+	} else if (done) {
+		title = label.done;
+	}
+
+	let icon = <HugeiconsIcon icon={Wrench01Icon} />;
+
+	if (failed) {
+		icon = <HugeiconsIcon icon={Cancel01Icon} />;
+	} else if (done) {
+		icon = <HugeiconsIcon icon={Tick02Icon} />;
+	} else if (isActive) {
+		icon = <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />;
+	}
+
+	const showArgs = Boolean(args?.trim()) && (done || failed);
+
+	const line = (
+		<TraceLine status={status}>
+			<TraceIcon>{icon}</TraceIcon>
+			<TraceTitle>{title}</TraceTitle>
+		</TraceLine>
+	);
+
+	if (!showArgs) {
+		return <Trace>{line}</Trace>;
+	}
 
 	return (
-		<Item
-			size="xs"
-			className={`${containerClass} rounded-md border py-1 font-mono`}
-		>
-			<ItemMedia
-				variant="icon"
-				className={failed ? "text-destructive/80" : "text-primary/70"}
-			>
-				{failed ? (
-					<span className="inline-block w-[1ch] text-center text-[11px]">
-						✕
-					</span>
-				) : done ? (
-					<span className="inline-block w-[1ch] text-center text-[11px]">
-						✓
-					</span>
-				) : isActive ? (
-					<Spinner />
-				) : (
-					<span className="inline-block w-[1ch] text-center text-[11px]">
-						·
-					</span>
-				)}
-			</ItemMedia>
-			<ItemContent>
-				<ItemTitle className="text-[11px] font-normal tracking-tight">
-					{failed ? (
-						label.failed
-					) : done ? (
-						label.done
-					) : isActive ? (
-						<>
-							{label.active}
-							<Dots />
-						</>
-					) : (
-						label.active
-					)}
-				</ItemTitle>
-			</ItemContent>
-		</Item>
+		<Trace>
+			<TraceCollapsible>
+				<TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
+				<TraceCollapsibleContent>
+					<pre className="overflow-x-auto font-mono text-[11px] whitespace-pre-wrap">
+						{args}
+					</pre>
+				</TraceCollapsibleContent>
+			</TraceCollapsible>
+		</Trace>
 	);
 }

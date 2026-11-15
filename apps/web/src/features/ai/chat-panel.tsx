@@ -15,14 +15,28 @@ import {
 	InputGroupTextarea,
 } from "@wagesav3/ui/components/input-group";
 import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemMedia,
+	ItemTitle,
+} from "@wagesav3/ui/components/item";
+import { Marker, MarkerContent } from "@wagesav3/ui/components/marker";
+import {
 	Message,
 	MessageContent,
 	MessageHeader,
 } from "@wagesav3/ui/components/message";
-import { ScrollArea } from "@wagesav3/ui/components/scroll-area";
-import { EncryptedText } from "@wagesav3/ui/components/ui/encrypted-text";
+import {
+	MessageScroller,
+	MessageScrollerContent,
+	MessageScrollerItem,
+	MessageScrollerProvider,
+	MessageScrollerViewport,
+} from "@wagesav3/ui/components/message-scroller";
 import { useHydrated } from "~/hooks/use-hydrated";
 
+import { ReasoningLine } from "./chat-reasoning";
 import { ToolCallItem } from "./chat-tool-call";
 import { ChoiceCards, parseSuggestChoicesArgs } from "./choice-cards";
 import {
@@ -70,7 +84,6 @@ export function ChatPanel({
 		autoSend ? "" : (initialMessage?.trim() ?? "")
 	);
 
-	const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 	const didAutoSendRef = useRef(false);
 	const hydrated = useHydrated();
 
@@ -169,20 +182,6 @@ export function ChatPanel({
 		}
 	}, [mutationResultCount, router]);
 
-	const scrollChatToBottom = useCallback(() => {
-		const viewport = scrollAreaRef.current?.querySelector(
-			'[data-slot="scroll-area-viewport"]'
-		);
-
-		if (viewport instanceof HTMLElement) {
-			viewport.scrollTo({ top: viewport.scrollHeight });
-		}
-	}, []);
-
-	useEffect(() => {
-		scrollChatToBottom();
-	}, [messages, scrollChatToBottom]);
-
 	const sendUserText = useCallback(
 		(text: string) => {
 			const trimmed = text.trim();
@@ -206,59 +205,83 @@ export function ChatPanel({
 		sendUserText(input);
 	};
 
+	let lastAssistantIdx = -1;
+
+	for (let i = messages.length - 1; i >= 0; i--) {
+		if (messages[i].role !== "user") {
+			lastAssistantIdx = i;
+			break;
+		}
+	}
+
+	function renderTranscript() {
+		if (messages.length === 0 && showDemo) {
+			return (
+				<MessageScrollerItem messageId="demo">
+					<ClientOnly fallback={<DemoChatFallback />}>
+						<DemoChatClient onSkip={handleSkipDemo} />
+					</ClientOnly>
+				</MessageScrollerItem>
+			);
+		}
+
+		if (messages.length === 0) {
+			return (
+				<MessageScrollerItem messageId="empty">
+					<CompletedEmptyState
+						onPick={(s) => {
+							setInput(s);
+						}}
+					/>
+				</MessageScrollerItem>
+			);
+		}
+
+		return messages.map((m, i) => (
+			<MessageScrollerItem
+				key={m.id}
+				messageId={m.id}
+				scrollAnchor={m.role === "user"}
+			>
+				<MessageView
+					message={m}
+					isLatestAssistant={i === lastAssistantIdx}
+					isLoading={isLoading}
+					onApprove={(id, approved) =>
+						void addToolApprovalResponse({ id, approved })
+					}
+					onPickChoice={sendUserText}
+				/>
+			</MessageScrollerItem>
+		));
+	}
+
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<div ref={scrollAreaRef} className="min-h-0 flex-1">
-				<ScrollArea className="h-full">
-					<div className="flex flex-col gap-3 px-4 py-4 text-sm">
-						{messages.length === 0 && showDemo ? (
-							<ClientOnly fallback={<DemoChatFallback />}>
-								<DemoChatClient
-									onSkip={handleSkipDemo}
-									onActivity={scrollChatToBottom}
-								/>
-							</ClientOnly>
-						) : messages.length === 0 ? (
-							<CompletedEmptyState
-								onPick={(s) => {
-									setInput(s);
-								}}
-							/>
-						) : (
-							(() => {
-								let lastAssistantIdx = -1;
-
-								for (let i = messages.length - 1; i >= 0; i--) {
-									if (messages[i].role !== "user") {
-										lastAssistantIdx = i;
-										break;
-									}
-								}
-
-								return messages.map((m, i) => (
-									<MessageView
-										key={m.id}
-										message={m}
-										isLatestAssistant={i === lastAssistantIdx}
-										isLoading={isLoading}
-										onApprove={(id, approved) =>
-											void addToolApprovalResponse({ id, approved })
-										}
-										onPickChoice={sendUserText}
-									/>
-								));
-							})()
-						)}
-						{isLoading && shouldShowThinking(messages) ? (
-							<ThinkingIndicator />
-						) : null}
-						{error ? (
-							<p className="text-destructive text-xs">{error.message}</p>
-						) : null}
-					</div>
-				</ScrollArea>
-			</div>
-			<div className="shrink-0 px-3 pt-1 pb-3">
+		<div className="flex min-h-0 flex-1 flex-col gap-4">
+			<MessageScrollerProvider autoScroll>
+				<MessageScroller className="min-h-0 flex-1">
+					<MessageScrollerViewport>
+						<MessageScrollerContent className="gap-6 px-1 py-6">
+							{renderTranscript()}
+							{isLoading && shouldShowThinking(messages) ? (
+								<MessageScrollerItem messageId="thinking-marker">
+									<Marker>
+										<MarkerContent className="shimmer text-muted-foreground">
+											Thinking…
+										</MarkerContent>
+									</Marker>
+								</MessageScrollerItem>
+							) : null}
+							{error ? (
+								<MessageScrollerItem messageId="error">
+									<p className="text-destructive text-xs">{error.message}</p>
+								</MessageScrollerItem>
+							) : null}
+						</MessageScrollerContent>
+					</MessageScrollerViewport>
+				</MessageScroller>
+			</MessageScrollerProvider>
+			<div className="shrink-0">
 				<form onSubmit={onSubmit}>
 					<InputGroup className="bg-muted/60">
 						<InputGroupTextarea
@@ -340,7 +363,7 @@ function CompletedEmptyState({ onPick }: { onPick: (s: string) => void }) {
 	const prompt = EMPTY_PROMPTS[promptIdx];
 
 	return (
-		<div className="flex flex-col gap-3 text-sm">
+		<div className="flex flex-col gap-4 text-sm">
 			<p className="text-muted-foreground leading-relaxed">
 				Ask me to add a job, update your earnings, or check your life-cost wage.
 			</p>
@@ -412,13 +435,29 @@ function MessageView({
 
 	return (
 		<Message align={align}>
-			<MessageContent>
+			<MessageContent className="gap-3">
 				{isUser ? null : (
-					<MessageHeader className="text-primary px-1 font-mono text-[10px] tracking-widest uppercase">
-						{isLatestAssistant ? <GlitchName /> : "seneca"}
+					<MessageHeader className="text-muted-foreground px-1 font-mono text-[10px] tracking-widest uppercase">
+						seneca
 					</MessageHeader>
 				)}
 				{message.parts.map((part, i) => {
+					if (part.type === "thinking") {
+						const running =
+							isLatestAssistant &&
+							isLoading &&
+							i === message.parts.length - 1;
+
+						return (
+							<ReasoningLine
+								// eslint-disable-next-line react/no-array-index-key -- parts are append-only and stable
+								key={`thinking-${i}`}
+								content={part.content}
+								running={running}
+							/>
+						);
+					}
+
 					if (part.type === "text" && part.content) {
 						return (
 							<Bubble
@@ -430,8 +469,8 @@ function MessageView({
 								<BubbleContent
 									className={
 										isUser
-											? "rounded-3xl rounded-br-none whitespace-pre-wrap"
-											: "rounded-3xl rounded-tl-none whitespace-pre-wrap"
+											? "rounded-3xl rounded-br-sm whitespace-pre-wrap"
+											: "rounded-3xl rounded-tl-sm whitespace-pre-wrap"
 									}
 								>
 									{part.content}
@@ -446,16 +485,18 @@ function MessageView({
 						}
 
 						if (part.state === "approval-requested" && part.approval) {
+							const approvalId = part.approval.id;
+
 							return (
 								<ApprovalCard
 									key={part.id}
 									name={part.name}
 									args={part.arguments}
 									onApprove={() => {
-										onApprove(part.approval!.id, true);
+										onApprove(approvalId, true);
 									}}
 									onDeny={() => {
-										onApprove(part.approval!.id, false);
+										onApprove(approvalId, false);
 									}}
 								/>
 							);
@@ -520,46 +561,6 @@ function isErrorResult(part: { content?: string; error?: string }): boolean {
 	}
 }
 
-const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-
-function Spinner() {
-	const [i, setI] = useState(0);
-	useEffect(() => {
-		const id = setInterval(() => {
-			setI((v) => (v + 1) % SPINNER_FRAMES.length);
-		}, 80);
-
-		return () => {
-			clearInterval(id);
-		};
-	}, []);
-
-	return (
-		<span className="inline-block w-[1ch] text-center tabular-nums">
-			{SPINNER_FRAMES[i]}
-		</span>
-	);
-}
-
-function Dots() {
-	const [i, setI] = useState(1);
-	useEffect(() => {
-		const id = setInterval(() => {
-			setI((v) => (v % 3) + 1);
-		}, 350);
-
-		return () => {
-			clearInterval(id);
-		};
-	}, []);
-
-	return (
-		<span aria-hidden className="inline-block w-[3ch] text-left tabular-nums">
-			{".".repeat(i)}
-		</span>
-	);
-}
-
 function shouldShowThinking(messages: ReturnType<typeof useChat>["messages"]) {
 	const last = messages.at(-1);
 
@@ -575,113 +576,15 @@ function shouldShowThinking(messages: ReturnType<typeof useChat>["messages"]) {
 		(p) => p.type === "text" && p.content.length > 0
 	);
 
+	const hasThinking = last.parts.some(
+		(p) => p.type === "thinking" && p.content.length > 0
+	);
+
 	const hasToolCall = last.parts.some(
 		(p) => p.type === "tool-call" && p.name !== suggestChoicesDef.name
 	);
 
-	return !hasStreamedText && !hasToolCall;
-}
-
-const THINKING_VERBS = [
-	"thinking",
-	"reasoning",
-	"computing",
-	"parsing intent",
-	"consulting context",
-	"crunching",
-	"deliberating",
-	"synthesizing",
-	"analyzing",
-	"processing",
-	"evaluating",
-	"inferring",
-	"cross-referencing",
-	"pattern matching",
-	"assembling response",
-	"connecting dots",
-	"weighing options",
-	"loading context",
-	"running inference",
-	"decoding request",
-	"counting cents",
-	"converting to life-time",
-	"converting to hours",
-	"pricing your time",
-	"running the numbers",
-	"grounding in data",
-	"tool calling",
-	"shipping soon",
-];
-
-function ThinkingIndicator() {
-	const [verbIdx, setVerbIdx] = useState(() =>
-		Math.floor(Math.random() * THINKING_VERBS.length)
-	);
-
-	useEffect(() => {
-		const id = setInterval(() => {
-			setVerbIdx(
-				(v) =>
-					(v + 1 + Math.floor(Math.random() * (THINKING_VERBS.length - 1))) %
-					THINKING_VERBS.length
-			);
-		}, 1800);
-
-		return () => {
-			clearInterval(id);
-		};
-	}, []);
-	const verb = THINKING_VERBS[verbIdx];
-
-	return (
-		<div
-			className="text-primary flex items-center gap-2 px-1 font-mono text-xs tracking-tight"
-			aria-live="polite"
-			role="status"
-		>
-			<span className="inline-block w-[1ch] text-center">
-				<Spinner />
-			</span>
-			<EncryptedText
-				key={verbIdx}
-				text={verb}
-				revealDelayMs={45}
-				flipDelayMs={40}
-			/>
-			<Dots />
-		</div>
-	);
-}
-
-function GlitchName() {
-	const [glitchKey, setGlitchKey] = useState(0);
-
-	useEffect(() => {
-		let timeoutId: ReturnType<typeof setTimeout>;
-
-		const scheduleNext = () => {
-			const delay = 6000 + Math.random() * 9000;
-			timeoutId = setTimeout(() => {
-				setGlitchKey((k) => k + 1);
-				scheduleNext();
-			}, delay);
-		};
-
-		scheduleNext();
-
-		return () => {
-			clearTimeout(timeoutId);
-		};
-	}, []);
-
-	return (
-		<EncryptedText
-			key={glitchKey}
-			text="seneca"
-			revealDelayMs={70}
-			flipDelayMs={60}
-		/>
-	);
+	return !hasStreamedText && !hasThinking && !hasToolCall;
 }
 
 function ApprovalCard({
@@ -696,21 +599,26 @@ function ApprovalCard({
 	onDeny: () => void;
 }) {
 	return (
-		<div className="border-border flex flex-col gap-2 rounded-xl border p-3">
-			<div className="text-xs">
-				Run <span className="font-semibold">{name}</span>?
-			</div>
-			<pre className="bg-muted overflow-x-auto rounded-lg p-2 font-mono text-[10px]">
-				{args}
-			</pre>
-			<div className="flex gap-2">
-				<Button size="sm" onClick={onApprove}>
-					Approve
-				</Button>
+		<Item variant="outline" size="sm" className="max-w-full flex-col items-stretch gap-3">
+			<ItemMedia variant="icon" className="self-start">
+				<span className="font-mono text-[10px]">?</span>
+			</ItemMedia>
+			<ItemContent className="w-full gap-2">
+				<ItemTitle className="font-normal">
+					Run <span className="font-semibold">{name}</span>?
+				</ItemTitle>
+				<pre className="bg-muted overflow-x-auto rounded-lg p-2 font-mono text-[10px]">
+					{args}
+				</pre>
+			</ItemContent>
+			<ItemActions className="w-full justify-end">
 				<Button size="sm" variant="outline" onClick={onDeny}>
 					Deny
 				</Button>
-			</div>
-		</div>
+				<Button size="sm" onClick={onApprove}>
+					Approve
+				</Button>
+			</ItemActions>
+		</Item>
 	);
 }
