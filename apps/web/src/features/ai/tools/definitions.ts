@@ -93,12 +93,34 @@ export const setActiveJobDef = toolDefinition({
 	outputSchema: z.object({ ok: z.boolean() }),
 });
 
+export const suggestChoicesDef = toolDefinition({
+	name: "suggest_choices",
+	description:
+		"Present short suggested answers for the question you just asked in chat text. Use when the user can answer with a small set of common options (hourly vs salary, lunch framing, country shortcuts, yes/no). Always write the question as normal assistant text too — this only renders choice cards. The user may pick a card or type freely in the input.",
+	inputSchema: z.object({
+		choices: z
+			.array(
+				z.object({
+					label: z.string().min(1).max(80),
+					value: z.string().min(1).max(200).optional().meta({
+						description:
+							"Message sent when the user picks this choice. Defaults to label.",
+					}),
+				})
+			)
+			.min(2)
+			.max(6),
+	}),
+	outputSchema: z.object({ presented: z.boolean() }),
+});
+
 export const allToolDefs = [
 	listJobsDef,
 	createJobDef,
 	updateJobDef,
 	deleteJobDef,
 	setActiveJobDef,
+	suggestChoicesDef,
 ] as const;
 
 export const mutationToolNames: ReadonlySet<string> = new Set([

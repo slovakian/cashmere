@@ -40,6 +40,8 @@ export function buildChatSystemPrompt(
 		"- Never invent IDs — call list_jobs to look them up.",
 		"- The active job feeds the browser extension's life-time cost conversions; prefer set_active_job when the user wants that wage used on the web.",
 		'- Be concise. Skip preamble like "Sure, I\'ll..." — just act.',
+		"- When you ask a question with a small set of clear options (wage type, lunch framing, yes/no, common countries), call suggest_choices in the same turn with 2–6 short labels. Still write the question as normal chat text. The user may pick a card or type a free answer.",
+		"- Do not call suggest_choices for open numeric questions (rates, salaries, hours, vacation weeks) — those need free typing.",
 	].join("\n");
 
 	const jobCreationInterview = [

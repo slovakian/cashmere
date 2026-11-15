@@ -1,13 +1,11 @@
+/**
+ * Cheap paid DeepSeek Flash via OpenRouter.
+ * Queried from https://openrouter.ai/api/v1/models — `deepseek/deepseek-v4-flash`
+ * (~$0.09 / $0.18 per Mtok) is the cheapest paid Flash ID also present in
+ * `@tanstack/ai-openrouter`'s typed model list. Newer `deepseek/deepseek-v4.1-flash`
+ * is cheaper on the live catalog but not yet typed by the adapter.
+ */
 export const OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4-flash" as const;
-
-export const OPENROUTER_TRANSCRIBE_MODEL =
-	"qwen/qwen3-asr-flash-2026-02-10" as const;
 
 export const OPENROUTER_APP_TITLE = "Seneca";
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1" as const;
-
-/** Max recorded audio length in seconds — enforced on client (auto-stop) and server (reject). */
-export const TRANSCRIBE_MAX_SECONDS = 60 as const;
-
-/** Max upload size in bytes — server rejects above this. */
-export const TRANSCRIBE_MAX_BYTES = 25 * 1024 * 1024;

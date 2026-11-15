@@ -7,8 +7,8 @@ describe(weightFor, () => {
 		expect(weightFor("mistralai/mistral-nemo")).toBe(
 			MODEL_WEIGHTS["mistralai/mistral-nemo"]
 		);
-		expect(weightFor("qwen/qwen3-asr-flash-2026-02-10")).toBe(
-			MODEL_WEIGHTS["qwen/qwen3-asr-flash-2026-02-10"]
+		expect(weightFor("deepseek/deepseek-v4-flash")).toBe(
+			MODEL_WEIGHTS["deepseek/deepseek-v4-flash"]
 		);
 	});
 
