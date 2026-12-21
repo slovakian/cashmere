@@ -1,5 +1,12 @@
 {
   "skills": {
+    "browser-extension": {
+      "commit": "6a4c1792049c65fe2d30786d70781c5a953bd701",
+      "computedHash": "526cd500216f62e96707cb27307035e78f33cc9dd83398d11950f02cc17eee94",
+      "skillPath": "skills/browser-extension/SKILL.md",
+      "source": "extensiondev/skill",
+      "sourceType": "github"
+    },
     "tla": {
       "commit": "e5a55b38a96adcdbeabd9a70614386271e31a582",
       "computedHash": "0e5eb60f5b2bf22b3d2acaffbb872824ab3a00dd4fb64e1c258485d69f82ac21",

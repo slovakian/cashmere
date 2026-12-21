@@ -1,0 +1,114 @@
+export type CurrencyCode =
+  | 'USD'
+  | 'EUR'
+  | 'GBP'
+  | 'CAD'
+  | 'AUD'
+  | 'NZD'
+  | 'JPY'
+  | 'CNY'
+  | 'HKD'
+  | 'SGD'
+  | 'CHF'
+  | 'SEK'
+  | 'NOK'
+  | 'DKK'
+  | 'KRW'
+  | 'INR'
+  | 'BRL'
+  | 'MXN'
+  | 'PLN'
+  | 'TRY'
+  | 'THB'
+  | 'PHP'
+  | 'VND'
+  | 'IDR'
+  | 'MYR'
+  | 'TWD'
+  | 'ZAR'
+  | 'ILS'
+  | 'AED'
+  | 'SAR'
+  | 'CZK'
+  | 'HUF'
+  | 'RON'
+  | 'ARS'
+  | 'CLP'
+  | 'COP'
+  | 'PEN'
+  | 'UAH'
+  | 'EGP'
+  | 'NGN'
+
+export interface CurrencyInfo {
+  readonly code: CurrencyCode
+  readonly symbol: string
+  readonly name: string
+  /** Units of this currency per 1 USD (offline pivot rate). */
+  readonly perUsd: number
+}
+
+export type BillingPeriod = 'day' | 'week' | 'month' | 'quarter' | 'year'
+
+/**
+ * A monetary amount representing an item, service, or subscription a user can buy.
+ */
+export interface PurchasePrice {
+  readonly amount: number
+  readonly maxAmount?: number
+  readonly currency: CurrencyCode
+  readonly billingPeriod?: BillingPeriod
+}
+
+/**
+ * The approximate work duration required to afford a Purchase Price
+ * at the user's Effective Wage.
+ */
+export interface TimeCost {
+  readonly minutes: number
+  readonly maxMinutes?: number
+  readonly billingPeriod?: BillingPeriod
+  readonly formatted: string
+}
+
+export type DisplayMode = 'inline' | 'floating' | 'replace' | 'hover'
+
+export type VisualStyle = 'subtle' | 'pill'
+
+export type TimeFormat = 'hours_minutes' | 'decimal_hours'
+
+export type SiteOverrideValue = 'auto' | 'force_on' | 'force_off'
+
+export interface CashmereSettings {
+  /** User's after-tax, all-in hourly Effective Wage, or null until configured. */
+  readonly effectiveWage: number | null
+  readonly homeCurrency: CurrencyCode
+  readonly enabled: boolean
+  readonly displayMode: DisplayMode
+  readonly visualStyle: VisualStyle
+  readonly timeFormat: TimeFormat
+  readonly useWorkdays: boolean
+  readonly hoursPerWorkday: number
+  readonly showUnderOneMinute: boolean
+  readonly minMinutesThreshold: number
+  readonly convertForeignCurrencies: boolean
+  readonly siteOverrides: Readonly<Record<string, Exclude<SiteOverrideValue, 'auto'>>>
+  /** Monotonic revision counter for conflict-free storage sync convergence. */
+  readonly revision: number
+}
+
+export interface PriceParseOptions {
+  /** Currency assumed for bare "$" when page context suggests non-USD (e.g. CAD, AUD). */
+  readonly defaultDollarCurrency?: CurrencyCode
+  /** Currency assumed for bare "kr" (defaults to SEK). */
+  readonly defaultKronaCurrency?: 'SEK' | 'NOK' | 'DKK'
+  /** Currency assumed for bare "¥" (defaults to JPY). */
+  readonly defaultYenCurrency?: 'JPY' | 'CNY'
+}
+
+export interface ParsedPriceMatch {
+  readonly price: PurchasePrice
+  readonly start: number
+  readonly end: number
+  readonly raw: string
+}
