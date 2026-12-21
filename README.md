@@ -1,105 +1,52 @@
-# Seneca
+# Cashmere
 
-Monorepo for the Seneca product: shift earnings in the web app, a browser extension that turns prices into time-at-work context, and shared packages for UI, auth, and data.
+> Free, open-source (MIT), 100% offline browser extension and single-page site that translates online **Purchase Prices** into **Time Cost** (for example, `$29.99 (1h 32m)`), calculated from your after-tax **Effective Wage**.
 
-## Stack (high level)
+## Monorepo Structure
 
-- **Runtime & tooling**: [Bun](https://bun.sh/), [Turborepo](https://turbo.build/repo), Oxlint/Oxfmt and dev/build CLI via **vite-plus** (`vp`)
-- **Web app** (`apps/web`): React 19, [TanStack Start](https://tanstack.com/start) + Router, Vite-class dev/build via vite-plus
-- **Extension** (`apps/extension`): [WXT](https://wxt.dev/)
-- **API / hosting**: Cloudflare Workers, D1 (SQLite), [Alchemy](https://alchemy.run/) for infra as code
-- **Data**: Prisma (`packages/db`), Zod schemas (`packages/schemas`)
-- **Auth**: [Better Auth](https://better-auth.com/) (`packages/auth`)
+- [`packages/shared`](./packages/shared) — Zero-dependency pure TypeScript core: **Time Cost** calculation & formatting, offline 40-currency USD-pivot table, **Purchase Price** parser, settings schema/normalization, and canonical **Wage Prompt**.
+- [`apps/extension`](./apps/extension) — Zero-dependency Chrome (MV3) & Firefox (MV2) browser extension built with [Extension.js](https://extension.js.org), formally verified with [TLA-ts](https://tla-ts.com).
+- [`apps/web`](./apps/web) — Single-page static site built with `effect/ui` SSG + progressive enhancement reusing `@cashmere/shared`.
+- [`packages/infra`](./packages/infra) — [Alchemy](https://alchemy.run) infrastructure deploying `apps/web` to Cloudflare Workers Static Assets.
 
-## Prerequisites
+## Key Engineering Properties
 
-- **[Bun](https://bun.sh/) 1.3.5** (see `.bun-version` and `packageManager` in `package.json`). Install or switch with:
+- **Zero layout shift (CLS = 0):** Content script runs at `document_start`, annotating non-cramped prices inline pre-paint via CSS `::after` (zero extra DOM nodes, zero framework text-node mutations) and automatically falling back to an out-of-flow Shadow DOM floating pill for cramped containers or post-paint SPA updates.
+- **Only things people buy:** Stays completely asleep until an **Effective Wage** is configured, stays asleep on banks/brokerages/email/docs/code/news, activates conservatively on commerce & pricing contexts, and offers 1-click **Site Overrides**.
+- **100% offline & zero tracking:** Bundled offline USD-pivot currency table (`A -> USD -> B`), zero network requests, minimal permissions (`storage`, `activeTab`), `storage.sync` with `storage.local` fallback.
+- **Formally verified state machines:** TLA+ proofs in [`apps/extension/spec/`](./apps/extension/spec) verify multi-tab settings convergence, first-install asleep guarantees, zero double-annotation, and zero-CLS placement invariants.
 
-  ```bash
-  curl -fsSL https://bun.sh/install | bash -s -- bun-v1.3.5
-  ```
-
-  Newer stable Bun (1.3.14+) currently segfaults when running local Alchemy (`bun run dev`) on macOS; retry only after verifying `packages/infra` + `alchemy dev` on your machine.
-
-- **`apps/web` env**: Copy `apps/web/.env.example` → `apps/web/.env` and fill in values for local OAuth, auth secret, DB URL as needed for your setup.
-- **Deploy / preview (optional)**: Cloudflare auth is `alchemy profile edit --add Cloudflare` on a laptop. CI uses `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (see `packages/infra/.env.example`). App secrets (`BETTER_AUTH_SECRET`, Google OAuth, `OPENROUTER_API_KEY`) still come from GitHub Actions secrets / `apps/web/.env`.
-
-## Getting started
+## Commands
 
 ```bash
 bun install
-bun run dev
+
+# Run all unit & headless browser tests
+bun test
+
+# Run TLA+ formal model checks
+bun run tla
+
+# Typecheck all workspaces
+bun run typecheck
+
+# Build Chrome & Firefox extensions + static website
+bun run build
+bun run build:chrome
+bun run build:firefox
+bun run build:web
+
+# Run extension dev server / Extension.js doctor
+bun run dev:extension
+bun run doctor
+
+# Local Cloudflare Workers Static Assets dev / deploy (via Alchemy)
+bun run --cwd packages/infra dev
+bun run --cwd packages/infra deploy
 ```
 
-Then open the URL printed by the dev server (the web app listens on port **3000** by default).
+## Documentation
 
-`bun install` runs `prepare` (Vite-plus / monorepo config). You can use `vp install` from the repo root if you prefer that entrypoint.
-
-## Local development notes
-
-- **Turbo** delegates to workspaces; common commands live in root `package.json` (`dev`, `dev:web`, `dev:extension`, `dev:infra`, `build`, `check-types`, etc.).
-- **Database**: Production and previews use **Cloudflare D1** (SQLite). Local dev wires a Miniflare-backed D1 and applies Prisma migrations from `packages/db/prisma/migrations` when the Alchemy-backed dev stack runs—restart dev after adding a migration if schema changes don’t show up (see `AGENTS.md` in the repo for the full migration story).
-- **Schema changes**: Use migrations, not ad-hoc push, when you intend to merge: `bun run db:migrate -- --name <short-description>`. **`db:push`** exists but is easy to misuse for this workflow; prefer migrate + committed SQL for anything that ships.
-
-## Deployment & CI
-
-GitHub Actions (`.github/workflows/deploy.yml`) drive environments:
-
-| Trigger | What happens |
-| --- | --- |
-| **Push to `main`** | Deploy production (`STAGE`: `prod`). |
-| **PR opened / updated** | Deploy a **preview** stage (`STAGE`: `pr-<number>`). |
-| **PR closed** | Destroy that preview (`cleanup` job; never targets prod). |
-
-The workflow installs dependencies with Bun and runs `bun run deploy` (root script → infra package). Required **repository secrets** (Cloudflare token/account, auth/OAuth/API keys) must be configured on the repo; forks typically **won’t** have access—local development still works without them. Alchemy v2 no longer needs `ALCHEMY_PASSWORD` or `CLOUDFLARE_EMAIL`. Optional `ALCHEMY_STATE_STORE_TOKEN` (v2 HTTP state-store bearer) keeps preview destroy/state shared; without it, GitHub Actions deploys with local state plus `--adopt` so the v1 Cloudflare token is not asked to bootstrap Secrets Store. To use `Cloudflare.state()` in CI, grant the token **Account Secrets Store Write**.
-
-Maintainers run the same deploy/destroy scripts locally when needed (`bun run deploy`, `bun run destroy` from the repo root).
-
-## Lint & format
-
-Lint/format live in the root `vite.config.ts` via **Vite+** (`vp`): Oxlint + Oxfmt, with **Ultracite** presets (React/TanStack/Vitest) and the opt-in **anti-slop** JS plugin. No separate `oxlint.config.*` / `oxfmt.config.*`.
-
-- `bun run check` — format + lint (preferred before pushing; `vp check --fix` to autofix)
-- `bun run fmt` / `bun run fmt:check` — Oxfmt
-- `bun run lint` / `bun run lint:fix` — Oxlint
-- Typecheck: `bun run check-types`
-- Pre-commit (`.vite-hooks/pre-commit`): staged token budget (`tokens = bytes/4`, max 5000) then `vp staged`
-
-## Project layout
-
-```
-wagesav3/
-├── apps/
-│   ├── web/          # TanStack Start site
-│   └── extension/    # WXT extension
-├── packages/
-│   ├── infra/       # Alchemy / Cloudflare deploy
-│   ├── ui/           # Shared shadcn-based UI (prefer shadcn CLI for new primitives)
-│   ├── auth/
-│   ├── db/
-│   └── schemas/
-```
-
-Detailed conventions for AI/human contributors: **`AGENTS.md`** (repo root); package-specific **`AGENTS.md`** files where present.
-
-## UI (shared package)
-
-Shared components and tokens live under `packages/ui`. Add primitives with the **shadcn CLI** targeting that package (see `packages/ui/components.json`), then import from `@wagesav3/ui` in apps. Prefer changing global tokens in `packages/ui/src/styles/globals.css` over one-off duplication in apps.
-
-Example (from repo root; adjust components to taste):
-
-```bash
-npx shadcn@latest add accordion dialog -c packages/ui
-```
-
-```tsx
-import { Button } from "@wagesav3/ui/components/button";
-```
-
-## Browser extension (Safari)
-
-Chrome/Firefox: Bun + repo install is enough. **Safari** also needs macOS with **Xcode** or Command Line Tools for Apple’s converter. See `apps/extension/README.md`.
-
-## Contributing
-
-Open issues or PRs against this repo. For anything that touches the DB, include a **Prisma migration** and run `check-types` plus `check` on touched surfaces. Full migration and D1 nuance lives in **`AGENTS.md`**—read that once before substantive backend work.
+- [`GLOSSARY.md`](./GLOSSARY.md) — Canonical domain vocabulary
+- [`docs/adr/`](./docs/adr) — Architecture Decision Records
+- [`AGENTS.md`](./AGENTS.md) — Extension.js headless verification workflow & rules
