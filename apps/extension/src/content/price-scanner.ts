@@ -1,6 +1,11 @@
 import {
+  areEquivalentCurrencyPrices,
+  isApproxConversionHint,
+  isPerUnitSuffix,
+  isSavingsPrefix,
+  isSavingsSuffix,
   mightContainPrice,
-  parsePurchasePrice,
+  parsePurchasePriceWithAlternative,
   type BillingPeriod,
   type PriceParseOptions,
   type PurchasePrice,
@@ -38,7 +43,22 @@ const WAS_PRICE_LABEL_RE =
   /(?:original\s+price|list\s+price|was\s*:?|msrp|compare\s+at|regular\s+price|previous\s+price)/i
 
 const HIDDEN_SR_CLASS_RE =
-  /(?:a-offscreen|sr-only|visually-hidden|screen-reader-text|visuallyhidden)/i
+  /(?:a-offscreen|sr-only|visually-hidden|screen-reader-text|screen-reader-only|visuallyhidden)/i
+
+const APPROX_CLASS_RE =
+  /(?:approx|converted-?price|secondary-?price|alt-?currency|local-?currency)/i
+
+const ITEM_BOUNDARY_TAGS: ReadonlySet<string> = new Set([
+  'LI',
+  'ARTICLE',
+  'TR',
+  'SECTION',
+  'MAIN',
+  'FORM',
+  'TABLE',
+  'BODY',
+  'HTML',
+])
 
 const ADJACENT_PERIOD_RULES: readonly (readonly [RegExp, BillingPeriod])[] = [
   [/^(?:\/|\bper\b)\s*(?:mo(?:nth)?|mth)\b|^(?:\bbilled\b\s+)?\bmonthly\b/i, 'month'],
@@ -74,7 +94,12 @@ export function parseBillingPeriodText(text: string): BillingPeriod | undefined 
 export interface DetectedPriceTarget {
   readonly element: HTMLElement
   readonly price: PurchasePrice
+  readonly alternativePrice?: PurchasePrice
   readonly rawText: string
+}
+
+export interface ScannedPriceCandidate extends DetectedPriceTarget {
+  readonly isApproxHint: boolean
 }
 
 function getClassString(el: Element): string {
@@ -85,8 +110,65 @@ function getClassString(el: Element): string {
 function isHiddenOrScreenReaderOnly(el: Element): boolean {
   if (el.hasAttribute('hidden')) return true
   const cls = getClassString(el)
-  if (cls && HIDDEN_SR_CLASS_RE.test(cls)) return true
+  if (!cls) return false
+  if (HIDDEN_SR_CLASS_RE.test(cls)) return true
+  // eBay uses `.clipped` for 1px screen-reader duplicates; verify visually hidden when CSS is available
+  if (el.classList?.contains('clipped')) {
+    if (typeof getComputedStyle === 'function') {
+      const style = getComputedStyle(el)
+      if (
+        style.position === 'absolute' ||
+        style.width === '1px' ||
+        style.height === '1px' ||
+        (style.clip && style.clip !== 'auto')
+      ) {
+        return true
+      }
+    } else {
+      return true
+    }
+  }
   return false
+}
+
+function getImmediatePrevText(el: HTMLElement): string {
+  let prev: Node | null = el.previousSibling
+  let steps = 0
+  while (prev && steps < 3) {
+    steps++
+    if (prev.nodeType === 3) {
+      const txt = (prev.nodeValue ?? '').trim()
+      if (txt) return txt
+    } else if (prev.nodeType === 1) {
+      const prevEl = prev as Element
+      if (!isHiddenOrScreenReaderOnly(prevEl)) {
+        const txt = (prevEl.textContent ?? '').trim()
+        if (txt) return txt
+      }
+    }
+    prev = prev.previousSibling
+  }
+  return ''
+}
+
+function getImmediateNextText(el: HTMLElement): string {
+  let next: Node | null = el.nextSibling
+  let steps = 0
+  while (next && steps < 3) {
+    steps++
+    if (next.nodeType === 3) {
+      const txt = (next.nodeValue ?? '').trim()
+      if (txt) return txt
+    } else if (next.nodeType === 1) {
+      const nextEl = next as Element
+      if (!isHiddenOrScreenReaderOnly(nextEl)) {
+        const txt = (nextEl.textContent ?? '').trim()
+        if (txt) return txt
+      }
+    }
+    next = next.nextSibling
+  }
+  return ''
 }
 
 function isElementStrikethroughOrWas(el: HTMLElement): boolean {
@@ -102,11 +184,48 @@ function isElementStrikethroughOrWas(el: HTMLElement): boolean {
     }
   }
 
-  // Check immediate previous sibling text like "Was:" / "List:" / "MSRP:"
-  const prev = el.previousSibling
-  if (prev) {
-    const prevText = (prev.textContent ?? '').trim()
-    if (prevText.length > 0 && prevText.length <= 24 && WAS_PRICE_LABEL_RE.test(prevText)) {
+  // Check immediate previous/next sibling text (also stepping out of single-child wrappers)
+  // for split-span "Was:", "List price", "Save", "off shipping", "/oz" labels.
+  let sibCur: HTMLElement | null = el
+  for (let depth = 0; sibCur && depth < 3; depth++) {
+    const prevText = getImmediatePrevText(sibCur)
+    if (prevText.length > 0 && prevText.length <= 32) {
+      if (WAS_PRICE_LABEL_RE.test(prevText)) return true
+      if (isSavingsPrefix(`${prevText} `)) return true
+      break
+    }
+    const parent: HTMLElement | null = sibCur.parentElement
+    if (!parent || parent.children.length > 1) break
+    sibCur = parent
+  }
+
+  sibCur = el
+  for (let depth = 0; sibCur && depth < 3; depth++) {
+    const nextText = getImmediateNextText(sibCur)
+    if (nextText.length > 0 && nextText.length <= 36) {
+      if (isSavingsSuffix(nextText)) return true
+      if (isPerUnitSuffix(nextText)) return true
+      break
+    }
+    const parent: HTMLElement | null = sibCur.parentElement
+    if (!parent || parent.children.length > 1) break
+    sibCur = parent
+  }
+
+  return false
+}
+
+function hasApproxElementHint(el: HTMLElement, parsedApprox: boolean): boolean {
+  if (parsedApprox) return true
+  let cur: HTMLElement | null = el
+  for (let depth = 0; cur && depth < 3; depth++, cur = cur.parentElement) {
+    const cls = getClassString(cur)
+    const testId = cur.getAttribute('data-testid') ?? ''
+    if ((cls && APPROX_CLASS_RE.test(cls)) || (testId && APPROX_CLASS_RE.test(testId))) {
+      return true
+    }
+    const prevText = getImmediatePrevText(cur)
+    if (prevText.length > 0 && prevText.length <= 28 && isApproxConversionHint(prevText)) {
       return true
     }
   }
@@ -114,13 +233,11 @@ function isElementStrikethroughOrWas(el: HTMLElement): boolean {
 }
 
 /**
- * Extracts visible text of an element while skipping `.a-offscreen` / `.sr-only` duplicates
- * so split-span prices like Amazon's `<span class="a-price">` produce `"$29.99"` cleanly once.
+ * Extracts visible text of an element while skipping `.a-offscreen` / `.sr-only` / `.clipped`
+ * duplicates so split-span prices like Amazon's `<span class="a-price">` produce `"$29.99"` cleanly once.
  */
 function extractVisiblePriceText(root: Element): string {
   let out = ''
-  const stack: Node[] = [root]
-  // Iterative pre-order walk avoids recursion overhead on large trees
   const walk = (node: Node) => {
     if (node.nodeType === 3) {
       out += node.nodeValue ?? ''
@@ -135,7 +252,6 @@ function extractVisiblePriceText(root: Element): string {
       walk(child)
     }
   }
-  void stack
   walk(root)
   return out.replace(/\s+/g, ' ').trim()
 }
@@ -168,20 +284,135 @@ function findAdjacentBillingPeriod(el: HTMLElement): { period: BillingPeriod; an
   return null
 }
 
+function pricesMatchExactly(a: PurchasePrice, b: PurchasePrice): boolean {
+  return (
+    a.amount === b.amount &&
+    a.currency === b.currency &&
+    a.maxAmount === b.maxAmount &&
+    a.billingPeriod === b.billingPeriod
+  )
+}
+
+function findNearestAnchorLink(el: HTMLElement): HTMLAnchorElement | null {
+  let cur: HTMLElement | null = el
+  for (let depth = 0; cur && depth < 6; depth++, cur = cur.parentElement) {
+    if (cur.tagName === 'A' && cur.hasAttribute('href')) {
+      return cur as HTMLAnchorElement
+    }
+    if (ITEM_BOUNDARY_TAGS.has(cur.tagName)) break
+  }
+  return null
+}
+
+/**
+ * Verifies two DOM price elements belong to the same compact price block (e.g. eBay's
+ * primary price + "Approximately JPY ..." line) without crossing product-card or link boundaries.
+ * Zero layout reads (pure parentElement pointer walks, max depth 6).
+ */
+function areInSameCompactPriceBlock(a: HTMLElement, b: HTMLElement): boolean {
+  const linkA = findNearestAnchorLink(a)
+  const linkB = findNearestAnchorLink(b)
+  if (linkA !== linkB) return false
+
+  const ancestorsA: HTMLElement[] = []
+  let curA: HTMLElement | null = a.parentElement
+  for (let depth = 0; curA && depth < 6; depth++, curA = curA.parentElement) {
+    if (curA.tagName === 'BODY' || curA.tagName === 'HTML') break
+    ancestorsA.push(curA)
+    if (ITEM_BOUNDARY_TAGS.has(curA.tagName)) break
+  }
+  if (ancestorsA.length === 0) return false
+
+  let curB: HTMLElement | null = b.parentElement
+  for (let depth = 0; curB && depth < 6; depth++, curB = curB.parentElement) {
+    if (curB.tagName === 'BODY' || curB.tagName === 'HTML') break
+    if (ancestorsA.includes(curB)) {
+      const len = curB.textContent?.length ?? 0
+      return len <= 400
+    }
+    if (ITEM_BOUNDARY_TAGS.has(curB.tagName)) break
+  }
+
+  return false
+}
+
+/**
+ * O(N) linear pass folding adjacent dual-currency equivalents (e.g. seller currency
+ * "US $77.01" + buyer approximate currency "Approximately JPY 12,459") into a single
+ * target anchored on the primary price with `alternativePrice` attached.
+ *
+ * On single-currency pages, short-circuits in O(1) per pair with zero DOM traversal.
+ */
+export function foldDualCurrencyTargets(
+  candidates: readonly ScannedPriceCandidate[]
+): DetectedPriceTarget[] {
+  if (candidates.length === 0) return []
+  if (candidates.length === 1) {
+    const only = candidates[0]!
+    return [
+      {
+        element: only.element,
+        price: only.price,
+        ...(only.alternativePrice ? { alternativePrice: only.alternativePrice } : {}),
+        rawText: only.rawText,
+      },
+    ]
+  }
+
+  const folded: DetectedPriceTarget[] = []
+
+  for (let i = 0; i < candidates.length; i++) {
+    const a = candidates[i]!
+    const b = i + 1 < candidates.length ? candidates[i + 1] : undefined
+
+    if (
+      b &&
+      !a.alternativePrice &&
+      !b.alternativePrice &&
+      a.price.currency !== b.price.currency &&
+      areEquivalentCurrencyPrices(a.price, b.price, a.isApproxHint || b.isApproxHint) &&
+      areInSameCompactPriceBlock(a.element, b.element)
+    ) {
+      const swap = a.isApproxHint && !b.isApproxHint
+      const primary = swap ? b : a
+      const secondary = swap ? a : b
+      folded.push({
+        element: primary.element,
+        price: primary.price,
+        alternativePrice: secondary.price,
+        rawText: primary.rawText,
+      })
+      i++ // Suppress redundant secondary annotation
+      continue
+    }
+
+    folded.push({
+      element: a.element,
+      price: a.price,
+      ...(a.alternativePrice ? { alternativePrice: a.alternativePrice } : {}),
+      rawText: a.rawText,
+    })
+  }
+
+  return folded
+}
+
 /**
  * Scans a DOM subtree for payable Purchase Prices with minimal layout/allocation cost.
  *
  * Strategy:
  * - Recognizes compact price containers (including split-span prices like Amazon `.a-price`,
- *   Stripe pricing cards, and split price ranges `<span>$20</span> – <span>$50</span>`)
- *   at the tightest element enclosing the full price, preventing duplicate annotations.
- * - Skips crossed-out / "was" / MSRP prices, zero/Free, per-unit prices, and hidden duplicates.
+ *   Stripe pricing cards, split price ranges, and single- or multi-element dual-currency displays)
+ *   at the tightest element enclosing the primary price, preventing duplicate annotations.
+ * - Skips crossed-out / "was" / MSRP prices, savings/discounts, zero/Free, per-unit prices,
+ *   and hidden screen-reader duplicates.
+ * - Folds adjacent seller + approximate buyer currency equivalents into a single target.
  */
 export function scanPriceTargets(
   root: ParentNode,
   options: PriceParseOptions = {}
 ): DetectedPriceTarget[] {
-  const targets: DetectedPriceTarget[] = []
+  const candidates: ScannedPriceCandidate[] = []
   const visited = new WeakSet<Element>()
 
   const visit = (el: Element): void => {
@@ -196,19 +427,18 @@ export function scanPriceTargets(
     if (!rawContent || !mightContainPrice(rawContent)) return
 
     const childCount = el.children.length
-    const isLeafOrCompact = childCount <= 8 && rawContent.length <= 96
+    const isLeafOrCompact = childCount <= 8 && rawContent.length <= 120
 
     if (isLeafOrCompact && el instanceof HTMLElement) {
-      // If a single child holds the exact same visible price text (e.g. <div><span>$29.99</span></div>),
-      // prefer descending to the tighter inner element UNLESS this element is a known split-price wrapper
-      // (like .a-price) or combines multiple parts (price + range or price + period).
       const visibleText = extractVisiblePriceText(el)
-      const parsed = parsePurchasePrice(visibleText, options)
+      const parsedResult = parsePurchasePriceWithAlternative(visibleText, options)
 
-      if (parsed) {
-        // Check if any single non-decorative child already parses to the exact same price —
-        // if so, descend for tighter placement. Keep accessible split-price wrappers
-        // (e.g. Amazon's `.a-price` whose visual child is `aria-hidden="true"`).
+      if (parsedResult) {
+        const { price: parsed, alternativePrice, isApproxHint } = parsedResult
+
+        // Check if any single non-decorative child already owns the primary (or alternative) price —
+        // if so, descend for tighter placement (e.g. stacked dual-currency divs descend so the
+        // annotation anchors tightly beside the primary price span, then foldDualCurrencyTargets pairs them).
         let tighterChildOwnsPrice = false
         for (let i = 0; i < el.children.length; i++) {
           const child = el.children[i]!
@@ -216,12 +446,12 @@ export function scanPriceTargets(
           if (child.getAttribute('aria-hidden') === 'true') continue
           const childVisible = extractVisiblePriceText(child)
           if (!childVisible) continue
-          const childParsed = parsePurchasePrice(childVisible, options)
+          const childParsed = parsePurchasePriceWithAlternative(childVisible, options)
           if (
             childParsed &&
-            childParsed.amount === parsed.amount &&
-            childParsed.maxAmount === parsed.maxAmount &&
-            childParsed.billingPeriod === parsed.billingPeriod
+            (pricesMatchExactly(childParsed.price, parsed) ||
+              (alternativePrice !== undefined &&
+                pricesMatchExactly(childParsed.price, alternativePrice)))
           ) {
             tighterChildOwnsPrice = true
             break
@@ -233,20 +463,26 @@ export function scanPriceTargets(
           if (isElementStrikethroughOrWas(el)) return
 
           let finalPrice = parsed
+          let finalAlt = alternativePrice
           let anchorEl = el
           if (!parsed.billingPeriod) {
             const adj = findAdjacentBillingPeriod(el)
             if (adj) {
               finalPrice = { ...parsed, billingPeriod: adj.period }
+              if (finalAlt) {
+                finalAlt = { ...finalAlt, billingPeriod: adj.period }
+              }
               anchorEl = adj.anchor
               visited.add(adj.anchor)
             }
           }
 
-          targets.push({
+          candidates.push({
             element: anchorEl,
             price: finalPrice,
+            ...(finalAlt ? { alternativePrice: finalAlt } : {}),
             rawText: visibleText,
+            isApproxHint: hasApproxElementHint(el, isApproxHint),
           })
           return
         }
@@ -266,5 +502,5 @@ export function scanPriceTargets(
     }
   }
 
-  return targets
+  return foldDualCurrencyTargets(candidates)
 }

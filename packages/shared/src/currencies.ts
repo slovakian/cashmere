@@ -1,4 +1,12 @@
-import type { CurrencyCode, CurrencyInfo } from './types.ts'
+import type {
+  CurrencyCode,
+  CurrencyInfo,
+  DollarCurrencyCode,
+  KronaCurrencyCode,
+  PageExchangeRates,
+  PriceParseOptions,
+  YenCurrencyCode,
+} from './types.ts'
 
 /**
  * Static offline USD-pivot exchange rate table (ADR 0002).
@@ -58,18 +66,65 @@ export function getCurrencyInfo(code: string): CurrencyInfo | undefined {
   return isSupportedCurrency(code) ? CURRENCY_TABLE[code] : undefined
 }
 
+export const DOLLAR_CURRENCIES: ReadonlySet<DollarCurrencyCode> = new Set<DollarCurrencyCode>([
+  'USD',
+  'CAD',
+  'AUD',
+  'NZD',
+  'HKD',
+  'SGD',
+  'MXN',
+  'TWD',
+  'ARS',
+  'CLP',
+  'COP',
+])
+
+export const YEN_CURRENCIES: ReadonlySet<YenCurrencyCode> = new Set<YenCurrencyCode>(['JPY', 'CNY'])
+
+export const KRONA_CURRENCIES: ReadonlySet<KronaCurrencyCode> = new Set<KronaCurrencyCode>([
+  'SEK',
+  'NOK',
+  'DKK',
+])
+
+export function isDollarCurrency(code: string): code is DollarCurrencyCode {
+  return DOLLAR_CURRENCIES.has(code as DollarCurrencyCode)
+}
+
+export function isYenCurrency(code: string): code is YenCurrencyCode {
+  return YEN_CURRENCIES.has(code as YenCurrencyCode)
+}
+
+export function isKronaCurrency(code: string): code is KronaCurrencyCode {
+  return KRONA_CURRENCIES.has(code as KronaCurrencyCode)
+}
+
 /**
- * Converts a non-negative monetary amount from one currency to another
- * using the bundled USD-pivot lookup table (A -> USD -> B).
+ * Converts a non-negative monetary amount from one currency to another.
+ * Uses page-calibrated live exchange rates when available from dual-currency
+ * equivalence pairs on the same page, falling back to the bundled USD-pivot table.
  */
 export function convertCurrency(
   amount: number,
   from: CurrencyCode,
-  to: CurrencyCode
+  to: CurrencyCode,
+  pageRates?: PageExchangeRates
 ): number | null {
   if (!Number.isFinite(amount) || amount < 0) return null
   if (!isSupportedCurrency(from) || !isSupportedCurrency(to)) return null
   if (from === to) return amount
+
+  if (pageRates) {
+    const direct = pageRates.direct.get(`${from}->${to}`)
+    if (direct !== undefined && Number.isFinite(direct) && direct > 0) {
+      return amount * direct
+    }
+    const fromRate = pageRates.perUsd.get(from) ?? CURRENCY_TABLE[from].perUsd
+    const toRate = pageRates.perUsd.get(to) ?? CURRENCY_TABLE[to].perUsd
+    return (amount / fromRate) * toRate
+  }
+
   const fromRate = CURRENCY_TABLE[from].perUsd
   const toRate = CURRENCY_TABLE[to].perUsd
   return (amount / fromRate) * toRate
@@ -78,7 +133,7 @@ export function convertCurrency(
 /**
  * Maps common ccTLDs to a default "$" currency hint when a site displays bare "$".
  */
-export function inferDollarCurrencyFromHostname(hostname: string): CurrencyCode {
+export function inferDollarCurrencyFromHostname(hostname: string): DollarCurrencyCode {
   const lower = hostname.toLowerCase()
   if (lower.endsWith('.ca')) return 'CAD'
   if (lower.endsWith('.com.au') || lower.endsWith('.au')) return 'AUD'
@@ -87,5 +142,48 @@ export function inferDollarCurrencyFromHostname(hostname: string): CurrencyCode 
   if (lower.endsWith('.hk') || lower.endsWith('.com.hk')) return 'HKD'
   if (lower.endsWith('.com.mx') || lower.endsWith('.mx')) return 'MXN'
   if (lower.endsWith('.tw') || lower.endsWith('.com.tw')) return 'TWD'
+  if (lower.endsWith('.com.ar') || lower.endsWith('.ar')) return 'ARS'
+  if (lower.endsWith('.cl')) return 'CLP'
+  if (lower.endsWith('.com.co') || lower.endsWith('.co')) return 'COP'
   return 'USD'
+}
+
+export function inferYenCurrencyFromHostname(hostname: string): YenCurrencyCode {
+  const lower = hostname.toLowerCase()
+  if (lower.endsWith('.cn') || lower.endsWith('.com.cn')) return 'CNY'
+  return 'JPY'
+}
+
+export function inferKronaCurrencyFromHostname(hostname: string): KronaCurrencyCode {
+  const lower = hostname.toLowerCase()
+  if (lower.endsWith('.no')) return 'NOK'
+  if (lower.endsWith('.dk')) return 'DKK'
+  return 'SEK'
+}
+
+/**
+ * Safely maps a page-level currency hint (e.g. from JSON-LD / OpenGraph priceCurrency)
+ * to symbol-family-specific PriceParseOptions.
+ *
+ * Crucially, a non-dollar page currency like "JPY" or "EUR" NEVER poisons bare "$":
+ * bare "$" always stays within DOLLAR_CURRENCIES (falling back to hostname TLD / USD).
+ */
+export function resolvePageCurrencyHints(
+  pageCurrency: CurrencyCode | null,
+  hostname: string
+): PriceParseOptions {
+  return {
+    defaultDollarCurrency:
+      pageCurrency && isDollarCurrency(pageCurrency)
+        ? pageCurrency
+        : inferDollarCurrencyFromHostname(hostname),
+    defaultYenCurrency:
+      pageCurrency && isYenCurrency(pageCurrency)
+        ? pageCurrency
+        : inferYenCurrencyFromHostname(hostname),
+    defaultKronaCurrency:
+      pageCurrency && isKronaCurrency(pageCurrency)
+        ? pageCurrency
+        : inferKronaCurrencyFromHostname(hostname),
+  }
 }

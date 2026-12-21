@@ -97,13 +97,37 @@ export interface CashmereSettings {
   readonly revision: number
 }
 
+export type DollarCurrencyCode =
+  | 'USD'
+  | 'CAD'
+  | 'AUD'
+  | 'NZD'
+  | 'HKD'
+  | 'SGD'
+  | 'MXN'
+  | 'TWD'
+  | 'ARS'
+  | 'CLP'
+  | 'COP'
+
+export type YenCurrencyCode = 'JPY' | 'CNY'
+
+export type KronaCurrencyCode = 'SEK' | 'NOK' | 'DKK'
+
+export interface PageExchangeRates {
+  /** Direct observed conversion rate: key `${from}->${to}` => units of `to` per 1 unit of `from`. */
+  readonly direct: ReadonlyMap<string, number>
+  /** Calibrated perUsd overrides for currencies paired directly with USD on this page. */
+  readonly perUsd: ReadonlyMap<CurrencyCode, number>
+}
+
 export interface PriceParseOptions {
   /** Currency assumed for bare "$" when page context suggests non-USD (e.g. CAD, AUD). */
-  readonly defaultDollarCurrency?: CurrencyCode
+  readonly defaultDollarCurrency?: DollarCurrencyCode
   /** Currency assumed for bare "kr" (defaults to SEK). */
-  readonly defaultKronaCurrency?: 'SEK' | 'NOK' | 'DKK'
+  readonly defaultKronaCurrency?: KronaCurrencyCode
   /** Currency assumed for bare "¥" (defaults to JPY). */
-  readonly defaultYenCurrency?: 'JPY' | 'CNY'
+  readonly defaultYenCurrency?: YenCurrencyCode
 }
 
 export interface ParsedPriceMatch {
@@ -111,4 +135,10 @@ export interface ParsedPriceMatch {
   readonly start: number
   readonly end: number
   readonly raw: string
+}
+
+export interface ParsedPriceResult {
+  readonly price: PurchasePrice
+  readonly alternativePrice?: PurchasePrice
+  readonly isApproxHint: boolean
 }

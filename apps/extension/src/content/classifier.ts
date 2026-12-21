@@ -2,7 +2,9 @@ import {
   inferDollarCurrencyFromHostname,
   isSupportedCurrency,
   normalizeHostname,
+  resolvePageCurrencyHints,
   type CurrencyCode,
+  type PriceParseOptions,
 } from '@cashmere/shared'
 
 /**
@@ -259,7 +261,7 @@ export function extractDocumentSignals(doc: Document, loc: Location): PageSignal
   }
 }
 
-export function detectPageCurrencyHint(doc: Document, hostname: string): CurrencyCode {
+function readDeclaredPageCurrency(doc: Document): CurrencyCode | null {
   const metaCurr =
     doc.querySelector('meta[property="product:price:currency"]')?.getAttribute('content') ??
     doc.querySelector('meta[property="og:price:currency"]')?.getAttribute('content') ??
@@ -281,5 +283,18 @@ export function detectPageCurrencyHint(doc: Document, hostname: string): Currenc
     }
   }
 
-  return inferDollarCurrencyFromHostname(hostname)
+  return null
+}
+
+export function detectPageCurrencyHint(doc: Document, hostname: string): CurrencyCode {
+  return readDeclaredPageCurrency(doc) ?? inferDollarCurrencyFromHostname(hostname)
+}
+
+/**
+ * Resolves symbol-family-safe PriceParseOptions from page metadata + hostname.
+ * Prevents non-dollar page currencies (e.g. eBay serving JPY in Japan) from
+ * ever poisoning bare "$" symbols.
+ */
+export function detectPageCurrencyOptions(doc: Document, hostname: string): PriceParseOptions {
+  return resolvePageCurrencyHints(readDeclaredPageCurrency(doc), hostname)
 }

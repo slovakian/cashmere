@@ -2,7 +2,6 @@ import {
   DEFAULT_SETTINGS,
   resolvePageActivation,
   type CashmereSettings,
-  type CurrencyCode,
 } from '@cashmere/shared'
 import {
   getBrowserApi,
@@ -13,7 +12,7 @@ import {
 import { CostAnnotator } from './annotator'
 import {
   classifyPageSignals,
-  detectPageCurrencyHint,
+  detectPageCurrencyOptions,
   extractDocumentSignals,
   isNonShoppingHost,
 } from './classifier'
@@ -37,7 +36,6 @@ export default function initial() {
 
   let settings: CashmereSettings = { ...DEFAULT_SETTINGS, siteOverrides: {} }
   let autoDetectedCommerce = false
-  let pageCurrencyHint: CurrencyCode = 'USD'
   let painted = false
   let flushScheduled = false
   let selfMutating = false
@@ -134,13 +132,11 @@ export default function initial() {
     const root = document.body ?? document.documentElement
     if (!root) return
 
-    pageCurrencyHint = detectPageCurrencyHint(document, hostname)
+    const parseOptions = detectPageCurrencyOptions(document, hostname)
 
     selfMutating = true
     try {
-      const targets = scanPriceTargets(root, {
-        defaultDollarCurrency: pageCurrencyHint,
-      })
+      const targets = scanPriceTargets(root, parseOptions)
       annotator.applyTargets(targets, settings, hasBrowserPainted(), allowInlineOnUserAction)
     } finally {
       selfMutating = false

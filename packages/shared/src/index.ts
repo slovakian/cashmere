@@ -1,4 +1,5 @@
 export * from './currencies.ts'
+export * from './dual-currency.ts'
 export * from './price-parser.ts'
 export * from './settings.ts'
 export * from './time-cost.ts'

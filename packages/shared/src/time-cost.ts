@@ -3,6 +3,7 @@ import type {
   BillingPeriod,
   CashmereSettings,
   DisplayMode,
+  PageExchangeRates,
   PurchasePrice,
   TimeCost,
   VisualStyle,
@@ -74,14 +75,15 @@ function formatSingleDuration(minutes: number, settings: CashmereSettings): stri
 function toMinutes(
   amount: number,
   currency: PurchasePrice['currency'],
-  settings: CashmereSettings
+  settings: CashmereSettings,
+  pageRates?: PageExchangeRates
 ): number | null {
   if (settings.effectiveWage === null || settings.effectiveWage <= 0) return null
   if (!Number.isFinite(amount) || amount <= 0) return null
   if (currency !== settings.homeCurrency && !settings.convertForeignCurrencies) {
     return null
   }
-  const converted = convertCurrency(amount, currency, settings.homeCurrency)
+  const converted = convertCurrency(amount, currency, settings.homeCurrency, pageRates)
   if (converted === null || converted <= 0) return null
   return (converted / settings.effectiveWage) * 60
 }
@@ -93,9 +95,10 @@ function toMinutes(
  */
 export function calculateTimeCost(
   price: PurchasePrice,
-  settings: CashmereSettings
+  settings: CashmereSettings,
+  pageRates?: PageExchangeRates
 ): TimeCost | null {
-  const minMinutes = toMinutes(price.amount, price.currency, settings)
+  const minMinutes = toMinutes(price.amount, price.currency, settings, pageRates)
   if (minMinutes === null) return null
 
   const effectiveThreshold = settings.showUnderOneMinute
@@ -105,7 +108,7 @@ export function calculateTimeCost(
   const suffix = price.billingPeriod ? PERIOD_SUFFIX[price.billingPeriod] : ''
 
   if (price.maxAmount !== undefined && price.maxAmount > price.amount) {
-    const maxMinutes = toMinutes(price.maxAmount, price.currency, settings)
+    const maxMinutes = toMinutes(price.maxAmount, price.currency, settings, pageRates)
     if (maxMinutes === null) return null
     if (maxMinutes < effectiveThreshold) return null
 

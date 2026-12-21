@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { parsePurchasePrice, parsePurchasePricesInText } from '../src/price-parser.ts'
+import {
+  parsePurchasePrice,
+  parsePurchasePricesInText,
+  parsePurchasePriceWithAlternative,
+} from '../src/price-parser.ts'
 
 describe('Purchase Price parser', () => {
   test('parses standard single prices across global currencies and number formats', () => {
@@ -118,5 +122,68 @@ describe('Purchase Price parser', () => {
     expect(matches).toHaveLength(2)
     expect(matches[0]?.price).toEqual({ amount: 29, currency: 'USD', billingPeriod: 'month' })
     expect(matches[1]?.price).toEqual({ amount: 79, currency: 'USD', billingPeriod: 'month' })
+  })
+
+  test('parses marketplace-spaced currency prefixes and East Asian suffixes cleanly', () => {
+    expect(parsePurchasePrice('US $77.01')).toEqual({ amount: 77.01, currency: 'USD' })
+    expect(parsePurchasePrice('AU $89.00')).toEqual({ amount: 89, currency: 'AUD' })
+    expect(parsePurchasePrice('C $45.00')).toEqual({ amount: 45, currency: 'CAD' })
+    expect(parsePurchasePrice('CA $45.00')).toEqual({ amount: 45, currency: 'CAD' })
+    expect(parsePurchasePrice('EUR €29,99')).toEqual({ amount: 29.99, currency: 'EUR' })
+    expect(parsePurchasePrice('GBP £19.95')).toEqual({ amount: 19.95, currency: 'GBP' })
+    expect(parsePurchasePrice('JPY ¥12,459')).toEqual({ amount: 12459, currency: 'JPY' })
+    expect(parsePurchasePrice('CN ¥199')).toEqual({ amount: 199, currency: 'CNY' })
+    expect(parsePurchasePrice('12,459円')).toEqual({ amount: 12459, currency: 'JPY' })
+    expect(parsePurchasePrice('25,000원')).toEqual({ amount: 25000, currency: 'KRW' })
+
+    // Labels before "C $" like "Plan C $29" or "USB-C $29" stay USD, not CAD
+    expect(parsePurchasePrice('Plan C $29')).toEqual({ amount: 29, currency: 'USD' })
+    expect(parsePurchasePrice('USB-C $29')).toEqual({ amount: 29, currency: 'USD' })
+  })
+
+  test('skips eBay-style spaced savings and coupon strings', () => {
+    expect(parsePurchasePrice('Save US $222.99 (74% off)')).toBeNull()
+    expect(parsePurchasePrice('Save up to US $50.00')).toBeNull()
+    expect(parsePurchasePrice('You save C $15.00')).toBeNull()
+    expect(parsePurchasePrice('JPY 1,004 off shipping with code SHIPDEAL30Q4')).toBeNull()
+  })
+
+  test('never lets a non-dollar defaultDollarCurrency corrupt bare $ at runtime', () => {
+    expect(
+      parsePurchasePrice('$77.01', { defaultDollarCurrency: 'JPY' as never })
+    ).toEqual({ amount: 77.01, currency: 'USD' })
+    expect(
+      parsePurchasePrice('US $77.01', { defaultDollarCurrency: 'JPY' as never })
+    ).toEqual({ amount: 77.01, currency: 'USD' })
+  })
+
+  test('parses single-element dual-currency equivalents cleanly with primary + alternative', () => {
+    expect(parsePurchasePriceWithAlternative('US $77.01 (Approximately JPY 12,459)')).toEqual({
+      price: { amount: 77.01, currency: 'USD' },
+      alternativePrice: { amount: 12459, currency: 'JPY' },
+      isApproxHint: false,
+    })
+
+    expect(parsePurchasePriceWithAlternative('€49.99 (≈ $54.30)')).toEqual({
+      price: { amount: 49.99, currency: 'EUR' },
+      alternativePrice: { amount: 54.3, currency: 'USD' },
+      isApproxHint: false,
+    })
+
+    expect(parsePurchasePriceWithAlternative('US $77.01 ~ JPY 12,459')).toEqual({
+      price: { amount: 77.01, currency: 'USD' },
+      alternativePrice: { amount: 12459, currency: 'JPY' },
+      isApproxHint: false,
+    })
+
+    // Reverse order when approx comes first -> canonical non-approx becomes primary
+    expect(parsePurchasePriceWithAlternative('Approx. JPY 12,459 / US $77.01')).toEqual({
+      price: { amount: 77.01, currency: 'USD' },
+      alternativePrice: { amount: 12459, currency: 'JPY' },
+      isApproxHint: false,
+    })
+
+    // Unrelated two-currency string (e.g. price + shipping) is NOT falsely paired
+    expect(parsePurchasePriceWithAlternative('US $77.01 + JPY 1,004 shipping')).toBeNull()
   })
 })

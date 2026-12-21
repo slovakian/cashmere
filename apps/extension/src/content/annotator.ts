@@ -1,7 +1,10 @@
 import {
+  buildPageExchangeRates,
   calculateTimeCost,
   formatCostAnnotation,
+  selectBestPriceForTimeCost,
   type CashmereSettings,
+  type DualCurrencyPair,
   type PurchasePrice,
   type TimeCost,
 } from '@cashmere/shared'
@@ -370,8 +373,25 @@ export class CostAnnotator {
 
     const plans: PlannedUpdate[] = []
 
+    // Extract live page-calibrated FX rates from any verified dual-currency pairs on this page
+    // (zero allocation on single-currency pages, zero network calls).
+    let dualPairs: DualCurrencyPair[] | null = null
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i]!
+      if (t.alternativePrice) {
+        if (!dualPairs) dualPairs = []
+        dualPairs.push({ primary: t.price, alternative: t.alternativePrice })
+      }
+    }
+    const pageRates = dualPairs ? buildPageExchangeRates(dualPairs) : undefined
+
     for (const target of targets) {
-      const timeCost = calculateTimeCost(target.price, settings)
+      const effectivePrice = selectBestPriceForTimeCost(
+        target.price,
+        target.alternativePrice,
+        settings.homeCurrency
+      )
+      const timeCost = calculateTimeCost(effectivePrice, settings, pageRates)
       if (!timeCost) continue
 
       const el = target.element

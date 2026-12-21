@@ -220,6 +220,54 @@ const BANK_HTML = `<!doctype html>
 </body>
 </html>`
 
+const EBAY_DUAL_CURRENCY_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>New Men's Malbon Rain Golf Jacket | eBay</title>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Product","name":"Malbon Rain Golf Jacket","offers":{"@type":"Offer","price":"12459","priceCurrency":"JPY"}}
+  </script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; line-height: 1.5; }
+    .strike { text-decoration: line-through; color: #767676; }
+    .clipped { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); }
+  </style>
+</head>
+<body>
+  <h1>New Men's Malbon Rain Golf Jacket</h1>
+  <div class="x-bin-price">
+    <div class="x-bin-price__content">
+      <div class="x-price-primary" data-testid="x-price-primary">
+        <span id="ebay-primary" class="ux-textspans">US $77.01</span>
+      </div>
+      <div class="x-price-approx" data-testid="x-price-approx">
+        <span class="ux-textspans">Approximately</span>
+        <span class="x-price-approx__price">
+          <span id="ebay-approx" class="ux-textspans">JPY 12,459</span>
+          <span class="clipped">Approximately JPY 12,459</span>
+        </span>
+      </div>
+    </div>
+    <div class="x-additional-info">
+      <div>List price <span id="ebay-list" class="strike">US $300.00</span></div>
+      <div id="ebay-save"><span>Save </span><span id="ebay-save-val">US $222.99</span><span> (74% off)</span></div>
+    </div>
+  </div>
+  <div id="ebay-coupon">JPY 1,004 off shipping with code SHIPDEAL30Q4</div>
+  <section class="related">
+    <h2>Similar items</h2>
+    <div class="card">
+      <a href="/itm/2"><span id="usd-only-related">US $50.00</span></a>
+    </div>
+    <div class="card">
+      <a href="/itm/3"><span id="inline-dual">€49.99 (≈ $54.30)</span></a>
+    </div>
+  </section>
+  <button type="button">Buy It Now</button>
+</body>
+</html>`
+
 function buildStorageBootstrapScript(settingsObj: Record<string, unknown> | null): string {
   const initialMap = settingsObj ? { cashmere_settings_v1: settingsObj } : {}
   return `
@@ -306,6 +354,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         }
         if (path === '/bank') {
           return new Response(BANK_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+        }
+        if (path === '/itm/ebay-japan') {
+          return new Response(EBAY_DUAL_CURRENCY_HTML, {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
         }
         return new Response('not found', { status: 404 })
       },
@@ -608,6 +661,94 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(count).toBe(0)
     } finally {
       await unsetWage.dispose()
+    }
+  })
+
+  test('handles dual-currency eBay Japan listing cleanly for both USD and JPY earners with live FX calibration and CLS === 0', async () => {
+    // Scenario 1: USD earner ($30/hr) located in Japan viewing eBay (priceCurrency: JPY)
+    const usdRun = await runPageScenario('/itm/ebay-japan', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'inline',
+      visualStyle: 'subtle',
+      convertForeignCurrencies: true,
+      revision: 1,
+    })
+
+    try {
+      const r = await usdRun.client.evaluate<{
+        cls: number
+        primaryCost: string | null
+        approxCost: string | null
+        listCost: string | null
+        saveCost: string | null
+        saveValCost: string | null
+        couponCost: string | null
+        relatedCost: string | null
+        inlineDualCost: string | null
+      }>(`({
+        cls: globalThis.__cashmereCls,
+        primaryCost: document.getElementById('ebay-primary')?.getAttribute('data-cashmere-cost') ?? null,
+        approxCost: document.getElementById('ebay-approx')?.getAttribute('data-cashmere-cost') ?? null,
+        listCost: document.getElementById('ebay-list')?.getAttribute('data-cashmere-cost') ?? null,
+        saveCost: document.getElementById('ebay-save')?.getAttribute('data-cashmere-cost') ?? null,
+        saveValCost: document.getElementById('ebay-save-val')?.getAttribute('data-cashmere-cost') ?? null,
+        couponCost: document.getElementById('ebay-coupon')?.getAttribute('data-cashmere-cost') ?? null,
+        relatedCost: document.getElementById('usd-only-related')?.getAttribute('data-cashmere-cost') ?? null,
+        inlineDualCost: document.getElementById('inline-dual')?.getAttribute('data-cashmere-cost') ?? null,
+      })`)
+
+      expect(r.cls).toBe(0)
+      // US $77.01 at $30/hr = 154m = (2h 34m), NOT poisoned by JPY into 1m!
+      expect(r.primaryCost).toBe('(2h 34m)')
+      // Redundant "Approximately JPY 12,459" is folded & suppressed
+      expect(r.approxCost).toBeNull()
+      // Strikethrough list price, split-span savings, and shipping coupon are skipped
+      expect(r.listCost).toBeNull()
+      expect(r.saveCost).toBeNull()
+      expect(r.saveValCost).toBeNull()
+      expect(r.couponCost).toBeNull()
+      // Secondary USD-only item: $50 / $30 = 1h 40m
+      expect(r.relatedCost).toBe('(1h 40m)')
+      // Inline dual currency "€49.99 (≈ $54.30)" uses exact USD $54.30 -> 1h 49m
+      expect(r.inlineDualCost).toBe('(1h 49m)')
+    } finally {
+      await usdRun.dispose()
+    }
+
+    // Scenario 2: JPY earner (¥4,500/hr) viewing the exact same eBay listing
+    const jpyRun = await runPageScenario('/itm/ebay-japan', {
+      effectiveWage: 4500,
+      homeCurrency: 'JPY',
+      enabled: true,
+      displayMode: 'inline',
+      visualStyle: 'subtle',
+      convertForeignCurrencies: true,
+      revision: 1,
+    })
+
+    try {
+      const r = await jpyRun.client.evaluate<{
+        cls: number
+        primaryCost: string | null
+        approxCost: string | null
+        relatedCost: string | null
+      }>(`({
+        cls: globalThis.__cashmereCls,
+        primaryCost: document.getElementById('ebay-primary')?.getAttribute('data-cashmere-cost') ?? null,
+        approxCost: document.getElementById('ebay-approx')?.getAttribute('data-cashmere-cost') ?? null,
+        relatedCost: document.getElementById('usd-only-related')?.getAttribute('data-cashmere-cost') ?? null,
+      })`)
+
+      expect(r.cls).toBe(0)
+      // Uses eBay's exact live JPY 12,459 (12459 / 4500 * 60 = 166.1m -> 2h 46m), anchored on primary US $77.01!
+      expect(r.primaryCost).toBe('(2h 46m)')
+      expect(r.approxCost).toBeNull()
+      // Secondary USD-only item ($50) uses page-calibrated live FX rate (12459/77.01 = 161.78 JPY/USD -> ¥8,089 -> 1h 48m, vs stale 152 -> 1h 41m)!
+      expect(r.relatedCost).toBe('(1h 48m)')
+    } finally {
+      await jpyRun.dispose()
     }
   })
 })
