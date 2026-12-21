@@ -6,8 +6,9 @@
   "license": "MIT",
   "type": "module",
   "devDependencies": {
-    "typescript": "7.0.2",
-    "extension": "^4.5.1"
+    "extension": "^4.5.1",
+    "tla": "^0.0.24",
+    "typescript": "7.0.2"
   },
   "scripts": {
     "dev": "extension dev",
