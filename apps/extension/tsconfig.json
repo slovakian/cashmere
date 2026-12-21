@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false
+  },
+  "include": ["src", "test", "spec", "extension-env.d.ts", "browser-global.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}

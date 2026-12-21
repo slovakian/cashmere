@@ -25,9 +25,13 @@ yarn-error.log*
 
 # extension.js
 extension-env.d.ts
+browser-global.d.ts
 
 # extension.js local session state
 .extension-js
+
+# alchemy local state
+.alchemy
 
 # local env files
 .env*

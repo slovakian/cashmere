@@ -1,0 +1,26 @@
+{
+  "name": "@cashmere/extension",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@cashmere/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "extension": "^4.5.1"
+  },
+  "scripts": {
+    "dev": "extension dev",
+    "start": "extension start",
+    "build": "extension build",
+    "preview": "extension preview",
+    "build:chrome": "extension build --browser chrome",
+    "build:firefox": "extension build --browser firefox",
+    "build:edge": "extension build --browser edge",
+    "doctor": "extension doctor",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "tla": "bun ../../node_modules/.bin/tla spec/settings-sync.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/annotation-lifecycle.tla.ts -noTE"
+  }
+}
