@@ -45,9 +45,43 @@ export default function initial() {
   let observer: MutationObserver | null = null
   let unsubStorage: (() => void) | null = null
 
-  // Mark post-paint only after initial document parsing finishes and a frame commits
+  let paintObserver: PerformanceObserver | null = null
+  let initialSettingsLoaded = false
+
+  // Track the browser's actual first paint via Paint Timing API so inline annotations
+  // land pre-paint with guaranteed 0 CLS, even on sub-millisecond cached pages.
+  const hasBrowserPainted = (): boolean => {
+    if (painted) return true
+    try {
+      if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
+        if (performance.getEntriesByType('paint').length > 0) {
+          painted = true
+          return true
+        }
+      }
+    } catch {
+      // Ignore environments without Paint Timing API
+    }
+    return false
+  }
+
+  try {
+    if (typeof PerformanceObserver !== 'undefined') {
+      paintObserver = new PerformanceObserver((list) => {
+        if (list.getEntries().length > 0) {
+          painted = true
+          paintObserver?.disconnect()
+          paintObserver = null
+        }
+      })
+      paintObserver.observe({ type: 'paint', buffered: true })
+    }
+  } catch {
+    paintObserver = null
+  }
+
   const markPaintedAfterInitialFrame = () => {
-    if (destroyed) return
+    if (destroyed || !initialSettingsLoaded) return
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         painted = true
@@ -55,15 +89,16 @@ export default function initial() {
     })
   }
 
-  if (document.readyState === 'complete') {
-    markPaintedAfterInitialFrame()
+  if (document.readyState !== 'loading') {
+    hasBrowserPainted()
   } else {
     document.addEventListener(
       'DOMContentLoaded',
       () => {
-        // Re-evaluate classifier once full head/body metadata & CTAs are parsed, BEFORE paint
-        runFlush(false)
-        markPaintedAfterInitialFrame()
+        if (initialSettingsLoaded) {
+          runFlush(false)
+          markPaintedAfterInitialFrame()
+        }
       },
       { once: true }
     )
@@ -106,7 +141,7 @@ export default function initial() {
       const targets = scanPriceTargets(root, {
         defaultDollarCurrency: pageCurrencyHint,
       })
-      annotator.applyTargets(targets, settings, painted, allowInlineOnUserAction)
+      annotator.applyTargets(targets, settings, hasBrowserPainted(), allowInlineOnUserAction)
     } finally {
       selfMutating = false
     }
@@ -125,6 +160,8 @@ export default function initial() {
 
   const startObserver = () => {
     if (observer || destroyed) return
+    const targetNode = document.documentElement ?? document
+    if (!targetNode) return
     observer = new MutationObserver((mutations) => {
       if (selfMutating || destroyed) return
       // Ignore mutations solely inside our own overlay or data-cashmere-* attributes
@@ -137,7 +174,7 @@ export default function initial() {
         return
       }
     })
-    observer.observe(document.documentElement, {
+    observer.observe(targetNode, {
       childList: true,
       subtree: true,
       characterData: true,
@@ -200,13 +237,22 @@ export default function initial() {
     const fast = await readLocalSettingsFast()
     if (destroyed) return
     if (fast) {
+      initialSettingsLoaded = true
       applySettings(fast, false)
+      if (document.readyState !== 'loading') {
+        markPaintedAfterInitialFrame()
+      }
     }
 
     const authoritative = await readSettings()
     if (destroyed) return
+    const firstLoad = !initialSettingsLoaded
+    initialSettingsLoaded = true
     if (!fast || authoritative.revision > fast.revision) {
       applySettings(authoritative, false)
+    }
+    if (firstLoad && document.readyState !== 'loading') {
+      markPaintedAfterInitialFrame()
     }
 
     unsubStorage = subscribeSettings(authoritative.revision, (updated) => {
@@ -216,6 +262,8 @@ export default function initial() {
 
   return () => {
     destroyed = true
+    paintObserver?.disconnect()
+    paintObserver = null
     stopObserver()
     unsubStorage?.()
     api.runtime?.onMessage?.removeListener(handleMessage)

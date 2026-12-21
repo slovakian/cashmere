@@ -206,11 +206,14 @@ export function scanPriceTargets(
       const parsed = parsePurchasePrice(visibleText, options)
 
       if (parsed) {
-        // Check if any single child already parses to the exact same price — if so, descend for tighter placement!
+        // Check if any single non-decorative child already parses to the exact same price —
+        // if so, descend for tighter placement. Keep accessible split-price wrappers
+        // (e.g. Amazon's `.a-price` whose visual child is `aria-hidden="true"`).
         let tighterChildOwnsPrice = false
         for (let i = 0; i < el.children.length; i++) {
           const child = el.children[i]!
           if (SKIP_TAGS.has(child.tagName) || isHiddenOrScreenReaderOnly(child)) continue
+          if (child.getAttribute('aria-hidden') === 'true') continue
           const childVisible = extractVisiblePriceText(child)
           if (!childVisible) continue
           const childParsed = parsePurchasePrice(childVisible, options)
