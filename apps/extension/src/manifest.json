@@ -5,11 +5,14 @@
   "version": "1.0.0",
   "firefox:browser_specific_settings": {
     "gecko": {
-      "id": "{a6ebc34d-bb58-444c-be12-d8a941fa5934}"
+      "id": "{a6ebc34d-bb58-444c-be12-d8a941fa5934}",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   },
   "name": "Cashmere",
-  "description": "Adds a sidebar panel to the browser with a simple page.",
+  "description": "See the Time Cost of Purchase Prices online, calculated from your Effective Wage. Free, open-source, 100% offline.",
   "icons": {
     "16": "images/icon-16.png",
     "32": "images/icon-32.png",
@@ -25,7 +28,8 @@
       "64": "images/icon-64.png",
       "128": "images/icon-128.png"
     },
-    "default_title": "Cashmere"
+    "default_title": "Cashmere",
+    "default_popup": "popup/index.html"
   },
   "firefox:browser_action": {
     "default_icon": {
@@ -35,24 +39,22 @@
       "64": "images/icon-64.png",
       "128": "images/icon-128.png"
     },
-    "default_title": "Cashmere"
-  },
-  "chromium:side_panel": {
-    "default_path": "sidebar/index.html",
-    "default_title": "Cashmere"
-  },
-  "firefox:sidebar_action": {
-    "default_panel": "sidebar/index.html",
     "default_title": "Cashmere",
-    "browser_style": false
+    "default_popup": "popup/index.html"
   },
-  "chromium:permissions": [
-    "sidePanel",
-    "tabs"
+  "permissions": [
+    "storage",
+    "activeTab"
   ],
-  "firefox:permissions": [
-    "tabs"
-  ],
+  "commands": {
+    "toggle-cashmere": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "Toggle Cashmere on or off"
+    }
+  },
   "background": {
     "chromium:service_worker": "background.ts",
     "firefox:scripts": [
@@ -62,11 +64,13 @@
   "content_scripts": [
     {
       "matches": [
-        "<all_urls>"
+        "http://*/*",
+        "https://*/*"
       ],
       "js": [
         "content/scripts.ts"
-      ]
+      ],
+      "run_at": "document_start"
     }
   ]
 }
