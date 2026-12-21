@@ -20,7 +20,7 @@ Last updated: 2026-12-21
 section per extra language, headed "## Listing (pt-BR)" with that folder's
 language code and holding the same Name, Summary and Description lines. -->
 
-- Name: WageSlav3
+- Name: Cashmere
   <!-- The store title, 100 characters at most on every store. -->
 - Summary: Adds a sidebar panel to the browser.
   <!-- Chrome's summary, 132 characters at most. It doubles as the Safari

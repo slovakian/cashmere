@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "wageslav3",
+      "name": "cashmere",
       "devDependencies": {
         "extension": "^4.5.1",
         "tla": "^0.0.24",

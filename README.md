@@ -1,6 +1,6 @@
 <a href="https://extension.js.org" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Powered%20by%20%7C%20Extension.js-0065e6" alt="Powered by Extension.js" align="right" /></a>
 
-# WageSlav3
+# Cashmere
 
 > Adds a sidebar panel to the browser with a simple page.
 

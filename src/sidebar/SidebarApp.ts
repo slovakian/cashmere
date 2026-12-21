@@ -17,7 +17,7 @@ function SidebarApp() {
 
   const title = document.createElement('h1')
   title.className = 'sidebar_title'
-  title.textContent = 'Sidebar Panel'
+  title.textContent = 'Cashmere'
 
   const link = document.createElement('a')
   link.href = 'https://extension.js.org'
