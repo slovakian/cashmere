@@ -1,6 +1,6 @@
 # Store metadata
 
-Last updated: 2026-12-22
+Last updated: 2026-12-28
 
 ## Listing
 
@@ -18,17 +18,19 @@ Last updated: 2026-12-22
 - Category: Tools
 - Language: en
 - License: MIT
-- Support email: TODO the address users and reviewers write to
-- Homepage: TODO the project or company site URL
+- Support email: jasonprocka@gmail.com
+- Homepage: https://cashmere.procka.org
 - Search terms: price converter, time cost, effective wage, mindful shopping, budgeting, hours worked, productivity
 
 ## Privacy and data use
 
-- Privacy policy URL: TODO
+- Privacy policy URL: https://cashmere.procka.org/privacy/
 - Data collected: None. Cashmere makes zero network requests, contains zero analytics or telemetry, and stores only user preferences (Effective Wage, display settings, and Site Overrides) in browser storage.sync / storage.local.
 - Firefox data collection: `browser_specific_settings.gecko.data_collection_permissions.required = ["none"]`.
 
 ## Chrome Web Store
+
+- Visibility: public
 
 ### Single purpose
 
@@ -52,10 +54,16 @@ Remote code: None. Cashmere executes only locally bundled JavaScript/CSS with ze
 
 ## Firefox Add-ons
 
+- Add-on ID: {a6ebc34d-bb58-444c-be12-d8a941fa5934}
+
 ### Reviewer notes
 
 Build from source with Bun (`bun --version`) and Node (`node --version`):
 run `bun install`, then `bun run build:firefox`. The upload is `apps/extension/dist/firefox`, byte for byte.
+
+### Release notes
+
+Initial Cashmere release on Firefox. Display the Time Cost of online Purchase Prices based on your Effective Wage, with inline/floating/replace/hover modes, 1-click Site Overrides, and ~40 bundled currencies.
 
 ## Version history
 
