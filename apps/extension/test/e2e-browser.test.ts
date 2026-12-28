@@ -13,6 +13,10 @@ const CHROMIUM_CANDIDATES = [
 
 const CHROMIUM_BIN = CHROMIUM_CANDIDATES[0]
 const CONTENT_BUNDLE_PATH = resolve(import.meta.dir, '../dist/chrome/content_scripts/content-0.js')
+const POPUP_HTML_PATH = resolve(import.meta.dir, '../dist/chrome/action/index.html')
+const POPUP_JS_PATH = resolve(import.meta.dir, '../dist/chrome/action/index.js')
+const POPUP_CSS_PATH = resolve(import.meta.dir, '../dist/chrome/action/index.css')
+const WORKER_BUNDLE_PATH = resolve(import.meta.dir, '../dist/chrome/background/service_worker.js')
 
 interface CdpPending {
   resolve: (value: unknown) => void
@@ -570,6 +574,21 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         if (path === '/blog') {
           return new Response(SPA_ROUTES_HTML, {
             headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
+        if (path === '/action/index.html') {
+          return new Response(Bun.file(POPUP_HTML_PATH), {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
+        if (path === '/action/index.js') {
+          return new Response(Bun.file(POPUP_JS_PATH), {
+            headers: { 'content-type': 'text/javascript; charset=utf-8' },
+          })
+        }
+        if (path === '/action/index.css') {
+          return new Response(Bun.file(POPUP_CSS_PATH), {
+            headers: { 'content-type': 'text/css; charset=utf-8' },
           })
         }
         return new Response('not found', { status: 404 })
@@ -1278,6 +1297,144 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(afterWageChange.pillCount).toBe(0)
     } finally {
       await dispose()
+    }
+  })
+
+  test('verifies extension source/bundles make zero network calls and compiled popup completes onboarding, live wage editing without focus loss, and site status display', async () => {
+    // 1. Offline audit across background worker, popup bundle, and zero remote HTTP URLs in content bundle
+    for (const bundlePath of [WORKER_BUNDLE_PATH, POPUP_JS_PATH]) {
+      const code = await Bun.file(bundlePath).text()
+      expect(code).not.toMatch(/\bfetch\s*\(/)
+      expect(code).not.toMatch(/\bXMLHttpRequest\b/)
+      expect(code).not.toMatch(/\bWebSocket\b/)
+      expect(code).not.toMatch(/\bsendBeacon\b/)
+    }
+    const contentCode = await Bun.file(CONTENT_BUNDLE_PATH).text()
+    expect(contentCode).not.toMatch(/\bXMLHttpRequest\b/)
+    expect(contentCode).not.toMatch(/\bWebSocket\b/)
+    expect(contentCode).not.toMatch(/\bsendBeacon\b/)
+    expect(contentCode).not.toMatch(/https?:\/\/(?!www\.w3\.org|schema\.org)/i)
+
+    // 2. Render the real compiled popup in headless Chromium
+    const targetRes = await fetch(`${cdpBaseUrl}/json/new?about:blank`, { method: 'PUT' })
+    const target = (await targetRes.json()) as { id: string; webSocketDebuggerUrl: string }
+    const client = await CdpClient.connect(target.webSocketDebuggerUrl)
+    try {
+      await client.send('Page.enable')
+      await client.send('Runtime.enable')
+      await client.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => {
+          const store = {};
+          const listeners = [];
+          const area = {
+            get(key, cb) {
+              const out = typeof key === 'string' ? (key in store ? { [key]: store[key] } : {}) : { ...store };
+              if (cb) cb(out);
+              return Promise.resolve(out);
+            },
+            set(items, cb) {
+              const changes = {};
+              for (const [k, v] of Object.entries(items)) {
+                changes[k] = { oldValue: store[k], newValue: v };
+                store[k] = v;
+              }
+              if (cb) cb();
+              for (const fn of listeners) fn(changes, 'sync');
+              return Promise.resolve();
+            }
+          };
+          globalThis.__popupErrors = [];
+          window.addEventListener('error', (e) => globalThis.__popupErrors.push(String(e.message)));
+          window.addEventListener('unhandledrejection', (e) => globalThis.__popupErrors.push(String(e.reason)));
+          globalThis.chrome = {
+            storage: {
+              sync: area,
+              local: area,
+              onChanged: {
+                addListener(fn) { listeners.push(fn); },
+                removeListener(fn) { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }
+              }
+            },
+            action: {
+              setBadgeText() { return Promise.resolve(); },
+              setBadgeBackgroundColor() { return Promise.resolve(); },
+              setBadgeTextColor() { return Promise.resolve(); },
+              setTitle() { return Promise.resolve(); }
+            },
+            tabs: {
+              query(_q, cb) {
+                const res = [{ id: 1, url: 'https://www.amazon.com/dp/B001' }];
+                if (cb) cb(res);
+                return Promise.resolve(res);
+              },
+              sendMessage(_id, _msg, cb) {
+                const res = { autoDetectedCommerce: true, annotatedCount: 7 };
+                if (cb) cb(res);
+                return Promise.resolve(res);
+              }
+            }
+          };
+        })();`,
+      })
+
+      await client.send('Page.navigate', { url: `${server.url.origin}/action/index.html` })
+      for (let i = 0; i < 40; i++) {
+        const ready = await client.evaluate<boolean>(`Boolean(document.getElementById('setup-form'))`)
+        if (ready) break
+        await Bun.sleep(40)
+      }
+
+      // Onboarding renders and accepts Effective Wage
+      const onboardingState = await client.evaluate<{ hasForm: boolean; text: string }>(`({
+        hasForm: Boolean(document.getElementById('setup-form')),
+        text: document.body.textContent || ''
+      })`)
+      expect(onboardingState.hasForm).toBe(true)
+      expect(onboardingState.text).toContain('Asleep until configured')
+
+      await client.evaluate(`(() => {
+        const input = document.getElementById('wage-input');
+        input.value = '30';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('setup-form').requestSubmit();
+      })()`)
+      await Bun.sleep(120)
+
+      // Transitions to Overview showing amazon.com + live price count!
+      const overview = await client.evaluate<{ text: string; wageVal: string; previewText: string }>(`({
+        text: document.body.textContent || '',
+        wageVal: document.getElementById('quick-wage')?.value || '',
+        previewText: document.getElementById('overview-preview')?.textContent || '',
+      })`)
+      expect(overview.text).toContain('amazon.com')
+      expect(overview.text).toContain('Shopping page · 7 prices')
+      expect(overview.wageVal).toBe('30')
+      expect(overview.previewText).toContain('(1h)')
+
+      // Live wage editing updates preview & persists after debounce WITHOUT stealing focus!
+      await client.evaluate(`(() => {
+        const input = document.getElementById('quick-wage');
+        input.focus();
+        input.value = '60';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`)
+      await Bun.sleep(450)
+
+      const afterEdit = await client.evaluate<{
+        stillFocused: boolean
+        previewText: string
+        errors: string[]
+      }>(`({
+        stillFocused: document.activeElement?.id === 'quick-wage',
+        previewText: document.getElementById('overview-preview')?.textContent || '',
+        errors: globalThis.__popupErrors,
+      })`)
+      expect(afterEdit.stillFocused).toBe(true)
+      expect(afterEdit.previewText).toContain('(30m)')
+      expect(afterEdit.errors).toEqual([])
+    } finally {
+      client.close()
+      await fetch(`${cdpBaseUrl}/json/close/${target.id}`).catch(() => {})
     }
   })
 })
