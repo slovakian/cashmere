@@ -268,6 +268,147 @@ const EBAY_DUAL_CURRENCY_HTML = `<!doctype html>
 </body>
 </html>`
 
+const FLOATING_STRESS_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Floating Pill Stress Storefront</title>
+  <meta property="og:type" content="product" />
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0; min-height: 2400px; }
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      height: 64px;
+      background: #ffffff;
+      border-bottom: 1px solid #ddd;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+    }
+    .content { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+    #spacer-banner { height: 20px; background: #eee; }
+    .price-row { display: inline-block; padding: 4px 8px; }
+    .carousel {
+      width: 320px;
+      height: 70px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #ccc;
+      position: relative;
+    }
+    .carousel-track {
+      display: flex;
+      width: 900px;
+      height: 100%;
+      align-items: center;
+    }
+    .carousel-item {
+      flex: 0 0 300px;
+      padding: 0 16px;
+    }
+    .accordion-closed {
+      max-height: 0;
+      overflow: hidden;
+    }
+    .vis-hidden { visibility: hidden; }
+    .opacity-zero { opacity: 0; }
+    .card-with-link {
+      position: relative;
+      width: 240px;
+      padding: 16px;
+      border: 1px solid #ccc;
+    }
+    .stretched-link {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      z-index: 2;
+    }
+    .fixed-bar {
+      position: fixed;
+      bottom: 12px;
+      right: 24px;
+      padding: 10px 16px;
+      background: #fafafa;
+      border: 1px solid #ccc;
+      z-index: 40;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      min-width: 260px;
+    }
+    .author-after::after {
+      content: " ★";
+      color: #d97706;
+    }
+  </style>
+</head>
+<body>
+  <header class="sticky-header">Sticky Store Header</header>
+  <main class="content">
+    <div id="spacer-banner"></div>
+    <div><span id="normal-scroll-price" class="price-row">$30.00</span></div>
+
+    <div id="carousel" class="carousel">
+      <div class="carousel-track">
+        <div class="carousel-item"><span id="carousel-in">$45.00</span></div>
+        <div class="carousel-item"><span>Spacer</span></div>
+        <div class="carousel-item"><span id="carousel-out">$60.00</span></div>
+      </div>
+    </div>
+
+    <div class="accordion-closed">
+      <span id="accordion-price">$75.00</span>
+    </div>
+
+    <div class="vis-hidden">
+      <span id="hidden-vis-price">$90.00</span>
+    </div>
+
+    <div class="opacity-zero">
+      <span id="zero-opacity-price">$105.00</span>
+    </div>
+
+    <div class="card-with-link">
+      <a class="stretched-link" href="#item" aria-label="View item"></a>
+      <span id="stretched-link-price">$120.00</span>
+    </div>
+
+    <div>
+      <span id="author-after-price" class="author-after">$165.00</span>
+    </div>
+
+    <div style="height: 1500px;"></div>
+  </main>
+
+  <div class="fixed-bar">
+    <span id="fixed-bar-price">$150.00</span>
+    <button type="button">Checkout</button>
+  </div>
+
+  <div id="modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="modal-price">$135.00</span>
+    </div>
+  </div>
+</body>
+</html>`
+
 function buildStorageBootstrapScript(settingsObj: Record<string, unknown> | null): string {
   const initialMap = settingsObj ? { cashmere_settings_v1: settingsObj } : {}
   return `
@@ -360,6 +501,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
             headers: { 'content-type': 'text/html; charset=utf-8' },
           })
         }
+        if (path === '/floating-stress') {
+          return new Response(FLOATING_STRESS_HTML, {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
         return new Response('not found', { status: 404 })
       },
     })
@@ -372,6 +518,7 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       [
         CHROMIUM_BIN!,
         '--headless=new',
+        '--window-size=1280,900',
         '--no-first-run',
         '--no-default-browser-check',
         '--disable-gpu',
@@ -749,6 +896,180 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(r.relatedCost).toBe('(1h 48m)')
     } finally {
       await jpyRun.dispose()
+    }
+  })
+
+  test('hides floating pills on overflow clipping, viewport edges, sticky/modal occlusion, tracks root/carousel scroll and ResizeObserver with zero lag, and preserves transparent card links', async () => {
+    const { client, dispose } = await runPageScenario('/floating-stress', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'floating',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+
+    const readPills = () =>
+      client.evaluate<
+        Record<
+          string,
+          { visible: boolean; left: number; top: number; right: number; bottom: number; fixed: boolean }
+        >
+      >(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const out = {};
+        if (!host || !host.shadowRoot) return out;
+        for (const pill of host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')) {
+          const text = pill.textContent || '';
+          const visible = getComputedStyle(pill).display !== 'none';
+          const r = pill.getBoundingClientRect();
+          out[text] = {
+            visible,
+            left: Math.round(r.left),
+            top: Math.round(r.top),
+            right: Math.round(r.right),
+            bottom: Math.round(r.bottom),
+            fixed: pill.classList.contains('cm-pill--fixed'),
+          };
+        }
+        return out;
+      })()`)
+
+    try {
+      // 1. Initial state: visible prices shown; collapsed accordion, visibility:hidden, opacity:0,
+      //    off-container carousel item, and closed modal are ALL hidden!
+      //    Transparent stretched <a> card overlay MUST keep its pill visible!
+      const initial = await readPills()
+      expect(initial['1h']?.visible).toBe(true) // #normal-scroll-price
+      expect(initial['1h']?.fixed).toBe(false) // document-layer (hardware scroll lockstep!)
+      expect(initial['1h 30m']?.visible).toBe(true) // #carousel-in
+      expect(initial['2h']?.visible).toBe(false) // #carousel-out (clipped outside 320px overflow container!)
+      expect(initial['2h 30m']?.visible).toBe(false) // #accordion-price (max-height: 0; overflow: hidden)
+      expect(initial['3h']?.visible).toBe(false) // #hidden-vis-price (visibility: hidden)
+      expect(initial['3h 30m']?.visible).toBe(false) // #zero-opacity-price (opacity: 0)
+      expect(initial['4h']?.visible).toBe(true) // #stretched-link-price (transparent <a> must NOT hide!)
+      expect(initial['4h 30m']?.visible).toBe(false) // #modal-price (modal closed)
+      expect(initial['5h']?.visible).toBe(true) // #fixed-bar-price
+      expect(initial['5h']?.fixed).toBe(true) // fixed-layer!
+
+      // 2. Horizontal carousel scroll: #carousel-in clips out -> hides; #carousel-out scrolls in -> shows!
+      await client.evaluate(`(() => {
+        const c = document.getElementById('carousel');
+        c.scrollLeft = 600;
+      })()`)
+      await Bun.sleep(60)
+      const afterCarousel = await readPills()
+      expect(afterCarousel['1h 30m']?.visible).toBe(false)
+      expect(afterCarousel['2h']?.visible).toBe(true)
+
+      // 3. ResizeObserver: expanding banner above #normal-scroll-price moves its pill cleanly with anchor!
+      const beforeShift = await client.evaluate<{ anchorTop: number; pillTop: number }>(`(() => {
+        const a = document.getElementById('normal-scroll-price').getBoundingClientRect();
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pill = Array.from(host.shadowRoot.querySelectorAll('.cm-pill')).find(p => p.textContent === '1h');
+        return { anchorTop: Math.round(a.top), pillTop: Math.round(pill.getBoundingClientRect().top) };
+      })()`)
+      await client.evaluate(`document.getElementById('spacer-banner').style.height = '120px'`)
+      await Bun.sleep(80)
+      const afterShift = await client.evaluate<{ anchorTop: number; pillTop: number }>(`(() => {
+        const a = document.getElementById('normal-scroll-price').getBoundingClientRect();
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pill = Array.from(host.shadowRoot.querySelectorAll('.cm-pill')).find(p => p.textContent === '1h');
+        return { anchorTop: Math.round(a.top), pillTop: Math.round(pill.getBoundingClientRect().top) };
+      })()`)
+      expect(afterShift.anchorTop - beforeShift.anchorTop).toBe(100)
+      expect(afterShift.pillTop - beforeShift.pillTop).toBe(100)
+
+      // 4. Scroll #normal-scroll-price partway (still visible) -> pill tracks anchor with 0px drift!
+      await client.evaluate(`window.scrollTo(0, 40)`)
+      await Bun.sleep(50)
+      const midScroll = await client.evaluate<{ anchorRight: number; pillLeft: number; anchorTop: number; pillTop: number }>(`(() => {
+        const a = document.getElementById('normal-scroll-price').getBoundingClientRect();
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pill = Array.from(host.shadowRoot.querySelectorAll('.cm-pill')).find(p => p.textContent === '1h');
+        const p = pill.getBoundingClientRect();
+        return {
+          anchorRight: Math.round(a.right),
+          pillLeft: Math.round(p.left),
+          anchorTop: Math.round(a.top),
+          pillTop: Math.round(p.top),
+        };
+      })()`)
+      expect(Math.abs(midScroll.pillLeft - (midScroll.anchorRight + 6))).toBeLessThanOrEqual(2)
+      expect(Math.abs(midScroll.pillTop - midScroll.anchorTop)).toBeLessThanOrEqual(8)
+
+      // 5. Scroll #normal-scroll-price UNDERNEATH the 64px opaque sticky header -> pill HIDES!
+      await client.evaluate(`(() => {
+        const a = document.getElementById('normal-scroll-price');
+        const targetScroll = window.scrollY + a.getBoundingClientRect().top - 24;
+        window.scrollTo(0, targetScroll);
+      })()`)
+      await Bun.sleep(60)
+      const underHeader = await readPills()
+      expect(underHeader['1h']?.visible).toBe(false)
+      // Fixed bottom bar pill stays visible and pinned!
+      expect(underHeader['5h']?.visible).toBe(true)
+
+      // 6. Scroll far down so #normal-scroll-price is completely off top of viewport -> stays hidden (no edge sticking!)
+      await client.evaluate(`window.scrollTo(0, 900)`)
+      await Bun.sleep(60)
+      const offTop = await readPills()
+      expect(offTop['1h']?.visible).toBe(false)
+      expect(offTop['4h']?.visible).toBe(false)
+
+      // 7. Scroll back to top -> #normal-scroll-price reappears; then open opaque modal -> background pills hide, modal pill shows!
+      await client.evaluate(`window.scrollTo(0, 0)`)
+      await Bun.sleep(60)
+      const backAtTop = await readPills()
+      expect(backAtTop['1h']?.visible).toBe(true)
+
+      await client.evaluate(`document.getElementById('modal').classList.add('open')`)
+      await Bun.sleep(100)
+      const modalOpen = await readPills()
+      expect(modalOpen['4h 30m']?.visible).toBe(true) // inside modal
+      expect(modalOpen['1h']?.visible).toBe(false) // occluded behind opaque modal backdrop!
+    } finally {
+      await dispose()
+    }
+  })
+
+  test('automatically falls back to floating pill when price element already has an author ::after pseudo-element', async () => {
+    const { client, dispose } = await runPageScenario('/floating-stress', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'inline',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+
+    try {
+      const r = await client.evaluate<{
+        cls: number
+        authorAfterInlineAttr: string | null
+        authorAfterComputed: string
+        floatingPills: string[]
+      }>(`(() => {
+        const el = document.getElementById('author-after-price');
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(p => p.textContent)
+          : [];
+        return {
+          cls: globalThis.__cashmereCls,
+          authorAfterInlineAttr: el?.getAttribute('data-cashmere-cost') ?? null,
+          authorAfterComputed: getComputedStyle(el, '::after').content,
+          floatingPills: pills,
+        };
+      })()`)
+
+      expect(r.cls).toBe(0)
+      // Must NOT set inline data-cashmere-cost (which would clobber site's ::after " ★")!
+      expect(r.authorAfterInlineAttr).toBeNull()
+      expect(r.authorAfterComputed).toContain('★')
+      expect(r.floatingPills).toContain('5h 30m')
+    } finally {
+      await dispose()
     }
   })
 })
