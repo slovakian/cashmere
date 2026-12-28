@@ -56,11 +56,53 @@ let tabStatus: ActiveTabStatus = {
 }
 let activeTab: 'overview' | 'settings' = 'overview'
 let copiedPrompt = false
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+let wageSaveTimer: ReturnType<typeof setTimeout> | null = null
 let showPromptPreview = false
 let wageDraft = ''
 let currencyDraft: CurrencyCode = 'USD'
 
-async function persist(patch: Partial<CashmereSettings>): Promise<void> {
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)
+const SHORTCUT_LABEL = IS_MAC ? '⌥⇧C' : 'Alt+Shift+C'
+
+/**
+ * Picks a realistic ~30 USD-equivalent sample Purchase Price for any of the 40 supported
+ * currencies so the live preview always makes intuitive sense.
+ */
+function getSamplePriceForCurrency(code: CurrencyCode): { amount: number; display: string } {
+  const info = CURRENCY_TABLE[code]
+  if (info.perUsd <= 2) {
+    return { amount: 29.99, display: `${info.symbol}29.99` }
+  }
+  const raw = 30 * info.perUsd
+  let rounded: number
+  if (raw >= 100000) {
+    rounded = Math.round(raw / 50000) * 50000
+  } else if (raw >= 10000) {
+    rounded = Math.round(raw / 5000) * 5000
+  } else if (raw >= 1000) {
+    rounded = Math.round(raw / 500) * 500
+  } else if (raw >= 100) {
+    rounded = Math.round(raw / 50) * 50
+  } else {
+    rounded = Math.round(raw / 10) * 10
+  }
+  const amount = Math.max(10, rounded)
+  return { amount, display: `${info.symbol}${amount.toLocaleString('en-US')}` }
+}
+
+function isEditingNumericInput(): boolean {
+  const active = document.activeElement
+  if (!(active instanceof HTMLInputElement)) return false
+  return (
+    active.id === 'wage-input' ||
+    active.id === 'quick-wage' ||
+    active.id === 'hours-per-workday' ||
+    active.id === 'min-threshold'
+  )
+}
+
+async function persist(patch: Partial<CashmereSettings>, options: { rerender?: boolean } = {}): Promise<void> {
   const next = await writeSettings({
     ...settings,
     ...patch,
@@ -68,7 +110,9 @@ async function persist(patch: Partial<CashmereSettings>): Promise<void> {
   })
   settings = next
   await updateToolbarBadge(next)
-  render()
+  if (options.rerender !== false) {
+    render()
+  }
 }
 
 async function persistFull(nextSettings: CashmereSettings): Promise<void> {
@@ -76,6 +120,28 @@ async function persistFull(nextSettings: CashmereSettings): Promise<void> {
   settings = saved
   await updateToolbarBadge(saved)
   render()
+}
+
+function refreshTabStatusSoon(): void {
+  setTimeout(() => {
+    void (async () => {
+      const fresh = await queryActiveTabStatus()
+      tabStatus = fresh
+      if (!isEditingNumericInput()) {
+        render()
+      }
+    })()
+  }, 140)
+}
+
+function updateCopyButtonLabel(): void {
+  const btn = document.getElementById('copy-prompt-btn')
+  if (!btn) return
+  if (settings.effectiveWage === null) {
+    btn.textContent = copiedPrompt ? 'Copied Wage Prompt!' : 'Copy Wage Prompt'
+  } else {
+    btn.textContent = copiedPrompt ? 'Copied!' : 'Copy Wage Prompt'
+  }
 }
 
 async function copyWagePrompt(): Promise<void> {
@@ -92,10 +158,13 @@ async function copyWagePrompt(): Promise<void> {
     ta.remove()
   }
   copiedPrompt = true
-  render()
-  setTimeout(() => {
+  updateCopyButtonLabel()
+  if (copiedTimer !== null) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    copiedTimer = null
     copiedPrompt = false
-    render()
+    // Update button text in place so we never steal focus from an active input
+    updateCopyButtonLabel()
   }, 1800)
 }
 
@@ -114,18 +183,22 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;')
 }
 
+function renderSamplePreviewHtml(wage: number, currency: CurrencyCode, mode: DisplayMode, visual: VisualStyle): string {
+  const sample = getSamplePriceForCurrency(currency)
+  const tc = calculateTimeCost(
+    { amount: sample.amount, currency },
+    { ...settings, effectiveWage: wage, homeCurrency: currency }
+  )
+  if (!tc) return ''
+  return `<span class="preview-price">${escapeHtml(sample.display)}</span><span class="preview-cost">${escapeHtml(formatCostAnnotation(tc, mode, visual))}</span>`
+}
+
 function renderOnboarding(): void {
   const parsedDraft = Number(wageDraft)
   const sampleValid = Number.isFinite(parsedDraft) && parsedDraft > 0
-  const previewSettings: CashmereSettings = {
-    ...settings,
-    effectiveWage: sampleValid ? parsedDraft : null,
-    homeCurrency: currencyDraft,
-  }
-  const sampleCost = sampleValid
-    ? calculateTimeCost({ amount: 29.99, currency: currencyDraft }, previewSettings)
-    : null
-  const sym = CURRENCY_TABLE[currencyDraft].symbol
+  const previewHtml = sampleValid
+    ? renderSamplePreviewHtml(parsedDraft, currencyDraft, 'inline', 'subtle')
+    : ''
 
   app.innerHTML = `
     <header class="header">
@@ -161,14 +234,7 @@ function renderOnboarding(): void {
           </select>
         </div>
 
-        ${
-          sampleCost
-            ? `<div class="preview">
-                <span class="preview-price">${escapeHtml(sym)}29.99</span>
-                <span class="preview-cost">${escapeHtml(formatCostAnnotation(sampleCost, 'inline', 'subtle'))}</span>
-              </div>`
-            : ''
-        }
+        ${previewHtml ? `<div class="preview">${previewHtml}</div>` : ''}
 
         <button type="submit" class="btn btn-primary">Save &amp; Wake Open Tabs</button>
       </form>
@@ -202,12 +268,8 @@ function renderOnboarding(): void {
     const val = Number(wageDraft)
     const existingPreview = form.querySelector('.preview')
     if (Number.isFinite(val) && val > 0) {
-      const tc = calculateTimeCost(
-        { amount: 29.99, currency: currencyDraft },
-        { ...settings, effectiveWage: val, homeCurrency: currencyDraft }
-      )
-      if (tc) {
-        const html = `<span class="preview-price">${escapeHtml(CURRENCY_TABLE[currencyDraft].symbol)}29.99</span><span class="preview-cost">${escapeHtml(formatCostAnnotation(tc, 'inline', 'subtle'))}</span>`
+      const html = renderSamplePreviewHtml(val, currencyDraft, 'inline', 'subtle')
+      if (html) {
         if (existingPreview) {
           existingPreview.innerHTML = html
         } else {
@@ -216,10 +278,10 @@ function renderOnboarding(): void {
           div.innerHTML = html
           form.insertBefore(div, form.querySelector('button[type="submit"]'))
         }
+        return
       }
-    } else {
-      existingPreview?.remove()
     }
+    existingPreview?.remove()
   })
 
   currSelect.addEventListener('change', () => {
@@ -247,23 +309,45 @@ function renderOnboarding(): void {
   })
 }
 
+function buildSiteStatusLabel(override: SiteOverrideValue): { text: string; active: boolean } {
+  if (!settings.enabled) {
+    return { text: 'Paused globally', active: false }
+  }
+  if (override === 'force_off') {
+    return { text: 'Disabled on this site', active: false }
+  }
+  const count = tabStatus.annotatedCount
+  const countSuffix =
+    typeof count === 'number' && count > 0
+      ? ` · ${count} ${count === 1 ? 'price' : 'prices'}`
+      : ''
+
+  if (override === 'force_on') {
+    return { text: `Always on${countSuffix}`, active: true }
+  }
+  if (tabStatus.autoDetectedCommerce === true) {
+    return { text: `Shopping page${countSuffix}`, active: true }
+  }
+  if (tabStatus.autoDetectedCommerce === false) {
+    return { text: 'Asleep (non-shopping)', active: false }
+  }
+  return { text: 'Automatic detection', active: false }
+}
+
 function renderOverview(): string {
-  const sym = CURRENCY_TABLE[settings.homeCurrency].symbol
-  const samplePrice = settings.homeCurrency === 'JPY' || settings.homeCurrency === 'KRW' ? 5000 : 29.99
-  const sampleCost = calculateTimeCost(
-    { amount: samplePrice, currency: settings.homeCurrency },
-    settings
-  )
   const override = tabStatus.hostname
     ? getSiteOverride(settings, tabStatus.hostname)
     : 'auto'
-
-  const autoLabel =
-    tabStatus.autoDetectedCommerce === true
-      ? 'Shopping page detected'
-      : tabStatus.autoDetectedCommerce === false
-        ? 'Asleep (non-shopping page)'
-        : 'Automatic detection'
+  const statusInfo = buildSiteStatusLabel(override)
+  const previewHtml =
+    settings.effectiveWage !== null
+      ? renderSamplePreviewHtml(
+          settings.effectiveWage,
+          settings.homeCurrency,
+          settings.displayMode,
+          settings.visualStyle
+        )
+      : ''
 
   return `
     ${
@@ -274,7 +358,7 @@ function renderOverview(): string {
                 <div class="section-label">Site Override</div>
                 <div class="site-host" title="${escapeHtml(tabStatus.hostname)}">${escapeHtml(tabStatus.hostname)}</div>
               </div>
-              <span class="muted">${escapeHtml(autoLabel)}</span>
+              <span class="${statusInfo.active ? 'badge-ok' : 'muted'}">${escapeHtml(statusInfo.text)}</span>
             </div>
             <div class="segmented" role="group" aria-label="Site Override for ${escapeHtml(tabStatus.hostname)}">
               <button type="button" data-override="force_off" aria-pressed="${override === 'force_off'}">Off</button>
@@ -307,16 +391,7 @@ function renderOverview(): string {
           ${createCurrencyOptions(settings.homeCurrency)}
         </select>
       </div>
-      ${
-        sampleCost
-          ? `<div class="preview">
-              <span class="preview-price">${escapeHtml(sym)}${samplePrice}</span>
-              <span class="preview-cost">${escapeHtml(
-                formatCostAnnotation(sampleCost, settings.displayMode, settings.visualStyle)
-              )}</span>
-            </div>`
-          : ''
-      }
+      ${previewHtml ? `<div id="overview-preview" class="preview">${previewHtml}</div>` : '<div id="overview-preview" class="preview" style="display:none"></div>'}
     </section>
 
     <div class="footer-note">100% offline · zero layout shift · MIT</div>
@@ -433,7 +508,7 @@ function render(): void {
         <span class="brand-name">Cashmere</span>
       </div>
       <div class="header-controls">
-        <span class="shortcut" title="Keyboard shortcut to toggle Cashmere">Alt+Shift+C</span>
+        <span class="shortcut" title="Keyboard shortcut to toggle Cashmere (Alt+Shift+C)">${escapeHtml(SHORTCUT_LABEL)}</span>
         <input
           id="global-enabled"
           class="toggle"
@@ -454,7 +529,7 @@ function render(): void {
 
   document.getElementById('global-enabled')?.addEventListener('change', (e) => {
     const checked = (e.target as HTMLInputElement).checked
-    void persist({ enabled: checked })
+    void persist({ enabled: checked }).then(() => refreshTabStatusSoon())
   })
 
   document.getElementById('tab-overview')?.addEventListener('click', () => {
@@ -471,16 +546,53 @@ function render(): void {
       btn.addEventListener('click', () => {
         const val = btn.dataset.override as SiteOverrideValue
         if (!tabStatus.hostname) return
-        void persistFull(withSiteOverride(settings, tabStatus.hostname, val))
+        void persistFull(withSiteOverride(settings, tabStatus.hostname, val)).then(() =>
+          refreshTabStatusSoon()
+        )
       })
     })
 
     const wageEl = document.getElementById('quick-wage') as HTMLInputElement | null
-    wageEl?.addEventListener('change', () => {
+    const previewEl = document.getElementById('overview-preview') as HTMLDivElement | null
+
+    const commitQuickWage = (rerender: boolean) => {
+      if (!wageEl) return
       const parsed = Number(wageEl.value)
-      if (Number.isFinite(parsed) && parsed > 0) {
-        void persist({ effectiveWage: Math.round(parsed * 100) / 100 })
+      if (!Number.isFinite(parsed) || parsed <= 0) return
+      const rounded = Math.round(parsed * 100) / 100
+      if (rounded === settings.effectiveWage) return
+      void persist({ effectiveWage: rounded }, { rerender })
+    }
+
+    wageEl?.addEventListener('input', () => {
+      const parsed = Number(wageEl.value)
+      if (previewEl) {
+        if (Number.isFinite(parsed) && parsed > 0) {
+          const html = renderSamplePreviewHtml(
+            parsed,
+            settings.homeCurrency,
+            settings.displayMode,
+            settings.visualStyle
+          )
+          previewEl.innerHTML = html
+          previewEl.style.display = html ? '' : 'none'
+        } else {
+          previewEl.style.display = 'none'
+        }
       }
+      if (wageSaveTimer !== null) clearTimeout(wageSaveTimer)
+      wageSaveTimer = setTimeout(() => {
+        wageSaveTimer = null
+        commitQuickWage(false)
+      }, 350)
+    })
+
+    wageEl?.addEventListener('change', () => {
+      if (wageSaveTimer !== null) {
+        clearTimeout(wageSaveTimer)
+        wageSaveTimer = null
+      }
+      commitQuickWage(false)
     })
 
     const currEl = document.getElementById('quick-currency') as HTMLSelectElement | null
@@ -507,7 +619,7 @@ function render(): void {
     document.getElementById('hours-per-workday')?.addEventListener('change', (e) => {
       const v = Number((e.target as HTMLInputElement).value)
       if (Number.isFinite(v) && v >= 1 && v <= 24) {
-        void persist({ hoursPerWorkday: v })
+        void persist({ hoursPerWorkday: v }, { rerender: false })
       }
     })
     document.getElementById('show-sub-minute')?.addEventListener('change', (e) => {
@@ -516,7 +628,7 @@ function render(): void {
     document.getElementById('min-threshold')?.addEventListener('change', (e) => {
       const v = Number((e.target as HTMLInputElement).value)
       if (Number.isFinite(v) && v >= 0) {
-        void persist({ minMinutesThreshold: v })
+        void persist({ minMinutesThreshold: v }, { rerender: false })
       }
     })
     document.getElementById('convert-foreign')?.addEventListener('change', (e) => {
@@ -526,12 +638,32 @@ function render(): void {
       btn.addEventListener('click', () => {
         const host = btn.dataset.removeOverride
         if (host) {
-          void persistFull(withSiteOverride(settings, host, 'auto'))
+          void persistFull(withSiteOverride(settings, host, 'auto')).then(() =>
+            refreshTabStatusSoon()
+          )
         }
       })
     })
   }
 }
+
+// Flush pending debounced wage input if popup closes mid-typing
+window.addEventListener('pagehide', () => {
+  if (wageSaveTimer !== null) {
+    clearTimeout(wageSaveTimer)
+    wageSaveTimer = null
+    const wageEl = document.getElementById('quick-wage') as HTMLInputElement | null
+    if (wageEl) {
+      const parsed = Number(wageEl.value)
+      if (Number.isFinite(parsed) && parsed > 0) {
+        const rounded = Math.round(parsed * 100) / 100
+        if (rounded !== settings.effectiveWage) {
+          void persist({ effectiveWage: rounded }, { rerender: false })
+        }
+      }
+    }
+  }
+})
 
 void (async () => {
   const [loaded, tab] = await Promise.all([readSettings(), queryActiveTabStatus()])
@@ -540,8 +672,16 @@ void (async () => {
   tabStatus = tab
   render()
 
-  subscribeSettings(loaded.revision, (updated) => {
-    settings = updated
-    render()
-  })
+  subscribeSettings(
+    loaded.revision,
+    (updated) => {
+      const wageSwitchedState =
+        (settings.effectiveWage === null) !== (updated.effectiveWage === null)
+      settings = updated
+      if (wageSwitchedState || !isEditingNumericInput()) {
+        render()
+      }
+    },
+    loaded
+  )
 })()

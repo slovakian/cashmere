@@ -42,6 +42,7 @@ interface BrowserApiLike {
     sendMessage(tabId: number, message: unknown): Promise<unknown>
   }
   runtime?: {
+    id?: string
     onInstalled?: { addListener(fn: () => void): void }
     onStartup?: { addListener(fn: () => void): void }
     onMessage?: {
@@ -63,6 +64,11 @@ interface BrowserApiLike {
   }
 }
 
+function isNativeBrowserNamespace(): boolean {
+  const g = globalThis as unknown as { browser?: BrowserApiLike }
+  return Boolean(g.browser && typeof g.browser === 'object')
+}
+
 /**
  * Isolates Chromium (chrome.*), Firefox (browser.*), and future Safari/Ladybird
  * extension APIs behind one tiny adapter seam.
@@ -72,50 +78,140 @@ export function getBrowserApi(): BrowserApiLike {
   return g.browser ?? g.chrome ?? {}
 }
 
-function wrapStorageArea(area: unknown): StorageAreaLike | null {
+/**
+ * Detects whether the extension context is still alive (false after reload/update
+ * of an already-injected content script).
+ */
+export function isExtensionContextAlive(): boolean {
+  try {
+    const api = getBrowserApi()
+    // Accessing runtime.id safely checks context validity in Chromium/Firefox without throwing;
+    // in test mocks runtime.id may be undefined, so only treat an explicit throw as invalidated.
+    void api.runtime?.id
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Wraps a WebExtension storage area safely for BOTH:
+ * - Firefox `browser.storage.*` (Promise-only; passing a callback arg throws TypeError!)
+ * - Chromium `chrome.storage.*` (supports callbacks + Promises in MV3)
+ */
+function wrapStorageArea(area: unknown, useNativePromiseOnly: boolean): StorageAreaLike | null {
   if (!area || typeof area !== 'object') return null
   const raw = area as {
-    get?: (keys: string, cb?: (items: Record<string, unknown>) => void) => Promise<Record<string, unknown>> | void
+    get?: (
+      keys: string | string[],
+      cb?: (items: Record<string, unknown>) => void
+    ) => Promise<Record<string, unknown>> | void
     set?: (items: Record<string, unknown>, cb?: () => void) => Promise<void> | void
   }
   if (typeof raw.get !== 'function' || typeof raw.set !== 'function') return null
 
+  if (useNativePromiseOnly) {
+    return {
+      async get(keys: string | string[]) {
+        const res = await raw.get!(keys)
+        return (res ?? {}) as Record<string, unknown>
+      },
+      async set(items: Record<string, unknown>) {
+        await raw.set!(items)
+      },
+    }
+  }
+
   return {
     get(keys: string | string[]) {
       return new Promise((resolve, reject) => {
+        let settled = false
+        const done = (val: Record<string, unknown>) => {
+          if (settled) return
+          settled = true
+          resolve(val)
+        }
+        const fail = (err: unknown) => {
+          if (settled) return
+          settled = true
+          reject(err)
+        }
         try {
-          const maybePromise = raw.get!(keys as string, (res) => {
-            const err = (globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } })
-              .chrome?.runtime?.lastError
-            if (err) reject(new Error(err.message))
-            else resolve(res ?? {})
+          const maybePromise = raw.get!(keys, (res) => {
+            const err = (
+              globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } }
+            ).chrome?.runtime?.lastError
+            if (err) fail(new Error(err.message))
+            else done(res ?? {})
           })
           if (maybePromise && typeof (maybePromise as Promise<Record<string, unknown>>).then === 'function') {
-            ;(maybePromise as Promise<Record<string, unknown>>).then(resolve, reject)
+            ;(maybePromise as Promise<Record<string, unknown>>).then(
+              (r) => done(r ?? {}),
+              fail
+            )
           }
         } catch (error) {
-          reject(error)
+          fail(error)
         }
       })
     },
     set(items: Record<string, unknown>) {
       return new Promise((resolve, reject) => {
+        let settled = false
+        const done = () => {
+          if (settled) return
+          settled = true
+          resolve()
+        }
+        const fail = (err: unknown) => {
+          if (settled) return
+          settled = true
+          reject(err)
+        }
         try {
           const maybePromise = raw.set!(items, () => {
-            const err = (globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } })
-              .chrome?.runtime?.lastError
-            if (err) reject(new Error(err.message))
-            else resolve()
+            const err = (
+              globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } }
+            ).chrome?.runtime?.lastError
+            if (err) fail(new Error(err.message))
+            else done()
           })
           if (maybePromise && typeof (maybePromise as Promise<void>).then === 'function') {
-            ;(maybePromise as Promise<void>).then(resolve, reject)
+            ;(maybePromise as Promise<void>).then(done, fail)
           }
         } catch (error) {
-          reject(error)
+          fail(error)
         }
       })
     },
   }
+}
+
+export function areSettingsEqual(a: CashmereSettings, b: CashmereSettings): boolean {
+  if (
+    a.effectiveWage !== b.effectiveWage ||
+    a.homeCurrency !== b.homeCurrency ||
+    a.enabled !== b.enabled ||
+    a.displayMode !== b.displayMode ||
+    a.visualStyle !== b.visualStyle ||
+    a.timeFormat !== b.timeFormat ||
+    a.useWorkdays !== b.useWorkdays ||
+    a.hoursPerWorkday !== b.hoursPerWorkday ||
+    a.showUnderOneMinute !== b.showUnderOneMinute ||
+    a.minMinutesThreshold !== b.minMinutesThreshold ||
+    a.convertForeignCurrencies !== b.convertForeignCurrencies ||
+    a.revision !== b.revision
+  ) {
+    return false
+  }
+  const keysA = Object.keys(a.siteOverrides)
+  const keysB = Object.keys(b.siteOverrides)
+  if (keysA.length !== keysB.length) return false
+  for (let i = 0; i < keysA.length; i++) {
+    const k = keysA[i]!
+    if (a.siteOverrides[k] !== b.siteOverrides[k]) return false
+  }
+  return true
 }
 
 /**
@@ -124,7 +220,7 @@ function wrapStorageArea(area: unknown): StorageAreaLike | null {
  */
 export async function readLocalSettingsFast(): Promise<CashmereSettings | null> {
   const api = getBrowserApi()
-  const local = wrapStorageArea(api.storage?.local)
+  const local = wrapStorageArea(api.storage?.local, isNativeBrowserNamespace())
   if (!local) return null
   try {
     const items = await local.get(SETTINGS_STORAGE_KEY)
@@ -136,38 +232,52 @@ export async function readLocalSettingsFast(): Promise<CashmereSettings | null> 
 }
 
 /**
+ * Mirrors authoritative settings into storage.local without touching storage.sync
+ * (used when sync arrives ahead of local so future tabs boot sub-ms pre-paint).
+ */
+export async function mirrorLocalSettings(settings: CashmereSettings): Promise<void> {
+  const api = getBrowserApi()
+  const local = wrapStorageArea(api.storage?.local, isNativeBrowserNamespace())
+  if (!local) return
+  try {
+    await local.set({ [SETTINGS_STORAGE_KEY]: normalizeSettings(settings) })
+  } catch {
+    // Ignore storage quota or context-invalidated errors
+  }
+}
+
+/**
  * Reads settings from storage.sync with graceful fallback to storage.local.
  * If both exist, chooses the higher revision (matching settings-sync.tla.ts).
  */
 export async function readSettings(): Promise<CashmereSettings> {
   const api = getBrowserApi()
-  const sync = wrapStorageArea(api.storage?.sync)
-  const local = wrapStorageArea(api.storage?.local)
+  const nativePromise = isNativeBrowserNamespace()
+  const sync = wrapStorageArea(api.storage?.sync, nativePromise)
+  const local = wrapStorageArea(api.storage?.local, nativePromise)
 
-  let syncSettings: CashmereSettings | null = null
-  let localSettings: CashmereSettings | null = null
-
-  if (sync) {
-    try {
-      const items = await sync.get(SETTINGS_STORAGE_KEY)
-      if (items && SETTINGS_STORAGE_KEY in items) {
-        syncSettings = normalizeSettings(items[SETTINGS_STORAGE_KEY])
-      }
-    } catch {
-      // Fall back to storage.local
-    }
-  }
-
-  if (local) {
-    try {
-      const items = await local.get(SETTINGS_STORAGE_KEY)
-      if (items && SETTINGS_STORAGE_KEY in items) {
-        localSettings = normalizeSettings(items[SETTINGS_STORAGE_KEY])
-      }
-    } catch {
-      // Ignore
-    }
-  }
+  const [syncSettings, localSettings] = await Promise.all([
+    sync
+      ? sync
+          .get(SETTINGS_STORAGE_KEY)
+          .then((items) =>
+            items && SETTINGS_STORAGE_KEY in items
+              ? normalizeSettings(items[SETTINGS_STORAGE_KEY])
+              : null
+          )
+          .catch(() => null)
+      : Promise.resolve(null),
+    local
+      ? local
+          .get(SETTINGS_STORAGE_KEY)
+          .then((items) =>
+            items && SETTINGS_STORAGE_KEY in items
+              ? normalizeSettings(items[SETTINGS_STORAGE_KEY])
+              : null
+          )
+          .catch(() => null)
+      : Promise.resolve(null),
+  ])
 
   if (syncSettings && localSettings) {
     return syncSettings.revision >= localSettings.revision ? syncSettings : localSettings
@@ -183,8 +293,9 @@ export async function writeSettings(next: CashmereSettings): Promise<CashmereSet
   const normalized = normalizeSettings(next)
   const payload = { [SETTINGS_STORAGE_KEY]: normalized }
   const api = getBrowserApi()
-  const sync = wrapStorageArea(api.storage?.sync)
-  const local = wrapStorageArea(api.storage?.local)
+  const nativePromise = isNativeBrowserNamespace()
+  const sync = wrapStorageArea(api.storage?.sync, nativePromise)
+  const local = wrapStorageArea(api.storage?.local, nativePromise)
 
   const writes: Promise<void>[] = []
   if (local) {
@@ -199,13 +310,15 @@ export async function writeSettings(next: CashmereSettings): Promise<CashmereSet
 
 export function subscribeSettings(
   initialRevision: number,
-  onChange: (settings: CashmereSettings) => void
+  onChange: (settings: CashmereSettings, areaName: 'sync' | 'local') => void,
+  initialSettings?: CashmereSettings
 ): () => void {
   const api = getBrowserApi()
   const onChanged = api.storage?.onChanged
   if (!onChanged) return () => {}
 
   let lastRev = initialRevision
+  let lastSettings: CashmereSettings | null = initialSettings ?? null
 
   const listener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => {
     if (areaName !== 'sync' && areaName !== 'local') return
@@ -213,13 +326,22 @@ export function subscribeSettings(
     if (!change || change.newValue === undefined) return
     const next = normalizeSettings(change.newValue)
     if (next.revision < lastRev) return
+    // Deduplicate dual local+sync writes carrying the exact same revision & payload
+    if (next.revision === lastRev && lastSettings && areSettingsEqual(lastSettings, next)) {
+      return
+    }
     lastRev = next.revision
-    onChange(next)
+    lastSettings = next
+    onChange(next, areaName)
   }
 
   onChanged.addListener(listener)
   return () => {
-    onChanged.removeListener(listener)
+    try {
+      onChanged.removeListener(listener)
+    } catch {
+      // Ignore if extension context was invalidated
+    }
   }
 }
 
@@ -255,6 +377,92 @@ export interface ActiveTabStatus {
   readonly annotatedCount: number | null
 }
 
+async function queryActiveTabs(
+  api: BrowserApiLike,
+  nativePromise: boolean
+): Promise<Array<{ id?: number; url?: string }>> {
+  if (!api.tabs?.query) return []
+  if (nativePromise) {
+    try {
+      const res = await api.tabs.query({ active: true, currentWindow: true })
+      return Array.isArray(res) ? res : []
+    } catch {
+      return []
+    }
+  }
+
+  return new Promise<Array<{ id?: number; url?: string }>>((resolve) => {
+    let settled = false
+    const done = (val: Array<{ id?: number; url?: string }>) => {
+      if (settled) return
+      settled = true
+      resolve(val)
+    }
+    try {
+      const maybe = (
+        api.tabs!.query as unknown as (
+          q: { active: boolean; currentWindow: boolean },
+          cb?: (t: Array<{ id?: number; url?: string }>) => void
+        ) => Promise<Array<{ id?: number; url?: string }>> | void
+      )({ active: true, currentWindow: true }, (res) => done(res ?? []))
+      if (maybe && typeof (maybe as Promise<unknown>).then === 'function') {
+        ;(maybe as Promise<Array<{ id?: number; url?: string }>>).then(
+          (r) => done(r ?? []),
+          () => done([])
+        )
+      }
+    } catch {
+      done([])
+    }
+  })
+}
+
+async function sendTabMessage<T>(
+  api: BrowserApiLike,
+  nativePromise: boolean,
+  tabId: number,
+  message: unknown
+): Promise<T | null> {
+  if (!api.tabs?.sendMessage) return null
+  if (nativePromise) {
+    try {
+      const res = await api.tabs.sendMessage(tabId, message)
+      return (res ?? null) as T | null
+    } catch {
+      return null
+    }
+  }
+
+  return new Promise<T | null>((resolve) => {
+    let settled = false
+    const done = (val: T | null) => {
+      if (settled) return
+      settled = true
+      resolve(val)
+    }
+    try {
+      const maybe = (
+        api.tabs!.sendMessage as unknown as (
+          id: number,
+          msg: unknown,
+          cb?: (res: T) => void
+        ) => Promise<T> | void
+      )(tabId, message, (res) => {
+        const err = (
+          globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } }
+        ).chrome?.runtime?.lastError
+        if (err) done(null)
+        else done(res ?? null)
+      })
+      if (maybe && typeof (maybe as Promise<unknown>).then === 'function') {
+        ;(maybe as Promise<T>).then((r) => done(r ?? null), () => done(null))
+      }
+    } catch {
+      done(null)
+    }
+  })
+}
+
 export async function queryActiveTabStatus(): Promise<ActiveTabStatus> {
   const api = getBrowserApi()
   if (!api.tabs?.query) {
@@ -262,19 +470,8 @@ export async function queryActiveTabStatus(): Promise<ActiveTabStatus> {
   }
 
   try {
-    const tabs = await new Promise<Array<{ id?: number; url?: string }>>((resolve) => {
-      const maybe = (api.tabs!.query as unknown as (
-        q: { active: boolean; currentWindow: boolean },
-        cb?: (t: Array<{ id?: number; url?: string }>) => void
-      ) => Promise<Array<{ id?: number; url?: string }>> | void)(
-        { active: true, currentWindow: true },
-        (res) => resolve(res ?? [])
-      )
-      if (maybe && typeof (maybe as Promise<unknown>).then === 'function') {
-        ;(maybe as Promise<Array<{ id?: number; url?: string }>>).then(resolve, () => resolve([]))
-      }
-    })
-
+    const nativePromise = isNativeBrowserNamespace()
+    const tabs = await queryActiveTabs(api, nativePromise)
     const tab = tabs[0]
     const urlStr = tab?.url ?? ''
     if (!urlStr || (!urlStr.startsWith('http://') && !urlStr.startsWith('https://'))) {
@@ -292,28 +489,11 @@ export async function queryActiveTabStatus(): Promise<ActiveTabStatus> {
       return { tabId: null, hostname, autoDetectedCommerce: null, annotatedCount: null }
     }
 
-    const status = await new Promise<{ autoDetectedCommerce?: boolean; annotatedCount?: number } | null>(
-      (resolve) => {
-        try {
-          const maybe = (api.tabs!.sendMessage as unknown as (
-            id: number,
-            msg: unknown,
-            cb?: (res: { autoDetectedCommerce?: boolean; annotatedCount?: number }) => void
-          ) => Promise<{ autoDetectedCommerce?: boolean; annotatedCount?: number }> | void)(
-            tab.id!,
-            { type: 'cashmere:getStatus' },
-            (res) => resolve(res ?? null)
-          )
-          if (maybe && typeof (maybe as Promise<unknown>).then === 'function') {
-            ;(maybe as Promise<{ autoDetectedCommerce?: boolean; annotatedCount?: number }>).then(
-              (r) => resolve(r ?? null),
-              () => resolve(null)
-            )
-          }
-        } catch {
-          resolve(null)
-        }
-      }
+    const status = await sendTabMessage<{ autoDetectedCommerce?: boolean; annotatedCount?: number }>(
+      api,
+      nativePromise,
+      tab.id,
+      { type: 'cashmere:getStatus' }
     )
 
     return {

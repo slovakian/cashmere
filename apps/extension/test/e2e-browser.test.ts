@@ -451,6 +451,20 @@ const EDGE_CASES_HTML = `<!doctype html>
 </body>
 </html>`
 
+const SPA_ROUTES_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Acme Blog</title>
+  <style>body { font-family: system-ui, sans-serif; margin: 24px; } p, div { margin: 0; }</style>
+</head>
+<body>
+  <h1 id="heading">Engineering Notes</h1>
+  <div id="clock">12:00:00</div>
+  <div id="content"><p>We wrote about budgets like $45.00 in passing.</p></div>
+</body>
+</html>`
+
 function buildStorageBootstrapScript(settingsObj: Record<string, unknown> | null): string {
   const initialMap = settingsObj ? { cashmere_settings_v1: settingsObj } : {}
   return `
@@ -550,6 +564,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         }
         if (path === '/edge-cases') {
           return new Response(EDGE_CASES_HTML, {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
+        if (path === '/blog') {
+          return new Response(SPA_ROUTES_HTML, {
             headers: { 'content-type': 'text/html; charset=utf-8' },
           })
         }
@@ -1189,6 +1208,74 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(r.detailsHiddenCost).toBeNull()
       // Open Shadow DOM price ($75.00 = 2h 30m) detected and rendered as floating pill!
       expect(r.floatingPills).toContain('2h 30m')
+    } finally {
+      await dispose()
+    }
+  })
+
+  test('adapts across SPA pushState route transitions and live settings storage updates cleanly', async () => {
+    const { client, dispose } = await runPageScenario('/blog', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'inline',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+
+    try {
+      // 1. Starts on /blog (non-shopping) -> completely asleep!
+      const blogCount = await client.evaluate<number>(
+        `document.querySelectorAll('[data-cashmere-cost],[data-cashmere-hover]').length`
+      )
+      expect(blogCount).toBe(0)
+
+      // 2. SPA navigates via pushState to /pricing and swaps DOM with pricing card + CTA
+      await client.evaluate(`(() => {
+        history.pushState({}, '', '/pricing');
+        document.title = 'Pricing — Acme';
+        document.getElementById('heading').textContent = 'Plans & Pricing';
+        document.getElementById('content').innerHTML = '<div><span id="spa-plan">$60/mo</span><button>Subscribe now</button></div>';
+      })()`)
+      await Bun.sleep(220)
+
+      // Post-paint SPA price lands as floating pill (CLS === 0!)
+      const afterNav = await client.evaluate<{ cls: number; floatingPills: string[] }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(p => p.textContent)
+          : [];
+        return { cls: globalThis.__cashmereCls, floatingPills: pills };
+      })()`)
+      expect(afterNav.cls).toBe(0)
+      expect(afterNav.floatingPills).toContain('2h/mo')
+
+      // 3. Live Effective Wage update via chrome.storage.sync ($30 -> $60/hr, revision 2)
+      //    User-initiated change updates the annotation live cleanly (2h/mo -> 1h/mo)!
+      await client.evaluate(`chrome.storage.sync.set({
+        cashmere_settings_v1: {
+          effectiveWage: 60,
+          homeCurrency: 'USD',
+          enabled: true,
+          displayMode: 'inline',
+          visualStyle: 'subtle',
+          revision: 2
+        }
+      })`)
+      await Bun.sleep(150)
+
+      const afterWageChange = await client.evaluate<{ inlineCost: string | null; pillCount: number }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)').length
+          : 0;
+        return {
+          inlineCost: document.getElementById('spa-plan')?.getAttribute('data-cashmere-cost') ?? null,
+          pillCount: pills,
+        };
+      })()`)
+      expect(afterWageChange.inlineCost).toBe('(1h/mo)')
+      expect(afterWageChange.pillCount).toBe(0)
     } finally {
       await dispose()
     }

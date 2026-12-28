@@ -246,6 +246,29 @@ function hasApproxElementHint(el: HTMLElement, parsedApprox: boolean): boolean {
   return false
 }
 
+const BLOCK_SEPARATOR_TAGS: ReadonlySet<string> = new Set([
+  'DIV',
+  'P',
+  'BUTTON',
+  'LI',
+  'UL',
+  'OL',
+  'TR',
+  'TD',
+  'TH',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'SECTION',
+  'ARTICLE',
+  'HEADER',
+  'FOOTER',
+  'BR',
+])
+
 function isSuperscriptCentsElement(el: Element): boolean {
   if (el.tagName === 'SUP') return true
   const cls = getClassString(el)
@@ -256,6 +279,7 @@ function isSuperscriptCentsElement(el: Element): boolean {
  * Extracts visible text of a compact price element (bounded to 128 chars) while:
  * - Skipping `.a-offscreen` / `.sr-only` / `.clipped` screen-reader duplicates
  * - Rejoining superscript / `.cents` / `.fraction` split cents (`$29` + `<sup>99</sup>` -> `"$29.99"`, never `"$2999"`!)
+ * - Separating block/button boundaries so minified HTML (`<span>$60/mo</span><button>Subscribe</button>`) never glues words together
  * - Collapsing formatted-HTML whitespace around decimal separators (`$ 29 . 99` -> `"$ 29.99"`)
  * Returns `null` if the element's visible text exceeds MAX_PRICE_TEXT_LEN.
  */
@@ -284,6 +308,11 @@ export function extractVisiblePriceText(
     if (el !== root && isHiddenOrScreenReaderOnly(el, getStyle)) return
     if (el.hasAttribute('data-cashmere-overlay')) return
 
+    const needsBoundarySpace = el !== root && BLOCK_SEPARATOR_TAGS.has(el.tagName)
+    if (needsBoundarySpace && out.length > 0 && !/\s$/.test(out)) {
+      out += ' '
+    }
+
     // Handle superscript / fraction cents without an explicit "." node:
     // e.g. <span>$</span><span>29</span><sup>99</sup> -> "$29.99",
     //      <span>1.299</span><sup>99</sup><span> €</span> -> "1.299,99 €"
@@ -300,6 +329,10 @@ export function extractVisiblePriceText(
     for (let child = el.firstChild; child; child = child.nextSibling) {
       walk(child)
       if (overflowed) return
+    }
+
+    if (needsBoundarySpace && out.length > 0 && !/\s$/.test(out)) {
+      out += ' '
     }
   }
 
@@ -340,12 +373,12 @@ function findAdjacentBillingPeriod(el: HTMLElement): { period: BillingPeriod; an
   return null
 }
 
-function pricesMatchExactly(a: PurchasePrice, b: PurchasePrice): boolean {
+function childOwnsSameOrRicherPrice(childPrice: PurchasePrice, parentPrice: PurchasePrice): boolean {
   return (
-    a.amount === b.amount &&
-    a.currency === b.currency &&
-    a.maxAmount === b.maxAmount &&
-    a.billingPeriod === b.billingPeriod
+    childPrice.amount === parentPrice.amount &&
+    childPrice.currency === parentPrice.currency &&
+    childPrice.maxAmount === parentPrice.maxAmount &&
+    (childPrice.billingPeriod === parentPrice.billingPeriod || parentPrice.billingPeriod === undefined)
   )
 }
 
@@ -600,9 +633,9 @@ export function scanPriceTargets(
             const childParsed = parsePurchasePriceWithAlternative(childVisible, options)
             if (
               childParsed &&
-              (pricesMatchExactly(childParsed.price, parsed) ||
+              (childOwnsSameOrRicherPrice(childParsed.price, parsed) ||
                 (alternativePrice !== undefined &&
-                  pricesMatchExactly(childParsed.price, alternativePrice)))
+                  childOwnsSameOrRicherPrice(childParsed.price, alternativePrice)))
             ) {
               tighterChildOwnsPrice = true
               break

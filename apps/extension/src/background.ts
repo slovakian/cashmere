@@ -1,5 +1,7 @@
 import {
   getBrowserApi,
+  mirrorLocalSettings,
+  readLocalSettingsFast,
   readSettings,
   subscribeSettings,
   updateToolbarBadge,
@@ -11,8 +13,15 @@ const api = getBrowserApi()
 async function syncBadgeFromStorage(): Promise<void> {
   const settings = await readSettings()
   await updateToolbarBadge(settings)
+  // Keep storage.local warm when storage.sync arrived ahead from another device
+  const local = await readLocalSettingsFast()
+  if (!local || settings.revision > local.revision) {
+    await mirrorLocalSettings(settings)
+  }
 }
 
+// Register ALL MV3 service worker event listeners synchronously at top level
+// so Chromium delivers wake events reliably after idle suspension.
 api.runtime?.onInstalled?.addListener(() => {
   void syncBadgeFromStorage()
 })
@@ -21,30 +30,41 @@ api.runtime?.onStartup?.addListener(() => {
   void syncBadgeFromStorage()
 })
 
-// Keyboard shortcut (commands.toggle-cashmere) toggles Cashmere globally across all tabs
-// via storage.sync/local (zero tabs permission needed).
+// Serialize rapid toggle-cashmere keypresses so revisions never race or drop toggles.
+let commandQueue: Promise<void> = Promise.resolve()
+
 api.commands?.onCommand?.addListener((command) => {
   if (command !== 'toggle-cashmere') return
-  void (async () => {
-    const current = await readSettings()
-    if (current.effectiveWage === null) {
-      await updateToolbarBadge(current)
-      return
-    }
-    const next = await writeSettings({
-      ...current,
-      enabled: !current.enabled,
-      revision: current.revision + 1,
+  commandQueue = commandQueue
+    .then(async () => {
+      const current = await readSettings()
+      if (current.effectiveWage === null) {
+        await updateToolbarBadge(current)
+        return
+      }
+      const next = await writeSettings({
+        ...current,
+        enabled: !current.enabled,
+        revision: current.revision + 1,
+      })
+      await updateToolbarBadge(next)
     })
-    await updateToolbarBadge(next)
-  })()
+    .catch(() => {})
 })
 
-// Keep toolbar badge in sync with storage changes from popup or synced browsers
-void (async () => {
-  const initial = await readSettings()
-  await updateToolbarBadge(initial)
-  subscribeSettings(initial.revision, (updated) => {
-    void updateToolbarBadge(updated)
-  })
-})()
+// Top-level synchronous storage listener: keeps toolbar badge synced and mirrors
+// cross-device storage.sync updates into storage.local for sub-ms pre-paint startup.
+subscribeSettings(0, (updated, areaName) => {
+  void updateToolbarBadge(updated)
+  if (areaName === 'sync') {
+    void (async () => {
+      const local = await readLocalSettingsFast()
+      if (!local || updated.revision > local.revision) {
+        await mirrorLocalSettings(updated)
+      }
+    })()
+  }
+})
+
+// Initial badge sync on worker boot
+void syncBadgeFromStorage()
