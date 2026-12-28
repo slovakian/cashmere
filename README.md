@@ -1,13 +1,12 @@
 # Cashmere
 
-> Free, open-source (MIT), 100% offline browser extension and single-page site that translates online **Purchase Prices** into **Time Cost** (for example, `$29.99 (1h 32m)`), calculated from your after-tax **Effective Wage**.
+> Free, open-source (MIT), 100% offline browser extension and static site that translates online **Purchase Prices** into **Time Cost** (for example, `$29.99 (1h 32m)`), calculated from your after-tax **Effective Wage**.
 
 ## Monorepo Structure
 
 - [`packages/shared`](./packages/shared) — Zero-dependency pure TypeScript core: **Time Cost** calculation & formatting, offline 40-currency USD-pivot table, **Purchase Price** parser, settings schema/normalization, and canonical **Wage Prompt**.
 - [`apps/extension`](./apps/extension) — Zero-dependency Chrome (MV3) & Firefox (MV2) browser extension built with [Extension.js](https://extension.js.org), formally verified with [TLA-ts](https://tla-ts.com).
-- [`apps/web`](./apps/web) — Single-page static site built with `effect/ui` SSG + progressive enhancement reusing `@cashmere/shared`.
-- [`packages/infra`](./packages/infra) — [Alchemy](https://alchemy.run) infrastructure deploying `apps/web` to Cloudflare Workers Static Assets.
+- [`apps/web`](./apps/web) — Zero-dependency static site (`index.html` + `/privacy/` policy page + tiny progressive-enhancement JS reusing `@cashmere/shared`), deployed to GitHub Pages via [`.github/workflows/pages.yml`](./.github/workflows/pages.yml).
 
 ## Key Engineering Properties
 
@@ -40,9 +39,8 @@ bun run build:web
 bun run dev:extension
 bun run doctor
 
-# Local Cloudflare Workers Static Assets dev / deploy (via Alchemy)
-bun run --cwd packages/infra dev
-bun run --cwd packages/infra deploy
+# Run local static website server
+bun run dev:web
 ```
 
 ## Documentation

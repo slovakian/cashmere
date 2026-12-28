@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -17,23 +17,32 @@ const DIST_DIR = resolve(import.meta.dir, '../dist')
 const describeBrowser =
   CHROMIUM_BIN && existsSync(resolve(DIST_DIR, 'index.html')) ? describe : describe.skip
 
-describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () => {
+describeBrowser('Cashmere website live Chromium E2E (including GitHub Pages subpath)', () => {
   let server: ReturnType<typeof Bun.serve>
   let browserProc: ReturnType<typeof Bun.spawn>
   let profileDir: string
   let cdpPort: number
+  const notFoundPaths: string[] = []
+  const requestedPaths: string[] = []
 
   beforeAll(async () => {
+    // Serve under /cashmere/ to mirror GitHub Pages project subpath hosting
     server = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
       fetch(req) {
         const pathname = new URL(req.url).pathname
-        const fileName = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '')
-        const filePath = resolve(DIST_DIR, fileName)
-        if (!existsSync(filePath)) return new Response('Not found', { status: 404 })
-        const file = Bun.file(filePath)
-        return new Response(file)
+        requestedPaths.push(pathname)
+        const stripped = pathname.replace(/^\/cashmere\/?/, '').replace(/^\/+/, '')
+        let filePath = resolve(DIST_DIR, stripped || 'index.html')
+        if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+          filePath = resolve(filePath, 'index.html')
+        }
+        if (!existsSync(filePath)) {
+          notFoundPaths.push(pathname)
+          return new Response('Not found', { status: 404 })
+        }
+        return new Response(Bun.file(filePath))
       },
     })
 
@@ -75,7 +84,7 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
     if (profileDir) rmSync(profileDir, { recursive: true, force: true })
   })
 
-  test('renders with CLS === 0, zero runtime errors, reactive live demo, and accessible controls', async () => {
+  test('renders home and privacy pages under /cashmere/ with CLS === 0, zero errors, and working interactive demo', async () => {
     const target = (await (
       await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, { method: 'PUT' })
     ).json()) as { id: string; webSocketDebuggerUrl: string }
@@ -132,13 +141,16 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
         `,
       })
 
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const nav = await send<{ errorText?: string }>('Page.navigate', {
-          url: `${server.url.origin}/`,
-        })
-        if (!nav.errorText) break
-        await Bun.sleep(60)
+      const navigate = async (url: string) => {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const nav = await send<{ errorText?: string }>('Page.navigate', { url })
+          if (!nav.errorText) return
+          await Bun.sleep(100)
+        }
+        throw new Error(`Failed to navigate to ${url}`)
       }
+
+      await navigate(`${server.url.origin}/cashmere/`)
 
       for (let i = 0; i < 40; i++) {
         const res = await send<{ result?: { value?: boolean } }>('Runtime.evaluate', {
@@ -160,7 +172,6 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
             pillStyle: string
             unlabeledInputs: number
             h1Count: number
-            fcpMs: number | null
           }
         }
       }>('Runtime.evaluate', {
@@ -190,8 +201,6 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
             return !el.closest('label');
           }).length;
 
-          const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null;
-
           return {
             cls: globalThis.__webCls,
             initialLaptop,
@@ -200,7 +209,6 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
             pillStyle,
             unlabeledInputs,
             h1Count: document.querySelectorAll('h1').length,
-            fcpMs: fcp,
           };
         })()`,
       })
@@ -214,6 +222,45 @@ describeBrowser('Cashmere website live Chromium & Lighthouse-readiness E2E', () 
       expect(val.pillStyle).toBe('pill')
       expect(val.unlabeledInputs).toBe(0)
       expect(val.h1Count).toBe(1)
+
+      // Verify the relative Privacy Policy link resolves under /cashmere/privacy/ and navigate to it
+      const privacyHrefRes = await send<{ result?: { value?: string } }>('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `document.querySelector('a[href="./privacy/"]')?.href ?? ''`,
+      })
+      const privacyUrl = privacyHrefRes.result?.value ?? ''
+      expect(privacyUrl).toBe(`${server.url.origin}/cashmere/privacy/`)
+
+      await navigate(privacyUrl)
+      for (let i = 0; i < 60; i++) {
+        const res = await send<{ result?: { value?: boolean } }>('Runtime.evaluate', {
+          expression: `document.readyState === 'complete' && Boolean(document.getElementById('policy-heading'))`,
+          returnByValue: true,
+        })
+        if (res.result?.value) break
+        await Bun.sleep(50)
+      }
+      await Bun.sleep(100)
+
+      const privacyAudit = await send<{
+        result?: { value?: { href: string; title: string; h1: string; cls: number } }
+      }>('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `({
+          href: location.href,
+          title: document.title,
+          h1: document.getElementById('policy-heading')?.textContent ?? '',
+          cls: globalThis.__webCls,
+        })`,
+      })
+
+      expect(errors).toEqual([])
+      expect(notFoundPaths).toEqual([])
+      expect(requestedPaths).toContain('/cashmere/privacy/')
+      expect(privacyAudit.result!.value!.href).toEndWith('/cashmere/privacy/')
+      expect(privacyAudit.result!.value!.title).toBe('Privacy Policy — Cashmere')
+      expect(privacyAudit.result!.value!.h1).toBe('Cashmere Privacy Policy')
+      expect(privacyAudit.result!.value!.cls).toBe(0)
     } finally {
       ws.close()
       await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`).catch(() => {})

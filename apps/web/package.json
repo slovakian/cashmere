@@ -5,16 +5,12 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@cashmere/shared": "workspace:*",
-    "effect": "4.2.1"
-  },
-  "devDependencies": {
-    "vite": "^6.3.5"
+    "@cashmere/shared": "workspace:*"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "bun run src/dev.ts",
     "build": "bun run src/build.ts",
-    "preview": "vite preview --outDir dist",
+    "preview": "bun run src/dev.ts --no-build",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   }
