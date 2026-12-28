@@ -193,6 +193,7 @@ export function areSettingsEqual(a: CashmereSettings, b: CashmereSettings): bool
     a.homeCurrency !== b.homeCurrency ||
     a.enabled !== b.enabled ||
     a.displayMode !== b.displayMode ||
+    a.tightSpaceBehavior !== b.tightSpaceBehavior ||
     a.visualStyle !== b.visualStyle ||
     a.timeFormat !== b.timeFormat ||
     a.useWorkdays !== b.useWorkdays ||

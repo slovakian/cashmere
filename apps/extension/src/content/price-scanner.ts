@@ -103,6 +103,7 @@ export interface DetectedPriceTarget {
   readonly price: PurchasePrice
   readonly alternativePrice?: PurchasePrice
   readonly rawText: string
+  readonly hasSurroundingText?: boolean
 }
 
 export interface ScannedPriceCandidate extends DetectedPriceTarget {
@@ -444,6 +445,7 @@ export function foldDualCurrencyTargets(
         price: only.price,
         ...(only.alternativePrice ? { alternativePrice: only.alternativePrice } : {}),
         rawText: only.rawText,
+        ...(only.hasSurroundingText ? { hasSurroundingText: true } : {}),
       },
     ]
   }
@@ -470,6 +472,7 @@ export function foldDualCurrencyTargets(
         price: primary.price,
         alternativePrice: secondary.price,
         rawText: primary.rawText,
+        ...(primary.hasSurroundingText ? { hasSurroundingText: true } : {}),
       })
       i++ // Suppress redundant secondary annotation
       continue
@@ -480,6 +483,7 @@ export function foldDualCurrencyTargets(
       price: a.price,
       ...(a.alternativePrice ? { alternativePrice: a.alternativePrice } : {}),
       rawText: a.rawText,
+      ...(a.hasSurroundingText ? { hasSurroundingText: true } : {}),
     })
   }
 
@@ -620,7 +624,7 @@ export function scanPriceTargets(
         const parsedResult = parsePurchasePriceWithAlternative(visibleText, options)
 
         if (parsedResult) {
-          const { price: parsed, alternativePrice, isApproxHint } = parsedResult
+          const { price: parsed, alternativePrice, isApproxHint, hasSurroundingText } = parsedResult
 
           // Check if any single non-decorative child already owns the primary (or alternative) price
           let tighterChildOwnsPrice = false
@@ -666,6 +670,7 @@ export function scanPriceTargets(
               price: finalPrice,
               ...(finalAlt ? { alternativePrice: finalAlt } : {}),
               rawText: visibleText,
+              ...(hasSurroundingText ? { hasSurroundingText: true } : {}),
               isApproxHint: hasApproxElementHint(el, isApproxHint),
             })
             return

@@ -11,6 +11,7 @@ import {
   type CurrencyCode,
   type DisplayMode,
   type SiteOverrideValue,
+  type TightSpaceBehavior,
   type TimeFormat,
   type VisualStyle,
 } from '@cashmere/shared'
@@ -398,8 +399,33 @@ function renderOverview(): string {
   `
 }
 
+function describeTightSpaceBehavior(mode: DisplayMode, behavior: TightSpaceBehavior): string {
+  if (mode === 'floating') {
+    if (behavior === 'hover') {
+      return 'Shows a subtle underline and reveals the Time Cost on hover instead of covering nearby text.'
+    }
+    if (behavior === 'floating') {
+      return 'Moves the floating badge to any clear side (including above or below); hovers if all sides are crowded.'
+    }
+    return 'Shows nothing when a floating badge would cover surrounding text.'
+  }
+  if (behavior === 'hover') {
+    return 'Shows a subtle underline and reveals the Time Cost on hover when inline placement won’t fit.'
+  }
+  if (behavior === 'floating') {
+    return 'Places a floating badge on a clear side when inline won’t fit; hovers if all sides are crowded.'
+  }
+  return 'Shows nothing when inline placement won’t fit cleanly.'
+}
+
 function renderSettings(): string {
   const overrideEntries = Object.entries(settings.siteOverrides)
+  const tightSpaceLabel =
+    settings.displayMode === 'floating' ? 'When a badge would cover text' : 'Tight or crowded spaces'
+  const tightSpaceHint = describeTightSpaceBehavior(
+    settings.displayMode,
+    settings.tightSpaceBehavior
+  )
 
   return `
     <section class="card">
@@ -412,6 +438,20 @@ function renderSettings(): string {
           <option value="hover" ${settings.displayMode === 'hover' ? 'selected' : ''}>Hover-only</option>
         </select>
       </div>
+
+      ${
+        settings.displayMode !== 'hover'
+          ? `<div class="setting-item">
+              <label class="section-label" for="tight-space-behavior">${tightSpaceLabel}</label>
+              <select id="tight-space-behavior" class="select">
+                <option value="hover" ${settings.tightSpaceBehavior === 'hover' ? 'selected' : ''}>Show on hover (Default)</option>
+                <option value="floating" ${settings.tightSpaceBehavior === 'floating' ? 'selected' : ''}>Float in open space</option>
+                <option value="hide" ${settings.tightSpaceBehavior === 'hide' ? 'selected' : ''}>Show nothing</option>
+              </select>
+              <div class="muted">${tightSpaceHint}</div>
+            </div>`
+          : ''
+      }
 
       <div class="setting-item">
         <label class="section-label" for="visual-style">Visual Style</label>
@@ -606,6 +646,11 @@ function render(): void {
   } else {
     document.getElementById('display-mode')?.addEventListener('change', (e) => {
       void persist({ displayMode: (e.target as HTMLSelectElement).value as DisplayMode })
+    })
+    document.getElementById('tight-space-behavior')?.addEventListener('change', (e) => {
+      void persist({
+        tightSpaceBehavior: (e.target as HTMLSelectElement).value as TightSpaceBehavior,
+      })
     })
     document.getElementById('visual-style')?.addEventListener('change', (e) => {
       void persist({ visualStyle: (e.target as HTMLSelectElement).value as VisualStyle })

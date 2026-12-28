@@ -3,6 +3,7 @@ import type {
   CashmereSettings,
   DisplayMode,
   SiteOverrideValue,
+  TightSpaceBehavior,
   TimeFormat,
   VisualStyle,
 } from './types.ts'
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS: CashmereSettings = {
   homeCurrency: 'USD',
   enabled: true,
   displayMode: 'inline',
+  tightSpaceBehavior: 'hover',
   visualStyle: 'subtle',
   timeFormat: 'hours_minutes',
   useWorkdays: false,
@@ -30,6 +32,11 @@ const VALID_DISPLAY_MODES: ReadonlySet<DisplayMode> = new Set([
   'floating',
   'replace',
   'hover',
+])
+const VALID_TIGHT_SPACE_BEHAVIORS: ReadonlySet<TightSpaceBehavior> = new Set([
+  'hover',
+  'floating',
+  'hide',
 ])
 const VALID_VISUAL_STYLES: ReadonlySet<VisualStyle> = new Set(['subtle', 'pill'])
 const VALID_TIME_FORMATS: ReadonlySet<TimeFormat> = new Set(['hours_minutes', 'decimal_hours'])
@@ -71,6 +78,12 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
     typeof obj.displayMode === 'string' && VALID_DISPLAY_MODES.has(obj.displayMode as DisplayMode)
       ? (obj.displayMode as DisplayMode)
       : DEFAULT_SETTINGS.displayMode
+
+  const tightSpaceBehavior =
+    typeof obj.tightSpaceBehavior === 'string' &&
+    VALID_TIGHT_SPACE_BEHAVIORS.has(obj.tightSpaceBehavior as TightSpaceBehavior)
+      ? (obj.tightSpaceBehavior as TightSpaceBehavior)
+      : DEFAULT_SETTINGS.tightSpaceBehavior
 
   const visualStyle =
     typeof obj.visualStyle === 'string' && VALID_VISUAL_STYLES.has(obj.visualStyle as VisualStyle)
@@ -127,6 +140,7 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
     homeCurrency,
     enabled,
     displayMode,
+    tightSpaceBehavior,
     visualStyle,
     timeFormat,
     useWorkdays,

@@ -94,6 +94,12 @@ const PROMO_THRESHOLD_RE =
 const BENIGN_FREE_PERK_RE =
   /\bfree\s+(?:shipping|delivery|returns?|pickup|trial|exchange|installation|setup|cancellation)\b/i
 
+// Short non-prose suffixes commonly attached inside a dedicated price element:
+// punctuation/brackets/footnotes, tax/VAT notes, billing qualifiers, benign free perks,
+// per-seat/user SaaS qualifiers, discount tags, or brief qualifiers like "total" / "each".
+const ALLOWED_TRAILING_PRICE_SUFFIX_RE =
+  /^(?:[\s.,;:!?*†‡°)\]}–—\-/|·•+]*|(?:[\s·•/|,+(\[-]*(?:(?:free\s+(?:shipping|delivery|returns?|pickup|trial|exchange|installation|setup|cancellation))|(?:(?:plus|\+|excl?\.?|incl?\.?|inc\.?|with|w\/|inkl\.?|zzgl\.?)?\s*(?:tax(?:es)?|vat|gst|hst|iva|tva|mwst\.?|ttc|ht|shipping|delivery|handling|fees?|duties?)(?:\s+(?:incl(?:uded)?\.?|excl(?:uded)?\.?))?)|(?:税込(?:み)?|税抜(?:き)?|送料無料|含税|不含税|부가세)|(?:(?:per|\/)\s*(?:user|seat|member|license|device|agent|editor|host|month|year|week|day|mo|yr|wk))|(?:billed\s+(?:monthly|yearly|annually|quarterly|weekly))|(?:each|ea\.?|total|only|approx\.?|est\.?|estimated|starting|and\s+up|or\s+less|or\s+more|min\.?|max\.?|net|gross|usd|eur|gbp|cad|aud|nzd|jpy|cny|chf|sek|nok|dkk|krw|inr|brl|mxn|sgd|hkd|twd|pln|try|thb|php|vnd|idr|myr|zar|ils|aed|sar|czk|huf|ron|ars|clp|cop|pen|uah|egp|ngn)|(?:[\d.]+%\s*off))[\s.,;:!?*†‡°)\]}–—\-/|·•]*)+)$/i
+
 // Approximate / converted secondary currency cues across common marketplace languages
 const APPROX_PREFIX_RE =
   /(?:(?:^|[\s(\[/|·•–—-])(?:approximately|approx\.?|about|around|est\.?|estimated|circa|ca\.?|ungefähr|environ|env\.?|aprox\.?|約|약|约)|[≈~])\s*:?\s*$/i
@@ -508,17 +514,36 @@ export function parsePurchasePriceWithAlternative(
   // Skip shipping-threshold / spend-more promos ("Free shipping on orders over $35")
   if (PROMO_THRESHOLD_RE.test(trimmed)) return null
 
-  // Skip "Free" prices while preserving real prices that mention perks ("$29.99 · Free delivery")
-  if (/\bfree\b/i.test(trimmed) && !BENIGN_FREE_PERK_RE.test(trimmed)) return null
+  // Skip "Free" prices while preserving hyphenated adjectives ("interest-free", "duty-free")
+  // and real prices that mention perks ("$29.99 · Free delivery")
+  if (/(?<![A-Za-z]-)\bfree\b/i.test(trimmed) && !BENIGN_FREE_PERK_RE.test(trimmed)) return null
 
   const matches = parsePurchasePricesInText(trimmed, options)
   if (matches.length === 1) {
     const m = matches[0]!
     const prefix = m.start > 0 ? trimmed.slice(0, m.start) : ''
+    const suffix = m.end < trimmed.length ? trimmed.slice(m.end) : ''
+
+    // Skip unwrapped prose sentences where non-trivial text continues after the price
+    // inside the same element (e.g. "Pay in 4 interest-free payments of $72.25 with Klarna"),
+    // because CSS ::after would render detached at the end of the paragraph and replace mode
+    // would erase the sentence. Wrapped spans (<span>$72.25</span>) have empty suffix and pass.
+    if (suffix && !ALLOWED_TRAILING_PRICE_SUFFIX_RE.test(suffix)) {
+      return null
+    }
+
     const isApproxHint =
       (prefix.length > 0 && isApproxConversionHint(prefix)) ||
       (trimmed.startsWith('(') && trimmed.endsWith(')'))
-    return { price: m.price, isApproxHint }
+    const hasSurroundingText =
+      /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]/.test(prefix) ||
+      /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]/.test(suffix)
+
+    return {
+      price: m.price,
+      isApproxHint,
+      ...(hasSurroundingText ? { hasSurroundingText: true } : {}),
+    }
   }
 
   if (matches.length === 2) {

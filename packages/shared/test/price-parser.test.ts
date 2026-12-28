@@ -220,4 +220,30 @@ describe('Purchase Price parser', () => {
     expect(parsePurchasePrice("CHF 1'299.00")).toEqual({ amount: 1299, currency: 'CHF' })
     expect(parsePurchasePrice('＄29.99')).toEqual({ amount: 29.99, currency: 'USD' })
   })
+
+  test('skips unwrapped mid-sentence prose while preserving benign suffixes and flagging surrounding text for replace safety', () => {
+    // Unwrapped prose sentences with trailing non-perk words are skipped cleanly
+    expect(
+      parsePurchasePrice('Pay in 4 interest-free payments of $72.25 with Klarna or Afterpay.')
+    ).toBeNull()
+    expect(parsePurchasePrice('We wrote about budgets like $45.00 in passing.')).toBeNull()
+
+    // Dedicated price elements with benign tax/perk/discount suffixes still parse cleanly
+    expect(parsePurchasePrice('$29.99 + tax')).toEqual({ amount: 29.99, currency: 'USD' })
+    expect(parsePurchasePrice('€29,99 (excl. VAT)')).toEqual({ amount: 29.99, currency: 'EUR' })
+    expect(parsePurchasePrice('1,980円 (税込)')).toEqual({ amount: 1980, currency: 'JPY' })
+    expect(parsePurchasePrice('$29.99 (20% off)')).toEqual({ amount: 29.99, currency: 'USD' })
+
+    // Price at the end of a label/sentence parses for inline annotation, and sets hasSurroundingText
+    // so replace mode never erases the surrounding words
+    expect(parsePurchasePriceWithAlternative('Pay in 4 interest-free payments of $72.25')).toEqual({
+      price: { amount: 72.25, currency: 'USD' },
+      isApproxHint: false,
+      hasSurroundingText: true,
+    })
+    expect(parsePurchasePriceWithAlternative('$72.25')).toEqual({
+      price: { amount: 72.25, currency: 'USD' },
+      isApproxHint: false,
+    })
+  })
 })

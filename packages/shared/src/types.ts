@@ -73,6 +73,13 @@ export interface TimeCost {
 
 export type DisplayMode = 'inline' | 'floating' | 'replace' | 'hover'
 
+/**
+ * How Cashmere handles a Purchase Price when inline placement isn't possible
+ * (cramped container, author ::after, already-painted layout) or when a floating
+ * badge would cover surrounding text or UI.
+ */
+export type TightSpaceBehavior = 'hover' | 'floating' | 'hide'
+
 export type VisualStyle = 'subtle' | 'pill'
 
 export type TimeFormat = 'hours_minutes' | 'decimal_hours'
@@ -85,6 +92,7 @@ export interface CashmereSettings {
   readonly homeCurrency: CurrencyCode
   readonly enabled: boolean
   readonly displayMode: DisplayMode
+  readonly tightSpaceBehavior: TightSpaceBehavior
   readonly visualStyle: VisualStyle
   readonly timeFormat: TimeFormat
   readonly useWorkdays: boolean
@@ -141,4 +149,6 @@ export interface ParsedPriceResult {
   readonly price: PurchasePrice
   readonly alternativePrice?: PurchasePrice
   readonly isApproxHint: boolean
+  /** True when non-trivial non-price text also lives in the same element (e.g. "Pay in 4 payments of $72.25"). */
+  readonly hasSurroundingText?: boolean
 }

@@ -6,12 +6,17 @@ import {
   type CashmereSettings,
   type DualCurrencyPair,
   type PurchasePrice,
+  type TightSpaceBehavior,
   type TimeCost,
 } from '@cashmere/shared'
 import {
   computePillPlacement,
+  createContentCollisionChecker,
   inspectAnchorGeometry,
   isAnchorOccluded,
+  isInlineSentencePrice,
+  type PlacementSide,
+  type Rect,
 } from './floating-layout.ts'
 import type { DetectedPriceTarget } from './price-scanner.ts'
 
@@ -22,6 +27,9 @@ const COST_ATTR = 'data-cashmere-cost'
 const MODE_ATTR = 'data-cashmere-mode'
 const VISUAL_ATTR = 'data-cashmere-visual'
 const HOVER_ATTR = 'data-cashmere-hover'
+const HOVER_CUE_ATTR = 'data-cashmere-hover-cue'
+
+const HOVER_SIDE_ORDER: readonly PlacementSide[] = ['top', 'bottom', 'right', 'left']
 
 const INLINE_STYLESHEET = `
 [${COST_ATTR}][${MODE_ATTR}="inline"][${VISUAL_ATTR}="subtle"]::after {
@@ -91,6 +99,13 @@ const INLINE_STYLESHEET = `
 [${COST_ATTR}][${MODE_ATTR}="replace"]:hover::after,
 [${COST_ATTR}][${MODE_ATTR}="replace"]:focus-within::after {
   content: none;
+}
+[${HOVER_ATTR}][${HOVER_CUE_ATTR}="true"] {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
 }
 `
 
@@ -168,6 +183,7 @@ interface TrackedAnnotation {
   pillText: string
   originalFontSize: string | null
   originalLineHeight: string | null
+  crowdedHoverActive: boolean
   // Cached last-written pill state so steady-state root scroll performs ZERO style mutations
   lastVisible: boolean
   lastLayer: 'doc' | 'fixed'
@@ -178,6 +194,13 @@ interface TrackedAnnotation {
 interface PillSize {
   readonly w: number
   readonly h: number
+}
+
+export interface ApplyTargetsOptions {
+  /** When true, only adds/updates targets from newly inserted subtrees without pruning unrelated entries. */
+  readonly incremental?: boolean
+  /** Nodes newly added to the DOM in the current microtask (not yet painted by the browser -> 0 CLS inline). */
+  readonly unpaintedRoots?: ReadonlySet<Node>
 }
 
 const DEFAULT_PILL_HEIGHT = 20
@@ -201,10 +224,31 @@ function hasAuthorAfterPseudo(el: HTMLElement): boolean {
   }
 }
 
+function isNodeInUnpaintedSet(el: HTMLElement, unpaintedRoots?: ReadonlySet<Node>): boolean {
+  if (!unpaintedRoots || unpaintedRoots.size === 0) return false
+  let cur: Node | null = el
+  let steps = 0
+  while (cur && steps < 40) {
+    if (unpaintedRoots.has(cur)) return true
+    if (cur.parentNode) {
+      cur = cur.parentNode
+    } else if (typeof ShadowRoot !== 'undefined' && cur instanceof ShadowRoot) {
+      cur = cur.host
+    } else {
+      break
+    }
+    steps++
+  }
+  return false
+}
+
 /**
  * Measures whether an element sits inside a cramped / clipping / shift-sensitive container
- * (or already owns a site `::after` pseudo-element or ShadowRoot) where appending inline
- * `::after` text could clip, break author UI, or shift surrounding layout (ADR 0003).
+ * (or already owns a site `::after` pseudo-element) where appending inline `::after` text
+ * could clip, break author UI, or shift surrounding layout (ADR 0003).
+ *
+ * Open Shadow DOM elements are NO LONGER blanket-rejected because Cashmere adopts its
+ * inline stylesheet into open ShadowRoots cleanly without mutating component children.
  *
  * Called ONLY in the batched READ phase before any DOM writes (zero layout thrashing).
  */
@@ -213,11 +257,6 @@ export function isCrampedContainer(
   getStyle?: (node: Element) => CSSStyleDeclaration,
   getRect?: (node: Element) => DOMRect
 ): boolean {
-  // Elements inside a foreign ShadowRoot cannot be styled by document.head's stylesheet
-  if (typeof ShadowRoot !== 'undefined' && el.getRootNode() instanceof ShadowRoot) {
-    return true
-  }
-
   if (typeof getComputedStyle !== 'function') return false
   const readStyle = getStyle ?? ((node: Element) => getComputedStyle(node))
   const readRect = getRect ?? ((node: Element) => node.getBoundingClientRect())
@@ -256,17 +295,30 @@ export function isCrampedContainer(
     }
   }
 
-  // Check up to 3 enclosing ancestors for tight horizontal clipping containers
+  // Check up to 3 enclosing ancestors for tight horizontal clipping containers.
+  // Normal wrapping paragraphs inside an `overflow-x: hidden` page wrapper do NOT clip
+  // horizontally; only treat an ancestor as clipping when wrapping is actually disabled
+  // (nowrap/pre, text-overflow: ellipsis, or non-wrapping flex/grid).
   let anc: HTMLElement | null = el.parentElement
   for (let depth = 0; anc && depth < 3; depth++, anc = anc.parentElement) {
     if (anc.tagName === 'BODY' || anc.tagName === 'HTML') break
     const ancStyle = readStyle(anc)
     if (ancStyle.display === 'inline') continue
 
+    const ancPreventsWrap =
+      ancStyle.whiteSpace === 'nowrap' ||
+      ancStyle.whiteSpace === 'pre' ||
+      style.whiteSpace === 'nowrap' ||
+      style.whiteSpace === 'pre' ||
+      ancStyle.textOverflow === 'ellipsis' ||
+      ((ancStyle.display === 'flex' || ancStyle.display === 'inline-flex') &&
+        ancStyle.flexWrap === 'nowrap') ||
+      ancStyle.display === 'grid' ||
+      ancStyle.display === 'inline-grid'
+
     const ancClips =
-      ancStyle.overflowX === 'hidden' ||
-      ancStyle.overflowX === 'clip' ||
-      ancStyle.textOverflow === 'ellipsis'
+      ancStyle.textOverflow === 'ellipsis' ||
+      ((ancStyle.overflowX === 'hidden' || ancStyle.overflowX === 'clip') && ancPreventsWrap)
 
     if (ancClips) {
       if (!elRect) elRect = readRect(el)
@@ -285,21 +337,24 @@ export function isCrampedContainer(
  * apps/extension/spec/annotation-lifecycle.tla.ts and
  * apps/extension/spec/floating-visibility.tla.ts:
  * - Pre-paint inline annotations via data-cashmere-cost + CSS ::after (0 extra DOM nodes,
- *   0 framework text-node mutations, 0 CLS).
- * - Automatic out-of-flow floating pill fallback for cramped containers, shadow DOM prices,
- *   author `::after` elements, and post-paint newly inserted elements (0 CLS).
- * - Dual-layer top-level Shadow DOM overlay (document-space for normal flow = 0ms scroll lag,
- *   viewport-space for fixed elements & hover tooltips) with overflow clipping, viewport-edge
- *   culling, opaque-occluder hiding, and ResizeObserver tracking.
+ *   0 framework text-node mutations, 0 CLS) in both Light DOM and open Shadow DOM.
+ * - Configurable tight-space / crowded fallback (`hover`, `floating`, `hide`) for cramped
+ *   containers, author `::after`, already-painted late nodes, and crowded floating badges.
+ * - Collision-aware dual-layer top-level Shadow DOM overlay that never covers adjacent text,
+ *   logos, icons, buttons, or other floating pills.
  */
 export class CostAnnotator {
   private styleEl: HTMLStyleElement | null = null
+  private sharedInlineSheet: CSSStyleSheet | null = null
+  private adoptedShadowRoots = new Set<ShadowRoot>()
+  private fallbackShadowStyles = new Set<HTMLStyleElement>()
   private overlayHost: HTMLDivElement | null = null
   private shadowRoot: ShadowRoot | null = null
   private hoverPill: HTMLSpanElement | null = null
   private activeHoverTarget: HTMLElement | null = null
   private tracked = new Map<HTMLElement, TrackedAnnotation>()
   private pillSizeCache = new Map<string, PillSize>()
+  private currentTightSpaceBehavior: TightSpaceBehavior = 'hover'
 
   private repositionMicrotaskQueued = false
   private repositionRafId: number | null = null
@@ -319,6 +374,13 @@ export class CostAnnotator {
   hasFloatingPills(): boolean {
     for (const entry of this.tracked.values()) {
       if (entry.placement === 'floating') return true
+    }
+    return false
+  }
+
+  private hasHoverTargets(): boolean {
+    for (const entry of this.tracked.values()) {
+      if (entry.placement === 'hover' || entry.crowdedHoverActive) return true
     }
     return false
   }
@@ -354,6 +416,73 @@ export class CostAnnotator {
     const parent = this.doc.head ?? this.doc.documentElement
     parent?.appendChild(style)
     this.styleEl = style
+  }
+
+  /**
+   * Ensures inline/hover-cue CSS rules reach `el`, including inside open Shadow DOM
+   * web components (e.g. Klarna, Afterpay, Shop Pay, Shopify custom elements) via
+   * zero-DOM-mutation `adoptedStyleSheets` (with `<style>` fallback when unsupported).
+   */
+  private ensureStyleForElement(el: HTMLElement): void {
+    this.ensureStyleInjected()
+    if (typeof ShadowRoot === 'undefined') return
+    const root = el.getRootNode()
+    if (!(root instanceof ShadowRoot) || root === this.shadowRoot) return
+    if (this.adoptedShadowRoots.has(root)) return
+
+    // Prefer adoptedStyleSheets so zero child nodes are added to foreign web components
+    try {
+      if (!this.sharedInlineSheet && typeof CSSStyleSheet === 'function') {
+        const sheet = new CSSStyleSheet()
+        if (typeof sheet.replaceSync === 'function') {
+          sheet.replaceSync(INLINE_STYLESHEET)
+          this.sharedInlineSheet = sheet
+        }
+      }
+      if (this.sharedInlineSheet && Array.isArray(root.adoptedStyleSheets)) {
+        if (!root.adoptedStyleSheets.includes(this.sharedInlineSheet)) {
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.sharedInlineSheet]
+        }
+        this.adoptedShadowRoots.add(root)
+        return
+      }
+    } catch {
+      // Fall back to a scoped <style> tag below
+    }
+
+    const existing = root.querySelector<HTMLStyleElement>(`style[${STYLE_TAG_ATTR}]`)
+    if (existing) {
+      this.fallbackShadowStyles.add(existing)
+      this.adoptedShadowRoots.add(root)
+      return
+    }
+    const style = this.doc.createElement('style')
+    style.setAttribute(STYLE_TAG_ATTR, 'true')
+    style.textContent = INLINE_STYLESHEET
+    root.appendChild(style)
+    this.fallbackShadowStyles.add(style)
+    this.adoptedShadowRoots.add(root)
+  }
+
+  private clearShadowStyles(): void {
+    if (this.sharedInlineSheet) {
+      for (const root of this.adoptedShadowRoots) {
+        try {
+          if (Array.isArray(root.adoptedStyleSheets)) {
+            root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
+              (s) => s !== this.sharedInlineSheet
+            )
+          }
+        } catch {
+          // Ignore detached shadow roots
+        }
+      }
+    }
+    for (const style of this.fallbackShadowStyles) {
+      style.remove()
+    }
+    this.fallbackShadowStyles.clear()
+    this.adoptedShadowRoots.clear()
   }
 
   private ensureOverlay(): ShadowRoot {
@@ -508,10 +637,26 @@ export class CostAnnotator {
     }
   }
 
-  private handlePointerOver = (event: Event): void => {
+  private findHoverAnchorFromEvent(event: Event): HTMLElement | null {
+    // Use composedPath() so hover targets inside open Shadow DOM components resolve cleanly
+    if (typeof event.composedPath === 'function') {
+      const path = event.composedPath()
+      for (let i = 0; i < path.length; i++) {
+        const node = path[i]
+        if (node instanceof HTMLElement && node.hasAttribute(HOVER_ATTR)) {
+          return node
+        }
+      }
+    }
     const target = event.target
-    if (!(target instanceof Element)) return
-    const hostEl = target.closest<HTMLElement>(`[${HOVER_ATTR}]`)
+    if (target instanceof Element) {
+      return target.closest<HTMLElement>(`[${HOVER_ATTR}]`)
+    }
+    return null
+  }
+
+  private handlePointerOver = (event: Event): void => {
+    const hostEl = this.findHoverAnchorFromEvent(event)
     if (!hostEl) return
     const text = hostEl.getAttribute(HOVER_ATTR)
     if (!text) return
@@ -590,8 +735,9 @@ export class CostAnnotator {
 
   /**
    * Strictly batched READ-then-WRITE reposition pass across all floating pills + hover tooltip.
-   * Zero layout thrashing, shared per-pass style/rect caches across ancestors, and zero DOM
-   * style writes for steady-state document-layer pills during root scroll.
+   * Zero layout thrashing, shared per-pass style/rect/Range caches, collision-free slot
+   * selection (never covering text/logos/buttons/other pills), and automatic crowded fallback
+   * according to `settings.tightSpaceBehavior` (`hover` / `floating` / `hide`).
    */
   private repositionAllFloating(): void {
     const hasHover = Boolean(this.activeHoverTarget && this.hoverPill)
@@ -610,6 +756,7 @@ export class CostAnnotator {
     const hostRect = this.overlayHost.getBoundingClientRect()
     const styleCache = new Map<Element, CSSStyleDeclaration>()
     const rectCache = new Map<Element, DOMRect>()
+    const sharedRange = typeof this.doc.createRange === 'function' ? this.doc.createRange() : null
 
     const getStyle = (el: Element): CSSStyleDeclaration => {
       let st = styleCache.get(el)
@@ -632,6 +779,7 @@ export class CostAnnotator {
     interface PillWritePlan {
       readonly entry: TrackedAnnotation
       readonly visible: boolean
+      readonly crowdedHover: boolean
       readonly layer: 'doc' | 'fixed'
       readonly tx: number
       readonly ty: number
@@ -639,6 +787,7 @@ export class CostAnnotator {
 
     const disconnected: HTMLElement[] = []
     const writePlans: PillWritePlan[] = []
+    const occupiedPillRects: Rect[] = []
 
     for (const entry of this.tracked.values()) {
       if (entry.placement !== 'floating' || !entry.pillEl) continue
@@ -648,18 +797,43 @@ export class CostAnnotator {
       }
 
       const pillSize = this.measurePillSize(entry.pillEl, entry.pillText, entry.lastVisible)
-      const geom = inspectAnchorGeometry(this.doc, entry.element, vw, vh, getStyle, getRect)
+      const geom = inspectAnchorGeometry(
+        this.doc,
+        entry.element,
+        vw,
+        vh,
+        getStyle,
+        getRect,
+        sharedRange
+      )
 
       if (!geom.visible) {
         writePlans.push({
           entry,
           visible: false,
+          crowdedHover: false,
           layer: entry.lastLayer,
           tx: entry.lastTx,
           ty: entry.lastTy,
         })
         continue
       }
+
+      const inlineSentence = isInlineSentencePrice(entry.element, getStyle)
+      const allowVerticalFallback =
+        !inlineSentence || this.currentTightSpaceBehavior === 'floating'
+
+      const isSlotClear = createContentCollisionChecker(
+        this.doc,
+        entry.element,
+        vw,
+        vh,
+        OVERLAY_ATTR,
+        occupiedPillRects,
+        getStyle,
+        getRect,
+        sharedRange
+      )
 
       const placement = computePillPlacement({
         anchorRect: geom.anchorRect,
@@ -669,12 +843,33 @@ export class CostAnnotator {
         viewportHeight: vh,
         pillWidth: pillSize.w,
         pillHeight: pillSize.h,
+        isSlotClear,
+        allowVerticalFallback,
       })
 
       if (!placement.visible) {
+        let crowdedHover = false
+        if (
+          placement.reason === 'crowded' &&
+          placement.visibleAnchorRect &&
+          this.currentTightSpaceBehavior !== 'hide'
+        ) {
+          const occluded = isAnchorOccluded(
+            this.doc,
+            entry.element,
+            placement.visibleAnchorRect,
+            vw,
+            vh,
+            OVERLAY_ATTR,
+            getStyle
+          )
+          crowdedHover = !occluded
+        }
+
         writePlans.push({
           entry,
           visible: false,
+          crowdedHover,
           layer: entry.lastLayer,
           tx: entry.lastTx,
           ty: entry.lastTy,
@@ -696,12 +891,15 @@ export class CostAnnotator {
         writePlans.push({
           entry,
           visible: false,
+          crowdedHover: false,
           layer: entry.lastLayer,
           tx: entry.lastTx,
           ty: entry.lastTy,
         })
         continue
       }
+
+      occupiedPillRects.push(placement.pillRect)
 
       const tx =
         geom.layer === 'fixed'
@@ -715,13 +913,16 @@ export class CostAnnotator {
       writePlans.push({
         entry,
         visible: true,
+        crowdedHover: false,
         layer: geom.layer,
         tx,
         ty,
       })
     }
 
-    // Hover pill computation in the same batched READ pass
+    // Hover pill computation in the same batched READ pass:
+    // Prefer above -> below -> right -> left in clear space first, falling back to
+    // unobstructed-from-anchor viewport placement so explicit user hover always works.
     let hoverPlan: { visible: boolean; tx: number; ty: number; clearTarget: boolean } | null = null
     if (this.activeHoverTarget && this.hoverPill) {
       if (!this.activeHoverTarget.isConnected) {
@@ -739,12 +940,24 @@ export class CostAnnotator {
           vw,
           vh,
           getStyle,
-          getRect
+          getRect,
+          sharedRange
         )
         if (!geom.visible) {
           hoverPlan = { visible: false, tx: 0, ty: 0, clearTarget: false }
         } else {
-          const placement = computePillPlacement({
+          const isHoverSlotClear = createContentCollisionChecker(
+            this.doc,
+            this.activeHoverTarget,
+            vw,
+            vh,
+            OVERLAY_ATTR,
+            occupiedPillRects,
+            getStyle,
+            getRect,
+            sharedRange
+          )
+          let placement = computePillPlacement({
             anchorRect: geom.anchorRect,
             clipRect: geom.clipRect,
             scrollClipRect: geom.scrollClipRect,
@@ -752,7 +965,24 @@ export class CostAnnotator {
             viewportHeight: vh,
             pillWidth: hoverSize.w,
             pillHeight: hoverSize.h,
+            sideOrder: HOVER_SIDE_ORDER,
+            isSlotClear: isHoverSlotClear,
           })
+          // If every surrounding side has text (e.g. hovering mid-paragraph), still show the
+          // transient tooltip above/beside the hovered price without covering the price itself.
+          if (!placement.visible && placement.reason === 'crowded') {
+            placement = computePillPlacement({
+              anchorRect: geom.anchorRect,
+              clipRect: geom.clipRect,
+              scrollClipRect: geom.scrollClipRect,
+              viewportWidth: vw,
+              viewportHeight: vh,
+              pillWidth: hoverSize.w,
+              pillHeight: hoverSize.h,
+              sideOrder: HOVER_SIDE_ORDER,
+            })
+          }
+
           if (
             !placement.visible ||
             isAnchorOccluded(
@@ -796,7 +1026,33 @@ export class CostAnnotator {
           pill.style.display = 'none'
           entry.lastVisible = false
         }
+        if (plan.crowdedHover) {
+          if (!entry.crowdedHoverActive) {
+            this.ensureStyleForElement(entry.element)
+            entry.element.setAttribute(HOVER_ATTR, entry.pillText)
+            entry.element.setAttribute(HOVER_CUE_ATTR, 'true')
+            entry.crowdedHoverActive = true
+          } else if (entry.element.getAttribute(HOVER_ATTR) !== entry.pillText) {
+            entry.element.setAttribute(HOVER_ATTR, entry.pillText)
+          }
+        } else if (entry.crowdedHoverActive) {
+          entry.element.removeAttribute(HOVER_ATTR)
+          entry.element.removeAttribute(HOVER_CUE_ATTR)
+          entry.crowdedHoverActive = false
+          if (this.activeHoverTarget === entry.element) {
+            this.hideHoverPill()
+          }
+        }
         continue
+      }
+
+      if (entry.crowdedHoverActive) {
+        entry.element.removeAttribute(HOVER_ATTR)
+        entry.element.removeAttribute(HOVER_CUE_ATTR)
+        entry.crowdedHoverActive = false
+        if (this.activeHoverTarget === entry.element) {
+          this.hideHoverPill()
+        }
       }
 
       if (entry.lastLayer !== plan.layer) {
@@ -827,6 +1083,13 @@ export class CostAnnotator {
       }
     }
 
+    if (this.hasHoverTargets()) {
+      this.bindHoverListeners()
+    } else {
+      this.unbindHoverListeners()
+      this.hideHoverPill()
+    }
+
     if (remainingFloating === 0) {
       this.syncResizeObserver([])
       if (!this.activeHoverTarget) {
@@ -840,6 +1103,7 @@ export class CostAnnotator {
     el.removeAttribute(MODE_ATTR)
     el.removeAttribute(VISUAL_ATTR)
     el.removeAttribute(HOVER_ATTR)
+    el.removeAttribute(HOVER_CUE_ATTR)
     el.style.removeProperty('--cm-fs')
     el.style.removeProperty('--cm-lh')
   }
@@ -847,6 +1111,9 @@ export class CostAnnotator {
   private removeEntry(el: HTMLElement): void {
     const existing = this.tracked.get(el)
     if (!existing) return
+    if (this.activeHoverTarget === el) {
+      this.hideHoverPill()
+    }
     this.clearInlineAttrs(el)
     existing.pillEl?.remove()
     this.tracked.delete(el)
@@ -866,16 +1133,26 @@ export class CostAnnotator {
   /**
    * Batched READ-then-WRITE annotation pass.
    * Matches apps/extension/spec/annotation-lifecycle.tla.ts:
-   * - `painted === false`: renders inline pre-paint for non-cramped containers.
-   * - `painted === true`: newly discovered nodes automatically fall back to out-of-flow
-   *   floating pills (0 CLS), while already-inline nodes update in place without shift.
+   * - `painted === false` OR node is in `unpaintedRoots` (freshly inserted before paint):
+   *   renders inline pre-paint for non-cramped containers (in Light DOM & open Shadow DOM, 0 CLS).
+   * - Cramped containers, author `::after`, replace on surrounding-text elements, or already-painted
+   *   late nodes use `settings.tightSpaceBehavior` (`hover` with subtle cue, collision-aware `floating`,
+   *   or `hide`).
    */
   applyTargets(
     targets: readonly DetectedPriceTarget[],
     settings: CashmereSettings,
     painted: boolean,
-    allowInlineOnUserAction = false
+    allowInlineOnUserAction = false,
+    options: ApplyTargetsOptions = {}
   ): void {
+    this.currentTightSpaceBehavior = settings.tightSpaceBehavior
+
+    if (options.incremental && targets.length === 0) {
+      this.pruneDisconnected()
+      return
+    }
+
     this.ensureStyleInjected()
 
     const activeSet = new Set<HTMLElement>()
@@ -887,12 +1164,14 @@ export class CostAnnotator {
       readonly alternativePrice?: PurchasePrice
       readonly timeCost: TimeCost
       readonly placement: 'inline' | 'floating' | 'hover'
+      readonly hoverCue: boolean
       readonly formatted: string
       readonly fontSize: string | null
       readonly lineHeight: string | null
     }
 
     const plans: PlannedUpdate[] = []
+    const hiddenElements: HTMLElement[] = []
     const styleCache = new Map<Element, CSSStyleDeclaration>()
     const rectCache = new Map<Element, DOMRect>()
 
@@ -937,27 +1216,43 @@ export class CostAnnotator {
       if (!timeCost) continue
 
       const el = target.element
-      activeSet.add(el)
-
       const existing = this.tracked.get(el)
       const wasInline = existing?.placement === 'inline'
 
-      let placement: 'inline' | 'floating' | 'hover'
+      let placement: 'inline' | 'floating' | 'hover' | 'hidden'
+      let hoverCue = false
+
       if (settings.displayMode === 'hover') {
         placement = 'hover'
       } else if (settings.displayMode === 'floating') {
         placement = 'floating'
       } else {
-        // Inline or Replace: check cramped container & post-paint zero-CLS guard
+        // Inline or Replace: check cramped container, replace-prose safety & post-paint zero-CLS guard
         const cramped = isCrampedContainer(el, getStyle, getRect)
-        if (cramped) {
-          placement = 'floating'
-        } else if (painted && !wasInline && !allowInlineOnUserAction) {
-          placement = 'floating'
+        const cannotReplace = settings.displayMode === 'replace' && Boolean(target.hasSurroundingText)
+        const isUnpainted = !painted || isNodeInUnpaintedSet(el, options.unpaintedRoots)
+        const alreadyPaintedNew = !isUnpainted && !wasInline && !allowInlineOnUserAction
+
+        if (cramped || cannotReplace || alreadyPaintedNew) {
+          if (settings.tightSpaceBehavior === 'hide') {
+            placement = 'hidden'
+          } else if (settings.tightSpaceBehavior === 'floating') {
+            placement = 'floating'
+          } else {
+            placement = 'hover'
+            hoverCue = true
+          }
         } else {
           placement = 'inline'
         }
       }
+
+      if (placement === 'hidden') {
+        hiddenElements.push(el)
+        continue
+      }
+
+      activeSet.add(el)
 
       const effectiveMode =
         placement === 'floating'
@@ -996,30 +1291,37 @@ export class CostAnnotator {
         ...(target.alternativePrice ? { alternativePrice: target.alternativePrice } : {}),
         timeCost,
         placement,
+        hoverCue,
         formatted,
         fontSize,
         lineHeight,
       })
     }
 
-    // --- Phase 2: Prune stale / removed annotations (no orphans invariant) ---
-    for (const el of Array.from(this.tracked.keys())) {
-      if (!el.isConnected || !activeSet.has(el)) {
-        this.removeEntry(el)
+    // --- Phase 2: Prune stale / hidden / removed annotations (no orphans invariant) ---
+    for (let i = 0; i < hiddenElements.length; i++) {
+      this.removeEntry(hiddenElements[i]!)
+    }
+    if (options.incremental) {
+      this.pruneDisconnected()
+    } else {
+      for (const el of Array.from(this.tracked.keys())) {
+        if (!el.isConnected || !activeSet.has(el)) {
+          this.removeEntry(el)
+        }
       }
     }
 
     // --- Phase 3: Batched WRITE (create/update inline attrs & floating pill DOM nodes without reads!) ---
-    const floatingElements: HTMLElement[] = []
-    let hasHover = false
-
     for (let i = 0; i < plans.length; i++) {
       const plan = plans[i]!
       const prev = this.tracked.get(plan.element)
 
       if (plan.placement === 'inline') {
+        this.ensureStyleForElement(plan.element)
         prev?.pillEl?.remove()
         plan.element.removeAttribute(HOVER_ATTR)
+        plan.element.removeAttribute(HOVER_CUE_ATTR)
 
         if (plan.fontSize) {
           plan.element.style.setProperty('--cm-fs', plan.fontSize)
@@ -1053,17 +1355,23 @@ export class CostAnnotator {
           pillText: '',
           originalFontSize: plan.fontSize,
           originalLineHeight: plan.lineHeight,
+          crowdedHoverActive: false,
           lastVisible: false,
           lastLayer: 'doc',
           lastTx: Number.NaN,
           lastTy: Number.NaN,
         })
       } else if (plan.placement === 'hover') {
-        hasHover = true
+        if (plan.hoverCue) {
+          this.ensureStyleForElement(plan.element)
+        }
         prev?.pillEl?.remove()
         this.clearInlineAttrs(plan.element)
         if (plan.element.getAttribute(HOVER_ATTR) !== plan.formatted) {
           plan.element.setAttribute(HOVER_ATTR, plan.formatted)
+        }
+        if (plan.hoverCue) {
+          plan.element.setAttribute(HOVER_CUE_ATTR, 'true')
         }
 
         this.tracked.set(plan.element, {
@@ -1076,13 +1384,13 @@ export class CostAnnotator {
           pillText: '',
           originalFontSize: null,
           originalLineHeight: null,
+          crowdedHoverActive: false,
           lastVisible: false,
           lastLayer: 'doc',
           lastTx: Number.NaN,
           lastTy: Number.NaN,
         })
       } else {
-        floatingElements.push(plan.element)
         this.clearInlineAttrs(plan.element)
         const shadow = this.ensureOverlay()
         let pill = prev?.pillEl ?? null
@@ -1107,6 +1415,7 @@ export class CostAnnotator {
           pillText: plan.formatted,
           originalFontSize: null,
           originalLineHeight: null,
+          crowdedHoverActive: false,
           // Keep newly created pills un-hidden during this tick so Phase 4 can measure exact offsetWidth once
           lastVisible: isNewPill ? true : (prev?.lastVisible ?? true),
           lastLayer: isNewPill ? 'doc' : (prev?.lastLayer ?? 'doc'),
@@ -1116,7 +1425,14 @@ export class CostAnnotator {
       }
     }
 
-    if (hasHover) {
+    const floatingElements: HTMLElement[] = []
+    for (const entry of this.tracked.values()) {
+      if (entry.placement === 'floating' && entry.element.isConnected) {
+        floatingElements.push(entry.element)
+      }
+    }
+
+    if (this.hasHoverTargets()) {
       this.bindHoverListeners()
     } else {
       this.unbindHoverListeners()
@@ -1146,6 +1462,7 @@ export class CostAnnotator {
       this.hoverPill.removeAttribute('data-visible')
       this.hoverPill.style.display = 'none'
     }
+    this.clearShadowStyles()
     this.unbindHoverListeners()
     this.unbindScrollListeners()
     this.syncResizeObserver([])
@@ -1167,5 +1484,6 @@ export class CostAnnotator {
     this.hoverPill = null
     this.styleEl?.remove()
     this.styleEl = null
+    this.sharedInlineSheet = null
   }
 }

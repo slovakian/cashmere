@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   computePillPlacement,
   parseCssAlpha,
+  rectsOverlap,
   type Rect,
 } from '../src/content/floating-layout.ts'
 
@@ -147,7 +148,7 @@ describe('floating layout pure geometry & color helpers', () => {
       expect(tightHorizontal.y).toBe(180 - 20 - 4)
     }
 
-    // Tiny scroll container smaller than pill -> hides cleanly instead of overflowing
+    // Tiny scroll container smaller than pill -> hides cleanly with reason: 'crowded'
     const tinyPane: Rect = { left: 100, top: 100, right: 130, bottom: 130 }
     const noRoom = computePillPlacement({
       anchorRect: { left: 102, top: 105, right: 128, bottom: 125 },
@@ -159,5 +160,89 @@ describe('floating layout pure geometry & color helpers', () => {
       pillHeight: 20,
     })
     expect(noRoom.visible).toBe(false)
+    if (!noRoom.visible) {
+      expect(noRoom.reason).toBe('crowded')
+    }
+  })
+
+  test('avoids colliding with adjacent text/UI via isSlotClear and distinguishes crowded vs offscreen', () => {
+    // Anchor "$72.25" inside "Pay in 4 interest-free payments of $72.25 with Klarna"
+    const anchorRect: Rect = { left: 320, top: 200, right: 372, bottom: 220 }
+    const leftText: Rect = { left: 40, top: 200, right: 315, bottom: 220 } // "payments of"
+    const rightText: Rect = { left: 377, top: 200, right: 520, bottom: 220 } // "with Klarna"
+    const topButton: Rect = { left: 260, top: 140, right: 440, bottom: 170 } // "Apple Pay" (30px above -> clear!)
+
+    const isClear = (pillRect: Rect) =>
+      !rectsOverlap(pillRect, leftText) &&
+      !rectsOverlap(pillRect, rightText) &&
+      !rectsOverlap(pillRect, topButton)
+
+    // With allowVerticalFallback = true (Float in open space): skips right & left (blocked!) and picks clear 'top'
+    const movedAbove = computePillPlacement({
+      anchorRect,
+      clipRect: FULL_VP,
+      scrollClipRect: FULL_VP,
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      pillWidth: 54,
+      pillHeight: 20,
+      isSlotClear: isClear,
+      allowVerticalFallback: true,
+    })
+    expect(movedAbove.visible).toBe(true)
+    if (movedAbove.visible) {
+      expect(movedAbove.side).toBe('top')
+      expect(rectsOverlap(movedAbove.pillRect, rightText)).toBe(false)
+      expect(rectsOverlap(movedAbove.pillRect, leftText)).toBe(false)
+      expect(rectsOverlap(movedAbove.pillRect, topButton)).toBe(false)
+    }
+
+    // With allowVerticalFallback = false (inline sentence default -> hover/hide): reports reason: 'crowded'
+    const sentenceBlocked = computePillPlacement({
+      anchorRect,
+      clipRect: FULL_VP,
+      scrollClipRect: FULL_VP,
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      pillWidth: 54,
+      pillHeight: 20,
+      isSlotClear: isClear,
+      allowVerticalFallback: false,
+    })
+    expect(sentenceBlocked.visible).toBe(false)
+    if (!sentenceBlocked.visible) {
+      expect(sentenceBlocked.reason).toBe('crowded')
+    }
+
+    // When all 4 sides collide (dense paragraph): reports reason: 'crowded' (never covers text!)
+    const allBlocked = computePillPlacement({
+      anchorRect,
+      clipRect: FULL_VP,
+      scrollClipRect: FULL_VP,
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      pillWidth: 54,
+      pillHeight: 20,
+      isSlotClear: () => false,
+    })
+    expect(allBlocked.visible).toBe(false)
+    if (!allBlocked.visible) {
+      expect(allBlocked.reason).toBe('crowded')
+    }
+
+    // Offscreen anchor reports reason: 'offscreen' (never confused with crowded!)
+    const offscreen = computePillPlacement({
+      anchorRect: { left: 100, top: -30, right: 160, bottom: -10 },
+      clipRect: FULL_VP,
+      scrollClipRect: FULL_VP,
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      pillWidth: 54,
+      pillHeight: 20,
+    })
+    expect(offscreen.visible).toBe(false)
+    if (!offscreen.visible) {
+      expect(offscreen.reason).toBe('offscreen')
+    }
   })
 })

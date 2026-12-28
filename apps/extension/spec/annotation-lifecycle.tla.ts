@@ -1,24 +1,29 @@
 /**
  * Formal TLA-ts specification of Cashmere's pre-paint DOM annotation lifecycle,
+ * per-node pre-paint dynamic insertion (e.g. async BNPL/SPA widgets),
  * SPA hydration & re-render safety, MutationObserver self-mutation guard,
- * and zero-CLS cramped-container fallback.
+ * zero-CLS cramped-container fallback, and configurable TightSpaceBehavior.
  *
  * Bounds:
  * - 2 representative price slots:
- *   - Slot A: standard flow container (cramped = false)
- *   - Slot B: cramped / overflow-hidden / shift-sensitive container (cramped = true)
+ *   - Slot A: standard flow container (cramped = false), may be dynamically added
+ *     post-first-paint as an unpainted node and painted on a later frame
+ *   - Slot B: cramped / overflow-hidden / author-::after container (cramped = true)
  * - Price versions bounded to 0..2 per slot
  * - Display modes: 'inline' | 'floating' | 'replace' | 'hover'
+ * - Tight-space behaviors: 'hover' | 'floating' | 'hide'
  *
  * Assumptions:
  * - Content script runs at document_start (painted starts false)
- * - Annotations use data-cashmere-* attributes + CSS ::after or a top-level Shadow DOM
- *   floating layer, never mutating framework-owned Text nodes
+ * - Newly inserted MutationObserver nodes are flushed in a microtask before browser paint
+ * - Annotations use data-cashmere-* attributes + CSS ::after (Light DOM & adopted Shadow DOM)
+ *   or a top-level Shadow DOM floating layer, never mutating framework-owned Text nodes
  * - Browser runs scheduled microtask / rAF flush fairly when observerPending is true
  */
 
 type DisplayMode = 'inline' | 'floating' | 'replace' | 'hover'
-type Placement = 'none' | 'inline' | 'floating'
+type TightSpaceBehavior = 'hover' | 'floating' | 'hide'
+type Placement = 'none' | 'inline' | 'floating' | 'hover'
 
 const MAX_PRICE_VER = 2
 
@@ -26,18 +31,20 @@ let painted = false
 let hydrated = false
 let extensionActive = true
 let displayMode: DisplayMode = 'inline'
+let tightSpaceBehavior: TightSpaceBehavior = 'hover'
 let observerPending = false
 let layoutShifted = false
 
-// Slot A: non-cramped container (e.g. product title/price row)
+// Slot A: non-cramped container (e.g. product price or dynamically mounted BNPL inline span)
 let aPresent = true
+let aNodePainted = false
 let aPriceVer = 1
 let aAnnotatedVer = 0
 let aPlacement: Placement = 'none'
 let aAnnotationCount = 0
 let aTextNodeMutated = false
 
-// Slot B: cramped / overflow-hidden / tight inline container
+// Slot B: cramped / overflow-hidden / author-::after container
 let bPresent = true
 let bPriceVer = 1
 let bAnnotatedVer = 0
@@ -48,18 +55,25 @@ let bTextNodeMutated = false
 // Trigger initial pre-paint scan when document starts parsing prices
 let initialized = false
 
-function choosePlacement(mode: DisplayMode, cramped: boolean, isPainted: boolean, wasInline: boolean): Placement {
-  if (mode === 'floating' || mode === 'hover') {
+function choosePlacement(
+  mode: DisplayMode,
+  tightSpace: TightSpaceBehavior,
+  cramped: boolean,
+  nodePainted: boolean,
+  wasInline: boolean
+): Placement {
+  if (mode === 'hover') {
+    return 'hover'
+  }
+  if (mode === 'floating') {
     return 'floating'
   }
-  // Cramped containers ALWAYS fall back to out-of-flow floating badge (ADR 0003)
-  if (cramped) {
-    return 'floating'
-  }
-  // Post-paint insertion into a flow element that wasn't already inline pre-paint
-  // falls back to out-of-flow floating to guarantee CLS = 0
-  if (isPainted && !wasInline) {
-    return 'floating'
+  // Cramped containers or already-painted nodes that weren't inline pre-paint
+  // NEVER take inline placement (guarantees zero layout shift / zero clipping).
+  if (cramped || (nodePainted && !wasInline)) {
+    if (tightSpace === 'hide') return 'none'
+    if (tightSpace === 'floating') return 'floating'
+    return 'hover'
   }
   return 'inline'
 }
@@ -74,6 +88,13 @@ export function initialPrePaintScan() {
 export function firstPaint() {
   if (painted) return
   painted = true
+  if (aPresent) aNodePainted = true
+}
+
+/** Browser paints any newly inserted Slot A element on the next rendering frame. */
+export function paintInsertedNodeA() {
+  if (!painted || !aPresent || aNodePainted) return
+  aNodePainted = true
 }
 
 export function frameworkHydrate() {
@@ -90,6 +111,16 @@ export function updatePriceA() {
 export function removePriceA() {
   if (!aPresent) return
   aPresent = false
+  aNodePainted = false
+  observerPending = true
+}
+
+/** Dynamically mount a fresh unpainted price element (e.g. Klarna/Afterpay widget or SPA card). */
+export function insertFreshPriceA() {
+  if (!painted || aPresent || aPriceVer >= MAX_PRICE_VER) return
+  aPresent = true
+  aNodePainted = false
+  aPriceVer = aPriceVer + 1
   observerPending = true
 }
 
@@ -108,6 +139,12 @@ export function removePriceB() {
 export function changeDisplayMode(next: DisplayMode) {
   if (displayMode === next) return
   displayMode = next
+  observerPending = true
+}
+
+export function changeTightSpaceBehavior(next: TightSpaceBehavior) {
+  if (tightSpaceBehavior === next) return
+  tightSpaceBehavior = next
   observerPending = true
 }
 
@@ -137,14 +174,20 @@ export function flushAnnotations() {
     aAnnotationCount = 0
     aAnnotatedVer = 0
   } else {
-    const nextA = choosePlacement(displayMode, false, painted, aPlacement === 'inline')
-    // Detect if an illegal post-paint inline insertion ever happened
-    if (painted && nextA === 'inline' && aPlacement !== 'inline') {
+    const nextA = choosePlacement(
+      displayMode,
+      tightSpaceBehavior,
+      false,
+      aNodePainted,
+      aPlacement === 'inline'
+    )
+    // Detect if an illegal inline insertion ever happened on an already-painted node
+    if (aNodePainted && nextA === 'inline' && aPlacement !== 'inline') {
       layoutShifted = true
     }
     aPlacement = nextA
-    aAnnotationCount = 1
-    aAnnotatedVer = aPriceVer
+    aAnnotationCount = nextA === 'none' ? 0 : 1
+    aAnnotatedVer = nextA === 'none' ? 0 : aPriceVer
   }
 
   // Slot B (cramped)
@@ -153,13 +196,19 @@ export function flushAnnotations() {
     bAnnotationCount = 0
     bAnnotatedVer = 0
   } else {
-    const nextB = choosePlacement(displayMode, true, painted, bPlacement === 'inline')
+    const nextB = choosePlacement(
+      displayMode,
+      tightSpaceBehavior,
+      true,
+      painted,
+      bPlacement === 'inline'
+    )
     if (nextB === 'inline') {
       layoutShifted = true
     }
     bPlacement = nextB
-    bAnnotationCount = 1
-    bAnnotatedVer = bPriceVer
+    bAnnotationCount = nextB === 'none' ? 0 : 1
+    bAnnotatedVer = nextB === 'none' ? 0 : bPriceVer
   }
 
   // Self-mutation guard: writing our own data-cashmere-* / shadow overlay clears pending
@@ -169,11 +218,19 @@ export function flushAnnotations() {
 
 // --- Safety Invariants ---
 
-/** Zero layout shift: no cramped container or post-paint new inline flow insertion ever shifts layout. */
+/** Zero layout shift: no cramped container or already-painted new inline flow insertion ever shifts layout. */
 export const zeroLayoutShift = () => !layoutShifted
 
 /** Cramped containers never receive inline flow placement. */
 export const crampedNeverInline = () => bPlacement !== 'inline'
+
+/** When user selects 'hide' for tight spaces in inline/replace mode, cramped slots stay clean. */
+export const hidePolicyKeepsCrampedClean = () =>
+  observerPending ||
+  !extensionActive ||
+  (displayMode !== 'inline' && displayMode !== 'replace') ||
+  tightSpaceBehavior !== 'hide' ||
+  (bPlacement === 'none' && bAnnotationCount === 0)
 
 /** Never double-annotate any price node. */
 export const neverDoubleAnnotate = () => aAnnotationCount <= 1 && bAnnotationCount <= 1
@@ -188,13 +245,17 @@ export const noOrphanAnnotations = () =>
     (!aPresent ? aAnnotationCount === 0 && aPlacement === 'none' : true) &&
     (!bPresent ? bAnnotationCount === 0 && bPlacement === 'none' : true))
 
-/** Once flushed while active, present prices always match their latest version. */
+/** Once flushed while active, any annotated price matches its latest version (and non-hidden prices are annotated). */
 export const activePresentPricesUpToDate = () =>
   !initialized ||
   observerPending ||
   !extensionActive ||
-  ((!aPresent || (aAnnotationCount === 1 && aAnnotatedVer === aPriceVer)) &&
-    (!bPresent || (bAnnotationCount === 1 && bAnnotatedVer === bPriceVer)))
+  ((!aPresent ||
+    aPlacement === 'none' ||
+    (aAnnotationCount === 1 && aAnnotatedVer === aPriceVer)) &&
+    (!bPresent ||
+      bPlacement === 'none' ||
+      (bAnnotationCount === 1 && bAnnotatedVer === bPriceVer)))
 
 // --- Liveness Properties ---
 

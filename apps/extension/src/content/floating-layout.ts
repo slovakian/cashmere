@@ -5,6 +5,8 @@ export interface Rect {
   readonly bottom: number
 }
 
+export type PlacementSide = 'right' | 'left' | 'top' | 'bottom'
+
 export interface PillPlacementInput {
   readonly anchorRect: Rect
   readonly clipRect: Rect
@@ -16,6 +18,19 @@ export interface PillPlacementInput {
   readonly pillHeight: number
   readonly edgePad?: number
   readonly gap?: number
+  /** Preferred side order to try. Defaults to ['right', 'left', 'top', 'bottom']. */
+  readonly sideOrder?: readonly PlacementSide[]
+  /**
+   * Optional pure collision predicate: returns true if placing a pill at `pillRect`
+   * on `side` will NOT overlap page text, logos/icons, buttons, or other pills.
+   */
+  readonly isSlotClear?: (pillRect: Rect, side: PlacementSide) => boolean
+  /**
+   * When false, vertical ('top' / 'bottom') slots are skipped (used for inline
+   * mid-sentence prices when user prefers hover or hiding over floating above prose).
+   * Defaults to true.
+   */
+  readonly allowVerticalFallback?: boolean
 }
 
 export type PillPlacementResult =
@@ -23,16 +38,25 @@ export type PillPlacementResult =
       readonly visible: true
       readonly x: number
       readonly y: number
-      readonly side: 'right' | 'left' | 'top' | 'bottom'
+      readonly side: PlacementSide
+      readonly pillRect: Rect
       readonly visibleAnchorRect: Rect
     }
   | {
       readonly visible: false
       readonly side: 'hidden'
+      /**
+       * - 'offscreen': anchor is collapsed, clipped, or scrolled out of view.
+       * - 'crowded': anchor is visible, but every permitted slot either fell out
+       *   of bounds or collided with surrounding text/UI.
+       */
+      readonly reason: 'offscreen' | 'crowded'
+      readonly visibleAnchorRect?: Rect
     }
 
 const DEFAULT_EDGE_PAD = 4
 const DEFAULT_GAP = 6
+const DEFAULT_SIDE_ORDER: readonly PlacementSide[] = ['right', 'left', 'top', 'bottom']
 
 /**
  * Parses the alpha channel `[0, 1]` of a computed CSS `background-color` string.
@@ -48,7 +72,9 @@ export function parseCssAlpha(color: string): number {
   const slashIdx = trimmed.lastIndexOf('/')
   if (slashIdx !== -1) {
     const closeIdx = trimmed.indexOf(')', slashIdx)
-    const raw = (closeIdx === -1 ? trimmed.slice(slashIdx + 1) : trimmed.slice(slashIdx + 1, closeIdx)).trim()
+    const raw = (
+      closeIdx === -1 ? trimmed.slice(slashIdx + 1) : trimmed.slice(slashIdx + 1, closeIdx)
+    ).trim()
     if (raw.endsWith('%')) {
       const pct = Number.parseFloat(raw.slice(0, -1))
       return Number.isFinite(pct) ? Math.min(1, Math.max(0, pct / 100)) : 1
@@ -96,6 +122,15 @@ export function intersectRects(a: Rect, b: Rect): Rect {
   }
 }
 
+export function rectsOverlap(a: Rect, b: Rect, margin = 0): boolean {
+  return (
+    a.left < b.right + margin &&
+    a.right + margin > b.left &&
+    a.top < b.bottom + margin &&
+    a.bottom + margin > b.top
+  )
+}
+
 function clamp(value: number, min: number, max: number): number {
   if (max < min) return min
   return Math.min(Math.max(value, min), max)
@@ -105,11 +140,13 @@ function clamp(value: number, min: number, max: number): number {
  * Pure geometric placement engine for floating/hover Cost Annotation pills.
  *
  * Guarantees:
- * - Hides immediately when the anchor is collapsed, scrolled/clipped out of its
- *   overflow container, or scrolled off any viewport edge (never sticks to edges).
- * - Tries right -> left -> top -> bottom within viewport + scrollable ancestor bounds.
- * - Never overlaps the anchor text or spills outside viewport/scroll bounds; hides cleanly
- *   when no collision-free slot fits.
+ * - Hides immediately with `reason: 'offscreen'` when the anchor is collapsed,
+ *   scrolled/clipped out of its overflow container, or scrolled off any viewport edge.
+ * - Evaluates candidate slots in `sideOrder` (default: right -> left -> top -> bottom)
+ *   within viewport + scrollable ancestor bounds, consulting `isSlotClear` so persistent
+ *   floating badges never cover adjacent text, logos, buttons, or other pills.
+ * - Returns `reason: 'crowded'` when the anchor is visible but no permitted collision-free
+ *   slot fits, allowing the caller to degrade cleanly to hover or show nothing.
  */
 export function computePillPlacement(input: PillPlacementInput): PillPlacementResult {
   const {
@@ -120,14 +157,17 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
     viewportHeight,
     pillWidth,
     pillHeight,
+    isSlotClear,
   } = input
   const edgePad = input.edgePad ?? DEFAULT_EDGE_PAD
   const gap = input.gap ?? DEFAULT_GAP
+  const sideOrder = input.sideOrder ?? DEFAULT_SIDE_ORDER
+  const allowVerticalFallback = input.allowVerticalFallback ?? true
 
   const anchorW = anchorRect.right - anchorRect.left
   const anchorH = anchorRect.bottom - anchorRect.top
   if (anchorW <= 0 || anchorH <= 0 || viewportWidth <= 0 || viewportHeight <= 0) {
-    return { visible: false, side: 'hidden' }
+    return { visible: false, side: 'hidden', reason: 'offscreen' }
   }
 
   const viewportRect: Rect = {
@@ -147,7 +187,7 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
   const minVisW = Math.min(anchorW * 0.35, 14)
   const minVisH = Math.min(anchorH * 0.35, 10)
   if (visW < minVisW || visH < minVisH) {
-    return { visible: false, side: 'hidden' }
+    return { visible: false, side: 'hidden', reason: 'offscreen' }
   }
 
   // Allowed bounding box for the pill itself:
@@ -159,7 +199,7 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
   const boundsBottom = Math.min(viewportHeight - edgePad, scrollClipRect.bottom - 2)
 
   if (boundsRight - boundsLeft < pillWidth || boundsBottom - boundsTop < pillHeight) {
-    return { visible: false, side: 'hidden' }
+    return { visible: false, side: 'hidden', reason: 'crowded', visibleAnchorRect }
   }
 
   const idealY = visibleAnchorRect.top + (visH - pillHeight) / 2
@@ -169,59 +209,60 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
   const verticallyAligned =
     clampedY <= visibleAnchorRect.bottom + 4 && clampedY + pillHeight >= visibleAnchorRect.top - 4
 
-  // 1. Preferred: right of anchor
-  if (verticallyAligned) {
-    const rightX = visibleAnchorRect.right + gap
-    if (rightX >= boundsLeft && rightX + pillWidth <= boundsRight) {
-      return {
-        visible: true,
-        x: rightX,
-        y: clampedY,
-        side: 'right',
-        visibleAnchorRect,
-      }
+  const centeredX = clamp(
+    visibleAnchorRect.left + (visW - pillWidth) / 2,
+    boundsLeft,
+    boundsRight - pillWidth
+  )
+
+  for (let i = 0; i < sideOrder.length; i++) {
+    const side = sideOrder[i]!
+    let x: number
+    let y: number
+
+    if (side === 'right') {
+      if (!verticallyAligned) continue
+      x = visibleAnchorRect.right + gap
+      y = clampedY
+      if (x < boundsLeft || x + pillWidth > boundsRight) continue
+    } else if (side === 'left') {
+      if (!verticallyAligned) continue
+      x = visibleAnchorRect.left - pillWidth - gap
+      y = clampedY
+      if (x < boundsLeft || x + pillWidth > boundsRight) continue
+    } else if (side === 'top') {
+      if (!allowVerticalFallback) continue
+      x = centeredX
+      y = visibleAnchorRect.top - pillHeight - 4
+      if (y < boundsTop || y + pillHeight > boundsBottom) continue
+    } else {
+      if (!allowVerticalFallback) continue
+      x = centeredX
+      y = visibleAnchorRect.bottom + 4
+      if (y < boundsTop || y + pillHeight > boundsBottom) continue
     }
 
-    // 2. Flip to left of anchor when near right screen/carousel edge
-    const leftX = visibleAnchorRect.left - pillWidth - gap
-    if (leftX >= boundsLeft && leftX + pillWidth <= boundsRight) {
-      return {
-        visible: true,
-        x: leftX,
-        y: clampedY,
-        side: 'left',
-        visibleAnchorRect,
-      }
+    const pillRect: Rect = {
+      left: x,
+      top: y,
+      right: x + pillWidth,
+      bottom: y + pillHeight,
     }
-  }
+    if (isSlotClear && !isSlotClear(pillRect, side)) {
+      continue
+    }
 
-  const alignedX = clamp(visibleAnchorRect.left, boundsLeft, boundsRight - pillWidth)
-
-  // 3. Above anchor
-  const topY = visibleAnchorRect.top - pillHeight - 4
-  if (topY >= boundsTop && topY + pillHeight <= boundsBottom) {
     return {
       visible: true,
-      x: alignedX,
-      y: topY,
-      side: 'top',
+      x,
+      y,
+      side,
+      pillRect,
       visibleAnchorRect,
     }
   }
 
-  // 4. Below anchor
-  const bottomY = visibleAnchorRect.bottom + 4
-  if (bottomY >= boundsTop && bottomY + pillHeight <= boundsBottom) {
-    return {
-      visible: true,
-      x: alignedX,
-      y: bottomY,
-      side: 'bottom',
-      visibleAnchorRect,
-    }
-  }
-
-  return { visible: false, side: 'hidden' }
+  return { visible: false, side: 'hidden', reason: 'crowded', visibleAnchorRect }
 }
 
 const REPLACED_OCCLUDER_TAGS: ReadonlySet<string> = new Set([
@@ -232,6 +273,35 @@ const REPLACED_OCCLUDER_TAGS: ReadonlySet<string> = new Set([
   'EMBED',
   'OBJECT',
 ])
+
+const GRAPHIC_OR_CONTROL_TAGS: ReadonlySet<string> = new Set([
+  'SVG',
+  'IMG',
+  'PICTURE',
+  'CANVAS',
+  'VIDEO',
+  'AUDIO',
+  'IFRAME',
+  'EMBED',
+  'OBJECT',
+  'BUTTON',
+  'INPUT',
+  'SELECT',
+  'TEXTAREA',
+  'METER',
+  'PROGRESS',
+])
+
+const BLOCK_LIKE_DISPLAYS: ReadonlySet<string> = new Set([
+  'block',
+  'list-item',
+  'table-cell',
+  'flex',
+  'grid',
+])
+
+const HIDDEN_SR_CLASS_RE =
+  /(?:a-offscreen|sr-only|visually-hidden|screen-reader-text|screen-reader-only|visuallyhidden)/i
 
 const ZERO_CLIP_PATH_RE =
   /^(?:inset\(\s*(?:100%|50%\s+50%)|circle\(\s*0(?:px|%|em|rem)?\b|ellipse\(\s*0(?:px|%|em|rem)?\b|polygon\(\s*0(?:px)?\s+0(?:px)?(?:\s*,\s*0(?:px)?\s+0(?:px)?)*\s*\))/i
@@ -263,7 +333,10 @@ function isFixedContainingBlock(style: CSSStyleDeclaration): boolean {
   ) {
     return true
   }
-  if (style.willChange && (style.willChange.includes('transform') || style.willChange.includes('filter'))) {
+  if (
+    style.willChange &&
+    (style.willChange.includes('transform') || style.willChange.includes('filter'))
+  ) {
     return true
   }
   return false
@@ -278,12 +351,168 @@ function getParentCrossingShadow(el: Element): Element | null {
   return null
 }
 
+function isAncestorCrossingShadow(potentialAncestor: Element, node: Element): boolean {
+  if (potentialAncestor === node) return false
+  if (potentialAncestor.contains(node)) return true
+  let cur: Element | null = getParentCrossingShadow(node)
+  let steps = 0
+  while (cur && steps < 40) {
+    if (cur === potentialAncestor) return true
+    cur = getParentCrossingShadow(cur)
+    steps++
+  }
+  return false
+}
+
 function isOverflowClipping(value: string): boolean {
   return value === 'hidden' || value === 'clip' || value === 'scroll' || value === 'auto'
 }
 
 function isOverflowScrollable(value: string): boolean {
   return value === 'auto' || value === 'scroll'
+}
+
+function isElementVisuallyHidden(
+  el: Element,
+  getStyle: (node: Element) => CSSStyleDeclaration
+): boolean {
+  if (el.hasAttribute('hidden') || el.hasAttribute('inert')) return true
+  const cls = typeof el.className === 'string' ? el.className : ''
+  if (cls && HIDDEN_SR_CLASS_RE.test(cls)) return true
+  const st = getStyle(el)
+  if (
+    st.display === 'none' ||
+    st.visibility === 'hidden' ||
+    st.visibility === 'collapse' ||
+    Number.parseFloat(st.opacity) === 0 ||
+    isCollapsedClipStyle(st)
+  ) {
+    return true
+  }
+  return false
+}
+
+function getTrimmedTextBounds(textNode: Text): { start: number; end: number } | null {
+  const val = textNode.nodeValue
+  if (!val) return null
+  let start = 0
+  let end = val.length - 1
+  while (start <= end && /\s/.test(val[start]!)) start++
+  while (end >= start && /\s/.test(val[end]!)) end--
+  if (start > end) return null
+  return { start, end: end + 1 }
+}
+
+function trimmedTextOverlapsRect(textNode: Text, target: Rect, range: Range): boolean {
+  const bounds = getTrimmedTextBounds(textNode)
+  if (!bounds) return false
+  try {
+    range.setStart(textNode, bounds.start)
+    range.setEnd(textNode, bounds.end)
+    const rects = range.getClientRects()
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i]!
+      if (r.width <= 0 || r.height <= 0) continue
+      if (rectsOverlap(r, target)) return true
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+/**
+ * Tightens a wide block-level anchor's rect (e.g. `<div class="price">$29.99</div>`
+ * stretching 240px across a card) to its visible text bounds so floating pills sit
+ * beside the price text instead of colliding with adjacent grid columns.
+ * Also handles multi-line wrapped inline spans by anchoring to their last visible line.
+ */
+function resolveTightAnchorRect(
+  anchor: HTMLElement,
+  rawRect: DOMRect,
+  elStyle: CSSStyleDeclaration,
+  getStyle: (el: Element) => CSSStyleDeclaration,
+  range: Range | null
+): Rect {
+  const fallback: Rect = {
+    left: rawRect.left,
+    top: rawRect.top,
+    right: rawRect.right,
+    bottom: rawRect.bottom,
+  }
+
+  // Multi-line wrapped inline element -> anchor to its last non-empty line fragment
+  if (elStyle.display === 'inline' && typeof anchor.getClientRects === 'function') {
+    const rects = anchor.getClientRects()
+    if (rects.length > 1) {
+      for (let i = rects.length - 1; i >= 0; i--) {
+        const r = rects[i]!
+        if (r.width > 1 && r.height > 1) {
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+        }
+      }
+    }
+    return fallback
+  }
+
+  // Full-width block element with >= 32px of trailing empty space beyond its visible text
+  if (!range || !BLOCK_LIKE_DISPLAYS.has(elStyle.display) || rawRect.width < 96) {
+    return fallback
+  }
+
+  let minLeft = Number.POSITIVE_INFINITY
+  let minTop = Number.POSITIVE_INFINITY
+  let maxRight = Number.NEGATIVE_INFINITY
+  let maxBottom = Number.NEGATIVE_INFINITY
+
+  const stack: Node[] = [anchor]
+  let visited = 0
+  while (stack.length > 0 && visited < 40) {
+    const node = stack.pop()!
+    visited++
+    if (node.nodeType === 3) {
+      const bounds = getTrimmedTextBounds(node as Text)
+      if (!bounds) continue
+      try {
+        range.setStart(node, bounds.start)
+        range.setEnd(node, bounds.end)
+        const rects = range.getClientRects()
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i]!
+          if (r.width <= 0 || r.height <= 0) continue
+          minLeft = Math.min(minLeft, r.left)
+          minTop = Math.min(minTop, r.top)
+          maxRight = Math.max(maxRight, r.right)
+          maxBottom = Math.max(maxBottom, r.bottom)
+        }
+      } catch {
+        // Ignore range errors on detached nodes
+      }
+      continue
+    }
+    if (node.nodeType !== 1) continue
+    const el = node as Element
+    if (el !== anchor && isElementVisuallyHidden(el, getStyle)) continue
+    for (let c = el.lastChild; c; c = c.previousSibling) {
+      stack.push(c)
+    }
+  }
+
+  if (!Number.isFinite(minLeft) || !Number.isFinite(maxRight)) {
+    return fallback
+  }
+
+  const tight = intersectRects(
+    { left: minLeft, top: minTop, right: maxRight, bottom: maxBottom },
+    fallback
+  )
+  const tightW = tight.right - tight.left
+  const tightH = tight.bottom - tight.top
+  if (tightW > 4 && tightH > 4 && rawRect.width - tightW >= 32) {
+    return tight
+  }
+
+  return fallback
 }
 
 export interface AnchorGeometry {
@@ -313,7 +542,8 @@ export function inspectAnchorGeometry(
   vw: number,
   vh: number,
   getStyle: (el: Element) => CSSStyleDeclaration,
-  getRect: (el: Element) => DOMRect
+  getRect: (el: Element) => DOMRect,
+  sharedRange?: Range | null
 ): AnchorGeometry {
   const hiddenResult: AnchorGeometry = {
     visible: false,
@@ -470,15 +700,12 @@ export function inspectAnchorGeometry(
     cur = getParentCrossingShadow(cur)
   }
 
+  const anchorRect = resolveTightAnchorRect(anchor, rawRect, elStyle, getStyle, sharedRange ?? null)
+
   return {
     visible: true,
     layer,
-    anchorRect: {
-      left: rawRect.left,
-      top: rawRect.top,
-      right: rawRect.right,
-      bottom: rawRect.bottom,
-    },
+    anchorRect,
     clipRect: {
       left: clipLeft,
       top: clipTop,
@@ -495,6 +722,391 @@ export function inspectAnchorGeometry(
   }
 }
 
+function hasVisibleBorder(style: CSSStyleDeclaration): boolean {
+  const sides: readonly [string, string, string][] = [
+    [style.borderTopWidth, style.borderTopStyle, style.borderTopColor],
+    [style.borderRightWidth, style.borderRightStyle, style.borderRightColor],
+    [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor],
+    [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor],
+  ]
+  for (let i = 0; i < sides.length; i++) {
+    const [w, s, c] = sides[i]!
+    if (s && s !== 'none' && s !== 'hidden' && Number.parseFloat(w) >= 0.5 && parseCssAlpha(c) >= 0.08) {
+      return true
+    }
+  }
+  return false
+}
+
+function isGraphicOrControlElement(el: Element): boolean {
+  if (el.namespaceURI === 'http://www.w3.org/2000/svg') return true
+  return GRAPHIC_OR_CONTROL_TAGS.has(el.tagName.toUpperCase())
+}
+
+function hasDirectTextOverlapping(el: Element, target: Rect, range: Range | null): boolean {
+  if (!range) return false
+  for (let child = el.firstChild; child; child = child.nextSibling) {
+    if (child.nodeType === 3 && trimmedTextOverlapsRect(child as Text, target, range)) {
+      return true
+    }
+  }
+  return false
+}
+
+function isTransparentEmptyOverlay(
+  el: Element,
+  getStyle: (node: Element) => CSSStyleDeclaration
+): boolean {
+  if (isGraphicOrControlElement(el)) return false
+  if (el.childElementCount > 0) return false
+  const text = el.textContent
+  if (text && /\S/.test(text)) return false
+  const st = getStyle(el)
+  if (st.backgroundImage && st.backgroundImage !== 'none') return false
+  if (parseCssAlpha(st.backgroundColor) >= 0.08) return false
+  if (hasVisibleBorder(st)) return false
+  if (st.boxShadow && st.boxShadow !== 'none') return false
+  return true
+}
+
+function isVisuallyDistinctBox(
+  el: Element,
+  getStyle: (node: Element) => CSSStyleDeclaration
+): boolean {
+  const st = getStyle(el)
+  if (st.display === 'none' || st.visibility === 'hidden' || Number.parseFloat(st.opacity) < 0.08) {
+    return false
+  }
+  if (st.backgroundImage && st.backgroundImage !== 'none') return true
+  if (parseCssAlpha(st.backgroundColor) >= 0.08) return true
+  if (hasVisibleBorder(st)) return true
+  if (st.boxShadow && st.boxShadow !== 'none') return true
+  return false
+}
+
+function subtreeContentOverlapsRect(
+  root: Element,
+  target: Rect,
+  anchor: HTMLElement,
+  overlayAttr: string,
+  getStyle: (node: Element) => CSSStyleDeclaration,
+  getRect: (node: Element) => DOMRect,
+  range: Range | null
+): boolean {
+  const stack: Node[] = [root]
+  let steps = 0
+  while (stack.length > 0 && steps < 48) {
+    const node = stack.pop()!
+    steps++
+    if (node.nodeType === 3) {
+      if (range && trimmedTextOverlapsRect(node as Text, target, range)) {
+        return true
+      }
+      continue
+    }
+    if (node.nodeType !== 1) continue
+    const el = node as Element
+    if (el === anchor || el.hasAttribute(overlayAttr)) continue
+    if (el.contains(anchor)) continue
+    if (isElementVisuallyHidden(el, getStyle)) continue
+
+    const r = getRect(el)
+    if (r.width <= 0 || r.height <= 0 || !rectsOverlap(r, target)) continue
+
+    if (isGraphicOrControlElement(el)) return true
+
+    const st = getStyle(el)
+    if (st.display !== 'inline' && isVisuallyDistinctBox(el, getStyle)) {
+      return true
+    }
+
+    // For inline elements, check exact line-fragment rects before descending
+    if (st.display === 'inline' && typeof el.getClientRects === 'function') {
+      const fragRects = el.getClientRects()
+      let anyFragOverlaps = false
+      for (let i = 0; i < fragRects.length; i++) {
+        const fr = fragRects[i]!
+        if (fr.width > 0 && fr.height > 0 && rectsOverlap(fr, target)) {
+          anyFragOverlaps = true
+          break
+        }
+      }
+      if (!anyFragOverlaps) continue
+    }
+
+    for (let c = el.lastChild; c; c = c.previousSibling) {
+      stack.push(c)
+    }
+  }
+  return false
+}
+
+function getElementsStackAtPoint(
+  doc: Document,
+  anchorRoot: Document | ShadowRoot,
+  px: number,
+  py: number
+): Element[] {
+  const out: Element[] = []
+  const seen = new Set<Element>()
+
+  const pushStack = (root: Document | ShadowRoot) => {
+    if (typeof root.elementsFromPoint === 'function') {
+      const list = root.elementsFromPoint(px, py)
+      for (let i = 0; i < list.length; i++) {
+        const el = list[i]!
+        if (!seen.has(el)) {
+          seen.add(el)
+          out.push(el)
+        }
+      }
+    } else if (typeof root.elementFromPoint === 'function') {
+      const hit = root.elementFromPoint(px, py)
+      if (hit && !seen.has(hit)) {
+        seen.add(hit)
+        out.push(hit)
+      }
+    }
+  }
+
+  pushStack(anchorRoot)
+  if (anchorRoot !== doc) {
+    pushStack(doc)
+  }
+
+  // Descend into any open ShadowRoot hit on top so web component logos/text are detected too
+  for (let i = 0; i < Math.min(out.length, 4); i++) {
+    const el = out[i]!
+    if (el.shadowRoot && el.shadowRoot !== anchorRoot) {
+      pushStack(el.shadowRoot)
+    }
+  }
+
+  return out
+}
+
+/**
+ * Returns true when `anchor` is an inline element sitting in the middle of running
+ * sentence text (visible non-whitespace prose/inline content both before AND after it
+ * inside a non-flex/non-grid inline formatting context), e.g.:
+ *   "Pay in 4 interest-free payments of <span>$72.25</span> with Klarna or Afterpay."
+ */
+export function isInlineSentencePrice(
+  anchor: HTMLElement,
+  getStyle: (el: Element) => CSSStyleDeclaration
+): boolean {
+  const elStyle = getStyle(anchor)
+  if (elStyle.display !== 'inline' && elStyle.display !== 'inline-block') {
+    return false
+  }
+
+  let cur: Element = anchor
+  let parent: Element | null = anchor.parentElement
+  let steps = 0
+  while (parent && steps < 2) {
+    const pStyle = getStyle(parent)
+    if (pStyle.display !== 'inline' && pStyle.display !== 'contents') {
+      break
+    }
+    cur = parent
+    parent = parent.parentElement
+    steps++
+  }
+
+  if (!parent || parent.tagName === 'BODY' || parent.tagName === 'HTML') return false
+  const pStyle = getStyle(parent)
+  if (
+    pStyle.display.includes('flex') ||
+    pStyle.display.includes('grid') ||
+    pStyle.display === 'table' ||
+    pStyle.display === 'table-row'
+  ) {
+    return false
+  }
+
+  const hasMeaningfulNode = (node: Node, requireLetters: boolean): boolean => {
+    if (node.nodeType === 3) {
+      const txt = (node.nodeValue ?? '').trim()
+      if (!txt) return false
+      return requireLetters ? /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]{2}/.test(txt) : /\S/.test(txt)
+    }
+    if (node.nodeType === 1) {
+      const el = node as Element
+      if (isElementVisuallyHidden(el, getStyle)) return false
+      if (isGraphicOrControlElement(el)) return true
+      const txt = (el.textContent ?? '').trim()
+      if (!txt) return false
+      return requireLetters ? /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]{2}/.test(txt) : /\S/.test(txt)
+    }
+    return false
+  }
+
+  let hasBefore = false
+  for (let prev = cur.previousSibling; prev; prev = prev.previousSibling) {
+    if (hasMeaningfulNode(prev, true)) {
+      hasBefore = true
+      break
+    }
+  }
+  if (!hasBefore) return false
+
+  let hasAfter = false
+  for (let next = cur.nextSibling; next; next = next.nextSibling) {
+    if (hasMeaningfulNode(next, false)) {
+      hasAfter = true
+      break
+    }
+  }
+  return hasAfter
+}
+
+/**
+ * Creates a pure-READ content collision predicate for `computePillPlacement` that returns
+ * `true` when `pillRect` is free of:
+ * - Other Cashmere floating pills already placed in this pass
+ * - Sibling/inline text glyphs, logos, icons, and badges inside the same formatting block
+ * - Cross-branch visible elements (buttons, adjacent grid cards, SVGs, text) at sampled points
+ *   while explicitly ignoring transparent empty click-target overlays (e.g. stretched card `<a>`s).
+ */
+export function createContentCollisionChecker(
+  doc: Document,
+  anchor: HTMLElement,
+  vw: number,
+  vh: number,
+  overlayAttr: string,
+  occupiedPillRects: readonly Rect[],
+  getStyle: (el: Element) => CSSStyleDeclaration,
+  getRect: (el: Element) => DOMRect,
+  sharedRange: Range | null
+): (pillRect: Rect, side: PlacementSide) => boolean {
+  const rootNode = anchor.getRootNode()
+  const anchorRoot: Document | ShadowRoot =
+    typeof ShadowRoot !== 'undefined' && rootNode instanceof ShadowRoot ? rootNode : doc
+
+  // Locate nearest non-inline formatting block around anchor (for exact sibling glyph checks)
+  let contextBlock: Element | null = anchor.parentElement
+  let blockSteps = 0
+  while (contextBlock && blockSteps < 3) {
+    const st = getStyle(contextBlock)
+    if (st.display !== 'inline' && st.display !== 'contents') break
+    contextBlock = contextBlock.parentElement
+    blockSteps++
+  }
+  if (contextBlock && (contextBlock.tagName === 'BODY' || contextBlock.tagName === 'HTML')) {
+    contextBlock = null
+  }
+
+  return (pillRect: Rect): boolean => {
+    // 1. Never overlap another already-placed Cashmere floating pill
+    for (let i = 0; i < occupiedPillRects.length; i++) {
+      if (rectsOverlap(pillRect, occupiedPillRects[i]!, 2)) {
+        return false
+      }
+    }
+
+    // 2. Exact sibling text & inline element check within anchor's formatting block
+    if (contextBlock) {
+      let checked = 0
+      for (let child = contextBlock.firstChild; child && checked < 60; child = child.nextSibling) {
+        checked++
+        if (child === anchor) continue
+        if (child.nodeType === 3) {
+          if (sharedRange && trimmedTextOverlapsRect(child as Text, pillRect, sharedRange)) {
+            return false
+          }
+          continue
+        }
+        if (child.nodeType === 1) {
+          const el = child as Element
+          if (el.hasAttribute(overlayAttr)) continue
+          if (el.contains(anchor)) {
+            // Walk siblings of anchor inside this inline wrapper too
+            for (let inner = el.firstChild; inner; inner = inner.nextSibling) {
+              if (inner === anchor) continue
+              if (inner.nodeType === 3) {
+                if (sharedRange && trimmedTextOverlapsRect(inner as Text, pillRect, sharedRange)) {
+                  return false
+                }
+              } else if (inner.nodeType === 1) {
+                const innerEl = inner as Element
+                if (
+                  !innerEl.contains(anchor) &&
+                  subtreeContentOverlapsRect(
+                    innerEl,
+                    pillRect,
+                    anchor,
+                    overlayAttr,
+                    getStyle,
+                    getRect,
+                    sharedRange
+                  )
+                ) {
+                  return false
+                }
+              }
+            }
+            continue
+          }
+          if (
+            subtreeContentOverlapsRect(
+              el,
+              pillRect,
+              anchor,
+              overlayAttr,
+              getStyle,
+              getRect,
+              sharedRange
+            )
+          ) {
+            return false
+          }
+        }
+      }
+    }
+
+    // 3. Cross-branch hit-test probes across pillRect (catches buttons above/below, adjacent cards, logos)
+    const pillW = pillRect.right - pillRect.left
+    const cx = (pillRect.left + pillRect.right) / 2
+    const cy = (pillRect.top + pillRect.bottom) / 2
+    const samplePoints: readonly (readonly [number, number])[] = [
+      [clamp(pillRect.left + 2, 0.5, vw - 0.5), clamp(cy, 0.5, vh - 0.5)],
+      [clamp(pillRect.left + pillW * 0.35, 0.5, vw - 0.5), clamp(cy, 0.5, vh - 0.5)],
+      [clamp(pillRect.left + pillW * 0.65, 0.5, vw - 0.5), clamp(cy, 0.5, vh - 0.5)],
+      [clamp(pillRect.right - 2, 0.5, vw - 0.5), clamp(cy, 0.5, vh - 0.5)],
+      [clamp(cx, 0.5, vw - 0.5), clamp(pillRect.top + 2, 0.5, vh - 0.5)],
+      [clamp(cx, 0.5, vw - 0.5), clamp(pillRect.bottom - 2, 0.5, vh - 0.5)],
+    ]
+
+    for (let p = 0; p < samplePoints.length; p++) {
+      const [px, py] = samplePoints[p]!
+      const stack = getElementsStackAtPoint(doc, anchorRoot, px, py)
+      for (let i = 0; i < stack.length; i++) {
+        const hit = stack[i]!
+        if (hit.hasAttribute(overlayAttr)) continue
+        if (hit === anchor || anchor.contains(hit)) break
+
+        // Transparent empty click overlays (e.g. stretched <a> card link) -> peek underneath
+        if (isTransparentEmptyOverlay(hit, getStyle)) continue
+
+        // Reached an enclosing ancestor canvas of anchor: check only direct text glyphs
+        if (isAncestorCrossingShadow(hit, anchor)) {
+          if (hasDirectTextOverlapping(hit, pillRect, sharedRange)) {
+            return false
+          }
+          break
+        }
+
+        // Unrelated non-ancestor element at this point!
+        if (isGraphicOrControlElement(hit)) return false
+        if (hasDirectTextOverlapping(hit, pillRect, sharedRange)) return false
+        if (isVisuallyDistinctBox(hit, getStyle)) return false
+      }
+    }
+
+    return true
+  }
+}
+
 function isVisuallyOpaqueOccluder(
   el: Element,
   getStyle: (el: Element) => CSSStyleDeclaration,
@@ -502,7 +1114,11 @@ function isVisuallyOpaqueOccluder(
   cy: number
 ): boolean {
   const tag = el.tagName
-  if (tag === 'DIALOG' || el.getAttribute('aria-modal') === 'true' || el.getAttribute('role') === 'dialog') {
+  if (
+    tag === 'DIALOG' ||
+    el.getAttribute('aria-modal') === 'true' ||
+    el.getAttribute('role') === 'dialog'
+  ) {
     return true
   }
   if (REPLACED_OCCLUDER_TAGS.has(tag)) {

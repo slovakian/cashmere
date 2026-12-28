@@ -469,6 +469,62 @@ const SPA_ROUTES_HTML = `<!doctype html>
 </body>
 </html>`
 
+const BNPL_INLINE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Cashmere Coat — Product</title>
+  <meta property="og:type" content="product" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 32px; font-size: 16px; line-height: 1.5; }
+    .buybox { width: 480px; overflow-x: hidden; }
+    .cta-row { display: flex; gap: 10px; align-items: center; margin-bottom: 34px; }
+    .cta-btn { height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: #888; color: #fff; font-size: 16px; }
+    .bnpl-line { margin: 0 0 28px 0; }
+    .info-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #111; background: #fff; font-size: 11px; padding: 0; }
+    .dense-para { width: 320px; line-height: 1.35; margin: 0 0 24px 0; }
+  </style>
+</head>
+<body>
+  <div class="buybox">
+    <div class="cta-row">
+      <button id="add-to-bag" class="cta-btn" type="button">Add to Bag</button>
+      <button id="apple-pay" class="cta-btn" type="button">Apple Pay</button>
+    </div>
+    <p id="bnpl-static-p" class="bnpl-line">
+      Pay in 4 interest-free payments of
+      <span id="bnpl-static-price">$72.25</span>
+      with
+      <svg id="klarna-logo" width="52" height="14" viewBox="0 0 52 14"><rect width="52" height="14" fill="#111"/></svg>
+      <button id="klarna-info" class="info-btn" type="button">i</button>
+      or
+      <svg id="afterpay-logo" width="60" height="14" viewBox="0 0 60 14"><rect width="60" height="14" fill="#111"/></svg>
+      <button class="info-btn" type="button">i</button> .
+    </p>
+    <p id="dense-para" class="dense-para">
+      Top text line filling across the exact width directly above the inline price right here
+      mid text before <span id="dense-price">$72.25</span> with more words right beside it
+      bottom text line filling across the exact width directly beneath the inline price right here.
+    </p>
+    <p id="unwrapped-prose">Pay in 4 interest-free payments of $72.25 with Klarna or Afterpay.</p>
+    <div id="bnpl-async-slot"></div>
+    <div id="bnpl-shadow-host"></div>
+  </div>
+  <script>
+    const shadowHost = document.getElementById('bnpl-shadow-host');
+    const sr = shadowHost.attachShadow({ mode: 'open' });
+    setTimeout(() => {
+      const p = document.createElement('p');
+      p.className = 'bnpl-line';
+      p.innerHTML = 'Pay in 4 interest-free payments of <span id="bnpl-async-price">$72.25</span> with Klarna.';
+      document.getElementById('bnpl-async-slot').appendChild(p);
+
+      sr.innerHTML = '<p style="margin:0 0 24px 0">Pay in 4 interest-free payments of <span id="bnpl-shadow-price">$72.25</span> with Afterpay.</p>';
+    }, 140);
+  </script>
+</body>
+</html>`
+
 function buildStorageBootstrapScript(settingsObj: Record<string, unknown> | null): string {
   const initialMap = settingsObj ? { cashmere_settings_v1: settingsObj } : {}
   return `
@@ -573,6 +629,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         }
         if (path === '/blog') {
           return new Response(SPA_ROUTES_HTML, {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
+        if (path === '/bnpl-inline') {
+          return new Response(BNPL_INLINE_HTML, {
             headers: { 'content-type': 'text/html; charset=utf-8' },
           })
         }
@@ -683,12 +744,13 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
     }
   }
 
-  test('annotates shopping prices pre-paint with CLS === 0, skips was/per-unit/zero, and falls back to floating in cramped containers', async () => {
+  test('annotates shopping prices pre-paint with CLS === 0, skips was/per-unit/zero, and respects tightSpaceBehavior in cramped containers', async () => {
     const { client, dispose } = await runPageScenario('/shop/product', {
       effectiveWage: 30,
       homeCurrency: 'USD',
       enabled: true,
       displayMode: 'inline',
+      tightSpaceBehavior: 'hover',
       visualStyle: 'subtle',
       timeFormat: 'hours_minutes',
       useWorkdays: false,
@@ -713,6 +775,8 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         amazonCost: string | null
         rangeCost: string | null
         crampedInlineCost: string | null
+        crampedHover: string | null
+        crampedHoverCue: string | null
         floatingPills: string[]
       }>(`(() => {
         const host = document.querySelector('[data-cashmere-overlay]');
@@ -731,6 +795,8 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
           amazonCost: document.getElementById('amazon-price')?.getAttribute('data-cashmere-cost') ?? null,
           rangeCost: document.getElementById('range-price')?.getAttribute('data-cashmere-cost') ?? null,
           crampedInlineCost: document.getElementById('cramped-price')?.getAttribute('data-cashmere-cost') ?? null,
+          crampedHover: document.getElementById('cramped-price')?.getAttribute('data-cashmere-hover') ?? null,
+          crampedHoverCue: document.getElementById('cramped-price')?.getAttribute('data-cashmere-hover-cue') ?? null,
           floatingPills: pills,
         };
       })()`)
@@ -746,11 +812,82 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(report.unitCost).toBeNull()
       expect(report.zeroCost).toBeNull()
       expect(report.freeCost).toBeNull()
-      // Cramped container fell back to out-of-flow floating pill (not inline!)
+      // Default tightSpaceBehavior: 'hover' -> cramped container gets subtle hover cue (never inline or jarring pill!)
       expect(report.crampedInlineCost).toBeNull()
-      expect(report.floatingPills).toContain('40m')
+      expect(report.crampedHover).toBe('40m')
+      expect(report.crampedHoverCue).toBe('true')
+      expect(report.floatingPills).toEqual([])
     } finally {
       await dispose()
+    }
+
+    // Verify tightSpaceBehavior: 'floating' floats cleanly in open space beside cramped box
+    const floatFallback = await runPageScenario('/shop/product', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'inline',
+      tightSpaceBehavior: 'floating',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+    try {
+      const r = await floatFallback.client.evaluate<{
+        cls: number
+        crampedInlineCost: string | null
+        floatingPills: string[]
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(el => el.textContent)
+          : [];
+        return {
+          cls: globalThis.__cashmereCls,
+          crampedInlineCost: document.getElementById('cramped-price')?.getAttribute('data-cashmere-cost') ?? null,
+          floatingPills: pills,
+        };
+      })()`)
+      expect(r.cls).toBe(0)
+      expect(r.crampedInlineCost).toBeNull()
+      expect(r.floatingPills).toContain('40m')
+    } finally {
+      await floatFallback.dispose()
+    }
+
+    // Verify tightSpaceBehavior: 'hide' shows nothing for cramped containers
+    const hideFallback = await runPageScenario('/shop/product', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'inline',
+      tightSpaceBehavior: 'hide',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+    try {
+      const r = await hideFallback.client.evaluate<{
+        cls: number
+        crampedInlineCost: string | null
+        crampedHover: string | null
+        floatingPills: string[]
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(el => el.textContent)
+          : [];
+        return {
+          cls: globalThis.__cashmereCls,
+          crampedInlineCost: document.getElementById('cramped-price')?.getAttribute('data-cashmere-cost') ?? null,
+          crampedHover: document.getElementById('cramped-price')?.getAttribute('data-cashmere-hover') ?? null,
+          floatingPills: pills,
+        };
+      })()`)
+      expect(r.cls).toBe(0)
+      expect(r.crampedInlineCost).toBeNull()
+      expect(r.crampedHover).toBeNull()
+      expect(r.floatingPills).toEqual([])
+    } finally {
+      await hideFallback.dispose()
     }
   })
 
@@ -827,7 +964,7 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
     }
   })
 
-  test('falls back to out-of-flow floating pill for post-paint SPA insertions with CLS === 0', async () => {
+  test('inlines freshly inserted post-paint SPA nodes in a pre-paint microtask with CLS === 0 (never covering adjacent text)', async () => {
     const { client, dispose } = await runPageScenario(
       '/spa',
       {
@@ -862,8 +999,9 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
 
       expect(report.cls).toBe(0)
       expect(report.initialInline).toBe('(1h)')
-      expect(report.lateInline).toBeNull()
-      expect(report.floatingPills).toContain('2h')
+      // Newly inserted element is annotated before its first paint -> inlined with 0 CLS!
+      expect(report.lateInline).toBe('(2h)')
+      expect(report.floatingPills).toEqual([])
     } finally {
       await dispose()
     }
@@ -1036,6 +1174,14 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(initial['4h 30m']?.visible).toBe(false) // #modal-price (modal closed)
       expect(initial['5h']?.visible).toBe(true) // #fixed-bar-price
       expect(initial['5h']?.fixed).toBe(true) // fixed-layer!
+      // Verify #fixed-bar-price pill moved away from the adjacent Checkout button (zero overlap!)
+      const checkoutOverlap = await client.evaluate<boolean>(`(() => {
+        const btn = document.querySelector('.fixed-bar button').getBoundingClientRect();
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pill = Array.from(host.shadowRoot.querySelectorAll('.cm-pill')).find(p => p.textContent === '5h').getBoundingClientRect();
+        return pill.left < btn.right && pill.right > btn.left && pill.top < btn.bottom && pill.bottom > btn.top;
+      })()`)
+      expect(checkoutOverlap).toBe(false)
 
       // 2. Horizontal carousel scroll: #carousel-in clips out -> hides; #carousel-out scrolls in -> shows!
       await client.evaluate(`(() => {
@@ -1118,12 +1264,13 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
     }
   })
 
-  test('automatically falls back to floating pill when price element already has an author ::after pseudo-element', async () => {
+  test('automatically falls back cleanly when price element already has an author ::after pseudo-element', async () => {
     const { client, dispose } = await runPageScenario('/floating-stress', {
       effectiveWage: 30,
       homeCurrency: 'USD',
       enabled: true,
       displayMode: 'inline',
+      tightSpaceBehavior: 'hover',
       visualStyle: 'subtle',
       revision: 1,
     })
@@ -1132,6 +1279,8 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       const r = await client.evaluate<{
         cls: number
         authorAfterInlineAttr: string | null
+        authorAfterHoverAttr: string | null
+        authorAfterHoverCue: string | null
         authorAfterComputed: string
         floatingPills: string[]
       }>(`(() => {
@@ -1143,6 +1292,8 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         return {
           cls: globalThis.__cashmereCls,
           authorAfterInlineAttr: el?.getAttribute('data-cashmere-cost') ?? null,
+          authorAfterHoverAttr: el?.getAttribute('data-cashmere-hover') ?? null,
+          authorAfterHoverCue: el?.getAttribute('data-cashmere-hover-cue') ?? null,
           authorAfterComputed: getComputedStyle(el, '::after').content,
           floatingPills: pills,
         };
@@ -1152,9 +1303,233 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       // Must NOT set inline data-cashmere-cost (which would clobber site's ::after " ★")!
       expect(r.authorAfterInlineAttr).toBeNull()
       expect(r.authorAfterComputed).toContain('★')
-      expect(r.floatingPills).toContain('5h 30m')
+      expect(r.authorAfterHoverAttr).toBe('5h 30m')
+      expect(r.authorAfterHoverCue).toBe('true')
+      expect(r.floatingPills).toEqual([])
     } finally {
       await dispose()
+    }
+  })
+
+  test('inlines async & Shadow DOM BNPL sentence prices and guarantees floating badges never cover text across hover/floating/hide policies', async () => {
+    // 1. Default Inline mode: static, post-paint async, AND open Shadow DOM BNPL prices ALL inline with CLS === 0!
+    //    Unwrapped mid-sentence prose is cleanly skipped.
+    const inlineRun = await runPageScenario(
+      '/bnpl-inline',
+      {
+        effectiveWage: 25,
+        homeCurrency: 'USD',
+        enabled: true,
+        displayMode: 'inline',
+        tightSpaceBehavior: 'hover',
+        visualStyle: 'subtle',
+        revision: 1,
+      },
+      380
+    )
+    try {
+      const r = await inlineRun.client.evaluate<{
+        cls: number
+        staticCost: string | null
+        asyncCost: string | null
+        shadowCost: string | null
+        shadowAfterContent: string
+        unwrappedCost: string | null
+        unwrappedHover: string | null
+        floatingPillCount: number
+      }>(`(() => {
+        const sr = document.getElementById('bnpl-shadow-host')?.shadowRoot;
+        const shadowEl = sr?.getElementById('bnpl-shadow-price') ?? null;
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)').length
+          : 0;
+        return {
+          cls: globalThis.__cashmereCls,
+          staticCost: document.getElementById('bnpl-static-price')?.getAttribute('data-cashmere-cost') ?? null,
+          asyncCost: document.getElementById('bnpl-async-price')?.getAttribute('data-cashmere-cost') ?? null,
+          shadowCost: shadowEl?.getAttribute('data-cashmere-cost') ?? null,
+          shadowAfterContent: shadowEl ? getComputedStyle(shadowEl, '::after').content : '',
+          unwrappedCost: document.getElementById('unwrapped-prose')?.getAttribute('data-cashmere-cost') ?? null,
+          unwrappedHover: document.getElementById('unwrapped-prose')?.getAttribute('data-cashmere-hover') ?? null,
+          floatingPillCount: pills,
+        };
+      })()`)
+
+      expect(r.cls).toBe(0)
+      // $72.25 / $25/hr = 2.89h = 2h 53m — all three wrapped BNPL prices render inline!
+      expect(r.staticCost).toBe('(2h 53m)')
+      expect(r.asyncCost).toBe('(2h 53m)')
+      expect(r.shadowCost).toBe('(2h 53m)')
+      expect(r.shadowAfterContent).toContain('2h 53m')
+      expect(r.floatingPillCount).toBe(0)
+      // Unwrapped mid-sentence prose is cleanly skipped
+      expect(r.unwrappedCost).toBeNull()
+      expect(r.unwrappedHover).toBeNull()
+    } finally {
+      await inlineRun.dispose()
+    }
+
+    // 2. Floating mode + default tightSpaceBehavior: 'hover'
+    //    Inline sentence price & dense paragraph NEVER cover "with Klarna"; they degrade to hover cue + tooltip!
+    const floatHoverRun = await runPageScenario(
+      '/bnpl-inline',
+      {
+        effectiveWage: 25,
+        homeCurrency: 'USD',
+        enabled: true,
+        displayMode: 'floating',
+        tightSpaceBehavior: 'hover',
+        revision: 1,
+      },
+      380
+    )
+    try {
+      const r = await floatHoverRun.client.evaluate<{
+        visibleFloatingCount: number
+        staticHover: string | null
+        staticHoverCue: string | null
+        denseHover: string | null
+        denseHoverCue: string | null
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const visiblePills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).filter(p => getComputedStyle(p).display !== 'none').length
+          : 0;
+        return {
+          visibleFloatingCount: visiblePills,
+          staticHover: document.getElementById('bnpl-static-price')?.getAttribute('data-cashmere-hover') ?? null,
+          staticHoverCue: document.getElementById('bnpl-static-price')?.getAttribute('data-cashmere-hover-cue') ?? null,
+          denseHover: document.getElementById('dense-price')?.getAttribute('data-cashmere-hover') ?? null,
+          denseHoverCue: document.getElementById('dense-price')?.getAttribute('data-cashmere-hover-cue') ?? null,
+        };
+      })()`)
+
+      expect(r.visibleFloatingCount).toBe(0)
+      expect(r.staticHover).toBe('2h 53m')
+      expect(r.staticHoverCue).toBe('true')
+      expect(r.denseHover).toBe('2h 53m')
+      expect(r.denseHoverCue).toBe('true')
+
+      // Hovering #bnpl-static-price reveals tooltip cleanly without covering Klarna logo or Apple Pay button
+      const hoverReport = await floatHoverRun.client.evaluate<{
+        tooltipVisible: boolean
+        tooltipText: string
+        overlapsKlarna: boolean
+        overlapsApplePay: boolean
+      }>(`(() => {
+        const el = document.getElementById('bnpl-static-price');
+        el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true }));
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const tip = host.shadowRoot.querySelector('.cm-pill--hover');
+        const tr = tip.getBoundingClientRect();
+        const kr = document.getElementById('klarna-logo').getBoundingClientRect();
+        const ar = document.getElementById('apple-pay').getBoundingClientRect();
+        const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        return {
+          tooltipVisible: tip.getAttribute('data-visible') === 'true' && getComputedStyle(tip).display !== 'none',
+          tooltipText: tip.textContent || '',
+          overlapsKlarna: overlap(tr, kr),
+          overlapsApplePay: overlap(tr, ar),
+        };
+      })()`)
+      expect(hoverReport.tooltipVisible).toBe(true)
+      expect(hoverReport.tooltipText).toBe('2h 53m')
+      expect(hoverReport.overlapsKlarna).toBe(false)
+      expect(hoverReport.overlapsApplePay).toBe(false)
+    } finally {
+      await floatHoverRun.dispose()
+    }
+
+    // 3. Floating mode + tightSpaceBehavior: 'floating' ("Float in open space")
+    //    Moves #bnpl-static-price badge into clear space above/below without touching Klarna or Apple Pay,
+    //    while #dense-price (surrounded on all 4 sides) still never covers text and degrades to hover!
+    const floatOpenRun = await runPageScenario(
+      '/bnpl-inline',
+      {
+        effectiveWage: 25,
+        homeCurrency: 'USD',
+        enabled: true,
+        displayMode: 'floating',
+        tightSpaceBehavior: 'floating',
+        revision: 1,
+      },
+      380
+    )
+    try {
+      const r = await floatOpenRun.client.evaluate<{
+        staticHasFloatingPill: boolean
+        anyPillOverlapsKlarna: boolean
+        anyPillOverlapsApplePay: boolean
+        denseHover: string | null
+        denseHoverCue: string | null
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const visiblePills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).filter(p => getComputedStyle(p).display !== 'none')
+          : [];
+        const kr = document.getElementById('klarna-logo').getBoundingClientRect();
+        const ar = document.getElementById('apple-pay').getBoundingClientRect();
+        const sr = document.getElementById('bnpl-static-price').getBoundingClientRect();
+        const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const nearStatic = visiblePills.some((p) => {
+          const r = p.getBoundingClientRect();
+          return Math.abs((r.left + r.right) / 2 - (sr.left + sr.right) / 2) < 40 && Math.abs(r.top - sr.top) < 40;
+        });
+        return {
+          staticHasFloatingPill: nearStatic,
+          anyPillOverlapsKlarna: visiblePills.some((p) => overlap(p.getBoundingClientRect(), kr)),
+          anyPillOverlapsApplePay: visiblePills.some((p) => overlap(p.getBoundingClientRect(), ar)),
+          denseHover: document.getElementById('dense-price')?.getAttribute('data-cashmere-hover') ?? null,
+          denseHoverCue: document.getElementById('dense-price')?.getAttribute('data-cashmere-hover-cue') ?? null,
+        };
+      })()`)
+
+      expect(r.staticHasFloatingPill).toBe(true)
+      expect(r.anyPillOverlapsKlarna).toBe(false)
+      expect(r.anyPillOverlapsApplePay).toBe(false)
+      expect(r.denseHover).toBe('2h 53m')
+      expect(r.denseHoverCue).toBe('true')
+    } finally {
+      await floatOpenRun.dispose()
+    }
+
+    // 4. Floating mode + tightSpaceBehavior: 'hide' ("Show nothing")
+    //    Crowded inline sentence & dense paragraph show nothing at all (no floating pill, no hover cue)!
+    const floatHideRun = await runPageScenario(
+      '/bnpl-inline',
+      {
+        effectiveWage: 25,
+        homeCurrency: 'USD',
+        enabled: true,
+        displayMode: 'floating',
+        tightSpaceBehavior: 'hide',
+        revision: 1,
+      },
+      380
+    )
+    try {
+      const r = await floatHideRun.client.evaluate<{
+        visibleFloatingCount: number
+        staticHover: string | null
+        denseHover: string | null
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const visiblePills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).filter(p => getComputedStyle(p).display !== 'none').length
+          : 0;
+        return {
+          visibleFloatingCount: visiblePills,
+          staticHover: document.getElementById('bnpl-static-price')?.getAttribute('data-cashmere-hover') ?? null,
+          denseHover: document.getElementById('dense-price')?.getAttribute('data-cashmere-hover') ?? null,
+        };
+      })()`)
+
+      expect(r.visibleFloatingCount).toBe(0)
+      expect(r.staticHover).toBeNull()
+      expect(r.denseHover).toBeNull()
+    } finally {
+      await floatHideRun.dispose()
     }
   })
 
@@ -1186,12 +1561,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         editableFalseCost: string | null
         editableTrueCost: string | null
         detailsHiddenCost: string | null
-        floatingPills: string[]
+        shadowInlineCost: string | null
+        shadowAfterContent: string
       }>(`(() => {
-        const host = document.querySelector('[data-cashmere-overlay]');
-        const pills = host && host.shadowRoot
-          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(p => p.textContent)
-          : [];
+        const sr = document.getElementById('shadow-host')?.shadowRoot;
+        const shadowEl = sr?.getElementById('shadow-price') ?? null;
         return {
           cls: globalThis.__cashmereCls,
           supCost: document.getElementById('sup-price')?.getAttribute('data-cashmere-cost') ?? null,
@@ -1204,7 +1578,8 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
           editableFalseCost: document.getElementById('editable-false')?.getAttribute('data-cashmere-cost') ?? null,
           editableTrueCost: document.getElementById('editable-true')?.getAttribute('data-cashmere-cost') ?? null,
           detailsHiddenCost: document.getElementById('details-hidden-price')?.getAttribute('data-cashmere-cost') ?? null,
-          floatingPills: pills,
+          shadowInlineCost: shadowEl?.getAttribute('data-cashmere-cost') ?? null,
+          shadowAfterContent: shadowEl ? getComputedStyle(shadowEl, '::after').content : '',
         };
       })()`)
 
@@ -1225,8 +1600,9 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(r.editableFalseCost).toBe('(2h)')
       expect(r.editableTrueCost).toBeNull()
       expect(r.detailsHiddenCost).toBeNull()
-      // Open Shadow DOM price ($75.00 = 2h 30m) detected and rendered as floating pill!
-      expect(r.floatingPills).toContain('2h 30m')
+      // Open Shadow DOM price ($75.00 = 2h 30m) now renders natively INLINE via adoptedStyleSheets!
+      expect(r.shadowInlineCost).toBe('(2h 30m)')
+      expect(r.shadowAfterContent).toContain('2h 30m')
     } finally {
       await dispose()
     }
@@ -1258,16 +1634,25 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       })()`)
       await Bun.sleep(220)
 
-      // Post-paint SPA price lands as floating pill (CLS === 0!)
-      const afterNav = await client.evaluate<{ cls: number; floatingPills: string[] }>(`(() => {
+      // Freshly inserted SPA route price lands inline pre-paint (CLS === 0!)
+      const afterNav = await client.evaluate<{
+        cls: number
+        inlineCost: string | null
+        floatingPills: string[]
+      }>(`(() => {
         const host = document.querySelector('[data-cashmere-overlay]');
         const pills = host && host.shadowRoot
           ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(p => p.textContent)
           : [];
-        return { cls: globalThis.__cashmereCls, floatingPills: pills };
+        return {
+          cls: globalThis.__cashmereCls,
+          inlineCost: document.getElementById('spa-plan')?.getAttribute('data-cashmere-cost') ?? null,
+          floatingPills: pills,
+        };
       })()`)
       expect(afterNav.cls).toBe(0)
-      expect(afterNav.floatingPills).toContain('2h/mo')
+      expect(afterNav.inlineCost).toBe('(2h/mo)')
+      expect(afterNav.floatingPills).toEqual([])
 
       // 3. Live Effective Wage update via chrome.storage.sync ($30 -> $60/hr, revision 2)
       //    User-initiated change updates the annotation live cleanly (2h/mo -> 1h/mo)!
@@ -1432,6 +1817,42 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(afterEdit.stillFocused).toBe(true)
       expect(afterEdit.previewText).toContain('(30m)')
       expect(afterEdit.errors).toEqual([])
+
+      // Settings tab exposes Tight or crowded spaces selector with sensible 'hover' default
+      await client.evaluate(`document.getElementById('tab-settings').click()`)
+      await Bun.sleep(60)
+      const settingsReport = await client.evaluate<{
+        tightVal: string | null
+        labelText: string
+      }>(`(() => ({
+        tightVal: document.getElementById('tight-space-behavior')?.value ?? null,
+        labelText: document.querySelector('label[for="tight-space-behavior"]')?.textContent ?? '',
+      }))()`)
+      expect(settingsReport.tightVal).toBe('hover')
+      expect(settingsReport.labelText).toBe('Tight or crowded spaces')
+
+      // Switching Display Mode to 'floating' updates context-aware label, and 'hover' hides it
+      await client.evaluate(`(() => {
+        const dm = document.getElementById('display-mode');
+        dm.value = 'floating';
+        dm.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`)
+      await Bun.sleep(60)
+      const floatingLabel = await client.evaluate<string>(
+        `document.querySelector('label[for="tight-space-behavior"]')?.textContent ?? ''`
+      )
+      expect(floatingLabel).toBe('When a badge would cover text')
+
+      await client.evaluate(`(() => {
+        const dm = document.getElementById('display-mode');
+        dm.value = 'hover';
+        dm.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`)
+      await Bun.sleep(60)
+      const hiddenInHoverMode = await client.evaluate<boolean>(
+        `document.getElementById('tight-space-behavior') === null`
+      )
+      expect(hiddenInHoverMode).toBe(true)
     } finally {
       client.close()
       await fetch(`${cdpBaseUrl}/json/close/${target.id}`).catch(() => {})

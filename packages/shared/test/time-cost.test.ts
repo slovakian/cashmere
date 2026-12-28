@@ -149,6 +149,7 @@ describe('settings normalization and activation rules', () => {
     expect(DEFAULT_SETTINGS.effectiveWage).toBeNull()
     expect(DEFAULT_SETTINGS.enabled).toBe(true)
     expect(DEFAULT_SETTINGS.displayMode).toBe('inline')
+    expect(DEFAULT_SETTINGS.tightSpaceBehavior).toBe('hover')
     expect(DEFAULT_SETTINGS.visualStyle).toBe('subtle')
     expect(DEFAULT_SETTINGS.timeFormat).toBe('hours_minutes')
     expect(DEFAULT_SETTINGS.useWorkdays).toBe(false)
@@ -162,14 +163,21 @@ describe('settings normalization and activation rules', () => {
     const clean = normalizeSettings({
       effectiveWage: -5,
       homeCurrency: 'INVALID',
+      tightSpaceBehavior: 'invalid-mode',
       hoursPerWorkday: 0,
       siteOverrides: { 'WWW.Amazon.com': 'force_on', 'bad.com': 'bogus' as never },
     })
     expect(clean.effectiveWage).toBeNull()
     expect(clean.homeCurrency).toBe('USD')
+    expect(clean.tightSpaceBehavior).toBe('hover')
     expect(clean.hoursPerWorkday).toBe(8)
     expect(clean.siteOverrides['amazon.com']).toBe('force_on')
     expect(clean.siteOverrides['bad.com']).toBeUndefined()
+
+    expect(normalizeSettings({ tightSpaceBehavior: 'floating' }).tightSpaceBehavior).toBe(
+      'floating'
+    )
+    expect(normalizeSettings({ tightSpaceBehavior: 'hide' }).tightSpaceBehavior).toBe('hide')
   })
 
   test('resolves page activation honoring wage-set, global toggle, Site Override, and auto detection', () => {
