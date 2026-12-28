@@ -12,6 +12,7 @@ import type {
 // Quick ASCII/Unicode pre-filter to reject 99%+ of non-price text nodes in O(n) with zero regex work.
 const CURRENCY_HINT_CHARS = new Set([
   '$',
+  '＄',
   '€',
   '£',
   '¥',
@@ -30,13 +31,35 @@ const CURRENCY_HINT_CHARS = new Set([
 ])
 
 const CODE_HINT_RE =
-  /\b(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|zł|Rp|RM|Kč|Ft|lei|S\/)\b/i
+  /\b(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|Kr|KR|Rs\.?|zł|Zł|Rp|RM|Kč|Ft|lei|S\/)\b/
+
+/**
+ * Ultra-fast zero-allocation check for whether a text node contains ANY currency symbol
+ * or currency code hint (even without a digit — used to seed split-span DOM prices like
+ * `<span>$</span><span>29</span><sup>99</sup>`).
+ */
+export function mightContainCurrencyHint(text: string): boolean {
+  const len = text.length
+  if (len === 0) return false
+  let hasLetter = false
+  for (let i = 0; i < len; i++) {
+    const ch = text[i]!
+    if (CURRENCY_HINT_CHARS.has(ch)) return true
+    const code = text.charCodeAt(i)
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code > 127) {
+      hasLetter = true
+    }
+  }
+  if (!hasLetter || len < 2) return false
+  return CODE_HINT_RE.test(text)
+}
 
 export function mightContainPrice(text: string): boolean {
-  if (text.length < 2) return false
+  const len = text.length
+  if (len < 2) return false
   let hasDigit = false
   let hasSymbol = false
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < len; i++) {
     const code = text.charCodeAt(i)
     if (code >= 48 && code <= 57) {
       hasDigit = true
@@ -56,7 +79,20 @@ const PER_UNIT_RE =
 // Discount/savings prefixes and suffixes (not a payable Purchase Price)
 const SAVINGS_PREFIX_RE =
   /(?:(?:you\s+)?save(?:\s+(?:up\s+to|an?\s+extra|over|at\s+least))?|off|discount(?:\s+of)?|coupon(?:\s+for)?|credit(?:\s+of)?|cash\s*back|rebate(?:\s+of)?|minus|extra|savings?(?:\s+of)?)\s*:?\s*$/i
-const SAVINGS_SUFFIX_RE = /^\s*(?:off\b|discount\b|back\b|cash\s*back\b|savings?\b)/i
+const SAVINGS_SUFFIX_RE =
+  /^\s*(?:off\b|discount\b|back\b|cash\s*back\b|savings?\b|credit\b|rebate\b|reward\b)/i
+
+// Abbreviated macro/salary/valuation suffixes ("$10M", "$2.5B", "$150k", "$5 million") — never misparse "$10M" as "$10"
+const MAGNITUDE_SUFFIX_RE =
+  /^(?:[kKmMbBtT](?![A-Za-z])|\s*(?:thousand|million|billion|trillion)\b)/
+
+// Shipping-threshold & spend-more promo text (not a product Purchase Price)
+const PROMO_THRESHOLD_RE =
+  /\b(?:(?:free|complimentary)\s+(?:shipping|delivery|returns?)\s+(?:on\s+orders?\s+)?(?:over|above|from|at|when|with)|spend\s+.{0,24}\s+(?:more|for\s+free|to\s+(?:get|unlock|qualify))|orders?\s+(?:over|above|of)\s+.{0,16}(?:ship\s+free|free)|min(?:imum)?\s+(?:order|spend|purchase)\b)/i
+
+// Benign "free ..." perks next to a real price ("$29.99 · Free delivery", "$15/mo Free trial")
+const BENIGN_FREE_PERK_RE =
+  /\bfree\s+(?:shipping|delivery|returns?|pickup|trial|exchange|installation|setup|cancellation)\b/i
 
 // Approximate / converted secondary currency cues across common marketplace languages
 const APPROX_PREFIX_RE =
@@ -97,7 +133,7 @@ const BILLING_PERIOD_RULES: readonly (readonly [RegExp, BillingPeriod])[] = [
 ]
 
 function resolvePrefixCurrency(token: string, opts: PriceParseOptions): CurrencyCode | null {
-  const norm = token.trim().toUpperCase().replace(/\s+/g, '')
+  const norm = token.trim().replace(/＄/g, '$').toUpperCase().replace(/\s+/g, '')
   switch (norm) {
     case '$':
       return opts.defaultDollarCurrency && isDollarCurrency(opts.defaultDollarCurrency)
@@ -172,6 +208,8 @@ function resolvePrefixCurrency(token: string, opts: PriceParseOptions): Currency
     case '₹':
     case 'INR':
     case 'INR₹':
+    case 'RS':
+    case 'RS.':
       return 'INR'
     case '₩':
     case 'KRW':
@@ -253,11 +291,13 @@ function resolvePrefixCurrency(token: string, opts: PriceParseOptions): Currency
 
 /**
  * Parses localized numeric strings cleanly:
- * - US/UK: `1,299.99`, `29.99`, `1,200`
- * - EU: `1.299,99`, `29,99`, `1 299,00`, `1 299`
+ * - US/UK: `1,299.99`, `29.99`, `1,200`, `0.999`
+ * - EU: `1.299,99`, `29,99`, `1 299,00`, `1 299`, `0,500`
+ * - Swiss: `1'299.00`, `1’299.90`
+ * - Indian: `1,25,000`, `12,50,000.50`
  */
 export function parseLocalizedNumber(raw: string): number | null {
-  const cleaned = raw.replace(/[\u00A0\u202F\s]/g, '')
+  const cleaned = raw.replace(/[\u00A0\u202F\s'’]/g, '')
   if (!cleaned || !/^\d[\d.,]*$/.test(cleaned)) return null
 
   const lastDot = cleaned.lastIndexOf('.')
@@ -269,22 +309,24 @@ export function parseLocalizedNumber(raw: string): number | null {
       // European: 1.299,99
       normalized = cleaned.replace(/\./g, '').replace(',', '.')
     } else {
-      // US/UK: 1,299.99
+      // US/UK/Indian: 1,299.99 or 1,25,000.50
       normalized = cleaned.replace(/,/g, '')
     }
   } else if (lastComma !== -1) {
     const decimals = cleaned.length - lastComma - 1
-    // Exactly 1 or 2 digits after single comma -> decimal separator (29,99 or 9,5)
-    // 3 digits -> thousands separator (1,299)
-    if (decimals <= 2 && cleaned.indexOf(',') === lastComma) {
+    const singleComma = cleaned.indexOf(',') === lastComma
+    // Single comma with 1-2 trailing digits (29,99) or leading zero decimal (0,500) -> decimal separator
+    // Multiple commas (1,25,000 / 1,234,567) or 3 trailing digits after non-zero (1,299) -> thousands
+    if (singleComma && (decimals <= 2 || (decimals === 3 && cleaned.startsWith('0,')))) {
       normalized = cleaned.replace(',', '.')
     } else {
       normalized = cleaned.replace(/,/g, '')
     }
   } else if (lastDot !== -1) {
     const decimals = cleaned.length - lastDot - 1
-    // Multiple dots (1.234.567) or 3 digits after dot in European whole-number format (1.299)
-    if (cleaned.indexOf('.') !== lastDot || decimals === 3) {
+    const singleDot = cleaned.indexOf('.') === lastDot
+    // Multiple dots (1.234.567) or European thousands like 1.299 / 12.500 (never 0.999!)
+    if (!singleDot || (decimals === 3 && !cleaned.startsWith('0.') && lastDot <= 3)) {
       normalized = cleaned.replace(/\./g, '')
     } else {
       normalized = cleaned
@@ -297,24 +339,31 @@ export function parseLocalizedNumber(raw: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-// Supports both tight ("US$77.01") and marketplace-spaced ("US $77.01", "AU $89.00", "C $45.00", "EUR €29.99") prefixes.
+// Supports both tight ("US$77.01") and marketplace-spaced ("US $77.01", "AU $89.00", "C $45.00", "EUR €29.99", "Rs. 1,499") prefixes.
 const PREFIX_TOKEN =
   '(?:' +
-  '(?:US|CA|AU|NZ|HK|SG|MX|NT)[ \\u00A0]*\\$' +
+  '(?:US|CA|AU|NZ|HK|SG|MX|NT)[ \\u00A0]*[$＄]' +
   '|(?:CN|JP)[ \\u00A0]*[¥￥]' +
-  '|(?:USD|CAD|AUD|NZD|HKD|SGD|MXN|TWD)(?:[ \\u00A0]*\\$)?' +
+  '|(?:USD|CAD|AUD|NZD|HKD|SGD|MXN|TWD)(?:[ \\u00A0]*[$＄])?' +
   '|EUR(?:[ \\u00A0]*€)?|GBP(?:[ \\u00A0]*£)?|JPY(?:[ \\u00A0]*[¥￥])?|CNY(?:[ \\u00A0]*[¥￥])?|KRW(?:[ \\u00A0]*₩)?|INR(?:[ \\u00A0]*₹)?' +
   '|BRL(?:[ \\u00A0]*R\\$)?' +
-  '|(?<![A-Za-z0-9-])C[ \\u00A0]+\\$' +
+  '|(?<![A-Za-z0-9-])C[ \\u00A0]+[$＄]' +
   '|R\\$|C\\$|A\\$|S\\$|S\\/' +
+  '|Rs\\.?' +
   '|RMB|CHF|SEK|NOK|DKK|PLN|TRY|THB|PHP|VND|IDR|MYR|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN' +
-  '|Rp|RM|[€£¥￥₹₩₺฿₱₫₪₴₦$]' +
+  '|Rp|RM|[€£¥￥₹₩₺฿₱₫₪₴₦$＄]' +
   ')'
 
 const SUFFIX_TOKEN =
-  '(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|zł|Kč|Ft|lei|[€£¥￥₹₩₺฿₱₫₪₴₦円원])'
+  '(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|Kr|KR|zł|Zł|Kč|Ft|lei|[€£¥￥₹₩₺฿₱₫₪₴₦円원])'
 
-const NUM_PATTERN = '\\d{1,3}(?:[.,\\s\\u00A0\\u202F]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?'
+// Supports standard 3-digit grouping, Swiss apostrophe grouping, Indian 2-3 grouping, and plain decimals (up to 3 digits).
+const NUM_PATTERN =
+  '(?:' +
+  '\\d{1,2}(?:,\\d{2})+,\\d{3}(?:\\.\\d{1,2})?' +
+  '|\\d{1,3}(?:[.,\\s\\u00A0\\u202F\'’]\\d{3})+(?:[.,]\\d{1,2})?' +
+  '|\\d+(?:[.,]\\d{1,3})?' +
+  ')'
 
 // Matches a single price token (prefix-currency or suffix-currency), optionally followed by a range separator + second price.
 const PRICE_MATCH_RE = new RegExp(
@@ -343,7 +392,8 @@ function extractBillingPeriod(tail: string): { period: BillingPeriod; length: nu
 
 /**
  * Extracts all valid Purchase Prices (including ranges and recurring billing periods)
- * from a text string, skipping zero/Free, negative/savings, and per-unit prices.
+ * from a text string, skipping zero/Free, negative/savings, macro multipliers ($10M/$150k),
+ * and per-unit prices.
  */
 export function parsePurchasePricesInText(
   text: string,
@@ -362,9 +412,9 @@ export function parsePurchasePricesInText(
     const start = match.index
     let end = start + match[0].length
 
-    // Reject negative / minus-prefixed amounts (e.g. "-$20.00")
+    // Reject negative / minus-prefixed amounts (e.g. "-$20.00", "−$20.00", "–$20.00")
     const before = text.slice(Math.max(0, start - 28), start)
-    if (/[−-]\s*$/.test(before)) continue
+    if (/[−–—-]\s*$/.test(before)) continue
     // Reject savings / coupon amounts ("Save $10", "Save US $222.99", "You save $5")
     if (SAVINGS_PREFIX_RE.test(before)) continue
 
@@ -377,7 +427,7 @@ export function parsePurchasePricesInText(
 
     // Guard spaced "C $" against labels like "Plan C $29" / "Option C $19" -> treat as bare "$"
     let resolvedToken = currencyToken
-    if (/^C[ \u00A0]+\$$/.test(currencyToken) && SPACED_C_LABEL_RE.test(before)) {
+    if (/^C[ \u00A0]+[$＄]$/.test(currencyToken) && SPACED_C_LABEL_RE.test(before)) {
       resolvedToken = '$'
     }
 
@@ -409,9 +459,12 @@ export function parsePurchasePricesInText(
     }
 
     const tail = text.slice(end, end + 32)
+    // Reject partial digit match or abbreviated macro/salary multipliers ("$10M", "$150k", "$2.5B", "$5 million")
+    if (/^\d|^[.,]\d/.test(tail)) continue
+    if (MAGNITUDE_SUFFIX_RE.test(tail)) continue
     // Skip per-unit prices ("$0.14/oz", "$2.50 / lb", "$0.05/count")
     if (PER_UNIT_RE.test(tail)) continue
-    // Skip discount suffix ("$15 off", "$10 cash back")
+    // Skip discount/credit/rebate suffix ("$15 off", "$10 cash back", "$25 credit")
     if (SAVINGS_SUFFIX_RE.test(tail)) continue
 
     const billing = extractBillingPeriod(tail)
@@ -451,7 +504,12 @@ export function parsePurchasePriceWithAlternative(
 ): ParsedPriceResult | null {
   const trimmed = text.trim()
   if (!trimmed || trimmed.length > 120) return null
-  if (/\bfree\b/i.test(trimmed) && !/\bfree\s+shipping\b/i.test(trimmed)) return null
+
+  // Skip shipping-threshold / spend-more promos ("Free shipping on orders over $35")
+  if (PROMO_THRESHOLD_RE.test(trimmed)) return null
+
+  // Skip "Free" prices while preserving real prices that mention perks ("$29.99 · Free delivery")
+  if (/\bfree\b/i.test(trimmed) && !BENIGN_FREE_PERK_RE.test(trimmed)) return null
 
   const matches = parsePurchasePricesInText(trimmed, options)
   if (matches.length === 1) {

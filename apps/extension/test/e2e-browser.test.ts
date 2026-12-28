@@ -409,6 +409,48 @@ const FLOATING_STRESS_HTML = `<!doctype html>
 </body>
 </html>`
 
+const EDGE_CASES_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Real-World Price Edge Cases &amp; Stress Store</title>
+  <meta property="og:type" content="product" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Edge Cases Catalog</h1>
+  <div id="sup-price"><span>$</span><span>29</span><sup>99</sup></div>
+  <div id="eu-sup-price"><span>1.299</span><sup>99</sup><span> €</span></div>
+  <div id="spaced-decimal"><span>$</span> <span>45</span> <span>.</span> <span>00</span></div>
+  <div id="macro-skip">Raised $10M Series A</div>
+  <div id="salary-skip">$150k/yr</div>
+  <div id="promo-skip">Free shipping on orders over $35</div>
+  <div id="perk-keep">$30.00 · Free delivery</div>
+  <div id="editable-false" contenteditable="false">$60.00</div>
+  <div id="editable-true" contenteditable="true">$90.00</div>
+  <details id="closed-details"><summary>Details</summary><span id="details-hidden-price">$120.00</span></details>
+  <div id="shadow-host"></div>
+  <div id="large-catalog"></div>
+  <script>
+    // Mount an open Shadow DOM web component price card
+    const host = document.getElementById('shadow-host');
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<div style="padding:8px;"><span id="shadow-price">$75.00</span></div>';
+
+    // Generate 3,000 non-price DOM nodes to verify fast O(N) text-node scanning
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 600; i++) {
+      const card = document.createElement('div');
+      card.innerHTML = '<h3>Item ' + i + '</h3><p>Soft organic cotton knitwear crafted for everyday comfort.</p><ul><li>In stock</li><li>Free returns</li></ul>';
+      frag.appendChild(card);
+    }
+    document.getElementById('large-catalog').appendChild(frag);
+  </script>
+</body>
+</html>`
+
 function buildStorageBootstrapScript(settingsObj: Record<string, unknown> | null): string {
   const initialMap = settingsObj ? { cashmere_settings_v1: settingsObj } : {}
   return `
@@ -503,6 +545,11 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
         }
         if (path === '/floating-stress') {
           return new Response(FLOATING_STRESS_HTML, {
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          })
+        }
+        if (path === '/edge-cases') {
+          return new Response(EDGE_CASES_HTML, {
             headers: { 'content-type': 'text/html; charset=utf-8' },
           })
         }
@@ -1068,6 +1115,80 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       expect(r.authorAfterInlineAttr).toBeNull()
       expect(r.authorAfterComputed).toContain('★')
       expect(r.floatingPills).toContain('5h 30m')
+    } finally {
+      await dispose()
+    }
+  })
+
+  test('handles superscript cents, spaced decimals, open Shadow DOM prices, contenteditable=false, closed <details>, and skips $10M / shipping-threshold promos on large DOMs with CLS === 0', async () => {
+    const { client, dispose } = await runPageScenario(
+      '/edge-cases',
+      {
+        effectiveWage: 30,
+        homeCurrency: 'USD',
+        enabled: true,
+        displayMode: 'inline',
+        visualStyle: 'subtle',
+        convertForeignCurrencies: true,
+        revision: 1,
+      },
+      350
+    )
+
+    try {
+      const r = await client.evaluate<{
+        cls: number
+        supCost: string | null
+        euSupCost: string | null
+        spacedCost: string | null
+        macroCost: string | null
+        salaryCost: string | null
+        promoCost: string | null
+        perkCost: string | null
+        editableFalseCost: string | null
+        editableTrueCost: string | null
+        detailsHiddenCost: string | null
+        floatingPills: string[]
+      }>(`(() => {
+        const host = document.querySelector('[data-cashmere-overlay]');
+        const pills = host && host.shadowRoot
+          ? Array.from(host.shadowRoot.querySelectorAll('.cm-pill:not(.cm-pill--hover)')).map(p => p.textContent)
+          : [];
+        return {
+          cls: globalThis.__cashmereCls,
+          supCost: document.getElementById('sup-price')?.getAttribute('data-cashmere-cost') ?? null,
+          euSupCost: document.getElementById('eu-sup-price')?.getAttribute('data-cashmere-cost') ?? null,
+          spacedCost: document.getElementById('spaced-decimal')?.getAttribute('data-cashmere-cost') ?? null,
+          macroCost: document.getElementById('macro-skip')?.getAttribute('data-cashmere-cost') ?? null,
+          salaryCost: document.getElementById('salary-skip')?.getAttribute('data-cashmere-cost') ?? null,
+          promoCost: document.getElementById('promo-skip')?.getAttribute('data-cashmere-cost') ?? null,
+          perkCost: document.getElementById('perk-keep')?.getAttribute('data-cashmere-cost') ?? null,
+          editableFalseCost: document.getElementById('editable-false')?.getAttribute('data-cashmere-cost') ?? null,
+          editableTrueCost: document.getElementById('editable-true')?.getAttribute('data-cashmere-cost') ?? null,
+          detailsHiddenCost: document.getElementById('details-hidden-price')?.getAttribute('data-cashmere-cost') ?? null,
+          floatingPills: pills,
+        };
+      })()`)
+
+      expect(r.cls).toBe(0)
+      // $29.99 at $30/hr = 60m = (1h), NOT $2,999 (100h)!
+      expect(r.supCost).toBe('(1h)')
+      // €1,299.99 / 0.92 = $1,413.03 / $30 = 47.1h -> (47h), NOT €129,999!
+      expect(r.euSupCost).toBe('(47h)')
+      // Spaced decimal "$ 45 . 00" = (1h 30m)
+      expect(r.spacedCost).toBe('(1h 30m)')
+      // Macro/salary/shipping promos skipped
+      expect(r.macroCost).toBeNull()
+      expect(r.salaryCost).toBeNull()
+      expect(r.promoCost).toBeNull()
+      // Real price with "Free delivery" perk preserved
+      expect(r.perkCost).toBe('(1h)')
+      // contenteditable="false" annotated, contenteditable="true" skipped, closed <details> skipped
+      expect(r.editableFalseCost).toBe('(2h)')
+      expect(r.editableTrueCost).toBeNull()
+      expect(r.detailsHiddenCost).toBeNull()
+      // Open Shadow DOM price ($75.00 = 2h 30m) detected and rendered as floating pill!
+      expect(r.floatingPills).toContain('2h 30m')
     } finally {
       await dispose()
     }

@@ -186,4 +186,38 @@ describe('Purchase Price parser', () => {
     // Unrelated two-currency string (e.g. price + shipping) is NOT falsely paired
     expect(parsePurchasePriceWithAlternative('US $77.01 + JPY 1,004 shipping')).toBeNull()
   })
+
+  test('rejects abbreviated macro/salary multipliers and shipping-threshold promos while preserving real perks', () => {
+    expect(parsePurchasePrice('$10M')).toBeNull()
+    expect(parsePurchasePrice('$2.5B')).toBeNull()
+    expect(parsePurchasePrice('$150k')).toBeNull()
+    expect(parsePurchasePrice('$150k/yr')).toBeNull()
+    expect(parsePurchasePrice('$5 million')).toBeNull()
+    expect(parsePurchasePrice('$1.2 billion')).toBeNull()
+    expect(parsePurchasePrice('Free shipping on orders over $35')).toBeNull()
+    expect(parsePurchasePrice('Spend $25 more for free shipping')).toBeNull()
+    expect(parsePurchasePrice('Minimum order $20')).toBeNull()
+    expect(parsePurchasePrice('$15 credit')).toBeNull()
+    expect(parsePurchasePrice('–$20.00')).toBeNull()
+    // English words matching 3-letter ISO codes must never falsely match
+    expect(parsePurchasePrice('Try 3 months')).toBeNull()
+    expect(parsePurchasePrice('Pen 5 pack')).toBeNull()
+
+    // Real prices alongside delivery/return/trial perks still parse cleanly
+    expect(parsePurchasePrice('$29.99 · Free delivery')).toEqual({ amount: 29.99, currency: 'USD' })
+    expect(parsePurchasePrice('$15/mo Free trial')).toEqual({
+      amount: 15,
+      currency: 'USD',
+      billingPeriod: 'month',
+    })
+  })
+
+  test('handles 3-decimal sub-unit numbers, Indian lakhs, Swiss apostrophes, Rs., and fullwidth dollar', () => {
+    expect(parsePurchasePrice('$0.999')).toEqual({ amount: 0.999, currency: 'USD' })
+    expect(parsePurchasePrice('€0,500')).toEqual({ amount: 0.5, currency: 'EUR' })
+    expect(parsePurchasePrice('₹1,25,000')).toEqual({ amount: 125000, currency: 'INR' })
+    expect(parsePurchasePrice('Rs. 1,499')).toEqual({ amount: 1499, currency: 'INR' })
+    expect(parsePurchasePrice("CHF 1'299.00")).toEqual({ amount: 1299, currency: 'CHF' })
+    expect(parsePurchasePrice('＄29.99')).toEqual({ amount: 29.99, currency: 'USD' })
+  })
 })

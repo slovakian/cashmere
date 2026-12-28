@@ -36,10 +36,14 @@ const NON_SHOPPING_DOMAINS: ReadonlySet<string> = new Set([
   'ramp.com',
   'paypal.com',
   'venmo.com',
+  'cash.app',
+  'zellepay.com',
   'mint.intuit.com',
   'turbotax.intuit.com',
   'quickbooks.intuit.com',
   'creditkarma.com',
+  'nerdwallet.com',
+  'bankrate.com',
   'dashboard.stripe.com',
   // Brokerages, stocks & crypto
   'schwab.com',
@@ -60,13 +64,26 @@ const NON_SHOPPING_DOMAINS: ReadonlySet<string> = new Set([
   'morningstar.com',
   'coingecko.com',
   'coinmarketcap.com',
-  // Email, docs, spreadsheets & work apps
+  // Email, docs, spreadsheets, AI chat & work apps
   'mail.google.com',
   'docs.google.com',
   'sheets.google.com',
   'slides.google.com',
   'drive.google.com',
   'calendar.google.com',
+  'meet.google.com',
+  'gemini.google.com',
+  'analytics.google.com',
+  'console.cloud.google.com',
+  'console.aws.amazon.com',
+  'portal.azure.com',
+  'dash.cloudflare.com',
+  'app.datadoghq.com',
+  'sentry.io',
+  'chatgpt.com',
+  'chat.openai.com',
+  'claude.ai',
+  'perplexity.ai',
   'outlook.live.com',
   'outlook.office.com',
   'outlook.office365.com',
@@ -80,6 +97,10 @@ const NON_SHOPPING_DOMAINS: ReadonlySet<string> = new Set([
   'slack.com',
   'discord.com',
   'teams.microsoft.com',
+  'zoom.us',
+  'web.whatsapp.com',
+  'web.telegram.org',
+  'messenger.com',
   // Code hosts & developer docs
   'github.com',
   'gitlab.com',
@@ -91,7 +112,7 @@ const NON_SHOPPING_DOMAINS: ReadonlySet<string> = new Set([
   'developer.mozilla.org',
   'docs.rs',
   'pkg.go.dev',
-  // News, reference & social prose
+  // News, reference, streaming & social prose
   'wikipedia.org',
   'nytimes.com',
   'wsj.com',
@@ -108,22 +129,54 @@ const NON_SHOPPING_DOMAINS: ReadonlySet<string> = new Set([
   'x.com',
   'twitter.com',
   'linkedin.com',
+  'instagram.com',
+  'facebook.com',
+  'tiktok.com',
   'medium.com',
   'substack.com',
   'youtube.com',
+  'twitch.tv',
+  'netflix.com',
+  'spotify.com',
 ])
 
 const COMMERCE_PATH_RE =
-  /\/(?:products?|dp|gp\/product|item|items|shop|store|cart|basket|checkout|pricing|plans|subscribe|buy|p|pd|listing|collections?|catalog|category|merch|bag)\b/i
+  /\/(?:products?|dp|gp\/product|item|items|itm|sch|shop|store|cart|basket|checkout|pricing|plans|subscribe|billing|upgrade|buy|p|pd|listing|collections?|catalog|category|merch|bag|deals|sale|offers?|browse|marketplace)\b/i
 
 const COMMERCE_CTA_RE =
-  /\b(?:add to cart|add to bag|add to basket|buy now|buy with|checkout|proceed to checkout|subscribe now|start free trial|choose plan|select plan|upgrade to|get pro|order now|pre-?order|place order)\b/i
+  /\b(?:add to cart|add to bag|add to basket|buy now|buy it now|buy with|shop now|checkout|proceed to checkout|subscribe now|start free trial|choose plan|select plan|upgrade to|get pro|order now|pre-?order|place order|in den warenkorb|ajouter au panier|añadir al carrito)\b|カートに入れる|今すぐ購入|장바구니/i
 
 const FINANCIAL_TITLE_RE =
   /\b(?:portfolio|account balance|checking account|savings account|routing number|wire transfer|market cap|stock quote|stock price|net worth|pay stub|payroll|income statement|balance sheet|tax return|brokerage|bank statement)\b/i
 
+const FINANCIAL_PATH_RE =
+  /\/(?:portfolio|accounts?|statements?|transactions?|transfers?|wires?|stocks?|quotes?|payroll|paystubs?|invoices?|banking|brokerage|holdings|tax-?returns?)\b/i
+
 const JSON_LD_COMMERCE_RE =
   /"@type"\s*:\s*(?:\[[^\]]*)?"(?:Product|Offer|AggregateOffer|ProductGroup|CheckoutPage|ItemList)"/i
+
+const ECOMMERCE_PLATFORM_SELECTOR = [
+  'meta[name="shopify-checkout-api-token"]',
+  'link[href*="cdn.shopify.com"]',
+  'meta[name="generator"][content*="WooCommerce"]',
+  'meta[name="generator"][content*="PrestaShop"]',
+  'meta[name="generator"][content*="Magento"]',
+  '.woocommerce',
+  '.a-price',
+  '#add-to-cart-button',
+  'stripe-pricing-table',
+  '[data-shopify]',
+  '[data-bc-page-type]',
+  '.s-item__price',
+  '.x-price-primary',
+  '[data-testid="x-price-primary"]',
+  '.game_purchase_price',
+  '[data-automation-id="product-price"]',
+  '[data-test="product-price"]',
+  '.priceView-customer-price',
+  '[data-paddle-product]',
+  '.lemonsqueezy-button',
+].join(',')
 
 export interface PageSignals {
   readonly hostname: string
@@ -164,7 +217,11 @@ export function classifyPageSignals(signals: PageSignals): boolean {
   if (signals.hasEcommercePlatform) score += 3
   if (COMMERCE_PATH_RE.test(signals.pathname)) score += 2
   if (signals.hasCommerceCta) score += 2
-  if (signals.hasFinancialContext || FINANCIAL_TITLE_RE.test(signals.title)) {
+  if (
+    signals.hasFinancialContext ||
+    FINANCIAL_TITLE_RE.test(signals.title) ||
+    FINANCIAL_PATH_RE.test(signals.pathname)
+  ) {
     score -= 4
   }
 
@@ -221,11 +278,7 @@ export function extractDocumentSignals(doc: Document, loc: Location): PageSignal
     hasOpenGraphProduct = true
   }
 
-  const hasEcommercePlatform = Boolean(
-    doc.querySelector(
-      'meta[name="shopify-checkout-api-token"],link[href*="cdn.shopify.com"],meta[name="generator"][content*="WooCommerce"],.woocommerce,.a-price,#add-to-cart-button,stripe-pricing-table,[data-shopify]'
-    )
-  )
+  const hasEcommercePlatform = Boolean(doc.querySelector(ECOMMERCE_PLATFORM_SELECTOR))
 
   let hasCommerceCta = false
   if (!hasProductSchema && !hasOpenGraphProduct && !hasEcommercePlatform) {
@@ -247,7 +300,8 @@ export function extractDocumentSignals(doc: Document, loc: Location): PageSignal
   }
 
   const h1Text = doc.querySelector('h1')?.textContent ?? ''
-  const hasFinancialContext = FINANCIAL_TITLE_RE.test(h1Text)
+  const hasFinancialContext =
+    FINANCIAL_TITLE_RE.test(h1Text) || FINANCIAL_PATH_RE.test(pathname)
 
   return {
     hostname,

@@ -113,4 +113,31 @@ describe('page classifier ("Only Things People Buy")', () => {
       })
     ).toBe(false)
   })
+
+  test('stays asleep on AI assistants, cloud consoles, and unknown financial paths without blocking amazon.com', () => {
+    for (const host of [
+      'chatgpt.com',
+      'claude.ai',
+      'gemini.google.com',
+      'console.aws.amazon.com',
+      'portal.azure.com',
+    ]) {
+      expect(isNonShoppingHost(host)).toBe(true)
+    }
+    expect(isNonShoppingHost('www.amazon.com')).toBe(false)
+
+    // Unknown financial app detected via financial path even with a CTA
+    expect(
+      classifyPageSignals({
+        hostname: 'mybank-portal.example.com',
+        pathname: '/accounts/checking/transactions',
+        title: 'Checking Overview',
+        hasProductSchema: false,
+        hasOpenGraphProduct: false,
+        hasEcommercePlatform: false,
+        hasCommerceCta: true,
+        hasFinancialContext: false,
+      })
+    ).toBe(false)
+  })
 })
