@@ -1,11 +1,13 @@
 import {
   DEFAULT_SETTINGS,
+  getSiteOverride,
   mightContainCurrencyHint,
   resolvePageActivation,
   type CashmereSettings,
   type PriceParseOptions,
 } from '@cashmere/shared'
 import {
+  areSettingsEqual,
   getBrowserApi,
   isExtensionContextAlive,
   mirrorLocalSettings,
@@ -43,6 +45,47 @@ const POST_PAINT_COOLDOWN_MS = 100
 const RECLASSIFY_COOLDOWN_MS = 250
 const MAX_INCREMENTAL_ADDED_ROOTS = 40
 
+type BootstrapState =
+  | { readonly kind: 'booting' }
+  | { readonly kind: 'ready'; readonly settings: CashmereSettings; readonly appliedRev: number }
+  | { readonly kind: 'destroyed' }
+
+type PaintPhase =
+  | { readonly kind: 'pre_paint'; readonly paintObserver: PerformanceObserver | null }
+  | {
+      readonly kind: 'settling_frame_1'
+      readonly paintObserver: PerformanceObserver | null
+      readonly rafId: number
+    }
+  | {
+      readonly kind: 'settling_frame_2'
+      readonly paintObserver: PerformanceObserver | null
+      readonly rafId: number
+    }
+  | { readonly kind: 'painted' }
+
+type FlushSchedule =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'microtask'; readonly token: number; allowInline: boolean }
+  | {
+      readonly kind: 'cooldown'
+      readonly timerId: ReturnType<typeof setTimeout>
+      allowInline: boolean
+    }
+  | { readonly kind: 'raf'; readonly rafId: number; allowInline: boolean }
+
+type IncrementalQueueState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'queued'; readonly token: number }
+
+type ObserverState =
+  | { readonly kind: 'stopped' }
+  | {
+      readonly kind: 'observing'
+      readonly observer: MutationObserver
+      readonly shadowRoots: WeakSet<ShadowRoot>
+    }
+
 function isHtmlDocument(doc: Document): boolean {
   const ct = doc.contentType
   if (ct && ct !== 'text/html' && ct !== 'application/xhtml+xml') {
@@ -59,16 +102,19 @@ function isHtmlDocument(doc: Document): boolean {
  * Cashmere content script entrypoint (run_at: document_start).
  *
  * Performance & Zero-CLS lifecycle (verified in spec/settings-sync.tla.ts,
- * spec/annotation-lifecycle.tla.ts, and spec/floating-visibility.tla.ts):
+ * spec/annotation-lifecycle.tla.ts, spec/floating-visibility.tla.ts, and
+ * spec/content-scheduler.tla.ts):
  * 1. Bails out immediately on non-HTML documents (XML/SVG/PDF/JSON).
- * 2. Reads cached settings from storage.local immediately (sub-ms), reconciling
+ * 2. Subscribes to storage.onChanged BEFORE async bootstrap reads so no
+ *    live toggle/wage update during page load can ever be missed.
+ * 3. Reads cached settings from storage.local immediately (sub-ms), reconciling
  *    with storage.sync in the background and mirroring newer revisions locally.
- * 3. Stays completely asleep until Effective Wage is set and page is active.
- * 4. Runs initial scan pre-paint in microtask so inline Cost Annotations land in frame 1 (0 CLS).
- * 5. Annotates dynamically inserted DOM subtrees & open Shadow DOM widgets (e.g. Klarna/Afterpay
+ * 4. Stays completely asleep until Effective Wage is set and page is active.
+ * 5. Runs initial scan pre-paint in microtask so inline Cost Annotations land in frame 1 (0 CLS).
+ * 6. Annotates dynamically inserted DOM subtrees & open Shadow DOM widgets (e.g. Klarna/Afterpay
  *    installments, React PDP hydration, SPA routes) in a microtask BEFORE the browser paints
  *    those newly inserted nodes -> inline Cost Annotations with 0 CLS!
- * 6. Filters irrelevant MutationObserver noise, caches page classification & currency metadata
+ * 7. Filters irrelevant MutationObserver noise, caches page classification & currency metadata
  *    per URL, adapts to SPA route changes & BFcache, and coalesces full post-paint reconciles.
  */
 export default function initial() {
@@ -78,28 +124,20 @@ export default function initial() {
 
   const annotator = new CostAnnotator(document)
 
-  let settings: CashmereSettings = { ...DEFAULT_SETTINGS, siteOverrides: {} }
+  let bootState: BootstrapState = { kind: 'booting' }
+  let paintPhase: PaintPhase = { kind: 'pre_paint', paintObserver: null }
+  let flushSchedule: FlushSchedule = { kind: 'idle' }
+  let flushToken = 0
+  let incrementalState: IncrementalQueueState = { kind: 'idle' }
+  let incrementalToken = 0
+  let observerState: ObserverState = { kind: 'stopped' }
+  let selfMutationDepth = 0
   let autoDetectedCommerce = false
-  let painted = false
-  let flushScheduled = false
-  let pendingAllowInline = false
-  let pendingRafId: number | null = null
-  let cooldownTimerId: ReturnType<typeof setTimeout> | null = null
   let lastPostPaintFlushAt = 0
-  let selfMutating = false
-  let destroyed = false
-  let observer: MutationObserver | null = null
   let unsubStorage: (() => void) | null = null
-  let paintObserver: PerformanceObserver | null = null
-  let initialSettingsLoaded = false
-
-  // Track open ShadowRoots we observe so async web component mounts (Klarna/Afterpay/Shopify)
-  // are caught in a microtask before their first paint too.
-  let observedShadowRoots = new WeakSet<ShadowRoot>()
 
   // Newly added DOM roots waiting for incremental pre-paint microtask annotation
   const pendingAddedRoots = new Set<Node>()
-  let incrementalMicrotaskQueued = false
 
   // Per-URL cached classification & currency hints (invalidated on SPA route or <head> metadata change)
   let cachedHref = ''
@@ -107,17 +145,46 @@ export default function initial() {
   let lastClassifiedAt = 0
   let cachedParseOptions: PriceParseOptions | null = null
 
+  const isDestroyed = (): boolean => bootState.kind === 'destroyed'
+
+  const getActiveSettings = (): CashmereSettings =>
+    bootState.kind === 'ready' ? bootState.settings : { ...DEFAULT_SETTINGS, siteOverrides: {} }
+
+  const withSelfMutation = (fn: () => void): void => {
+    selfMutationDepth++
+    try {
+      fn()
+    } finally {
+      selfMutationDepth--
+    }
+  }
+
   const invalidateMetadataCache = () => {
     metadataDirty = true
     cachedParseOptions = null
   }
 
+  const cleanupPaintPhase = (nextPainted: boolean) => {
+    if (paintPhase.kind === 'settling_frame_1' || paintPhase.kind === 'settling_frame_2') {
+      cancelAnimationFrame(paintPhase.rafId)
+    }
+    if (paintPhase.kind !== 'painted') {
+      paintPhase.paintObserver?.disconnect()
+    }
+    paintPhase = nextPainted ? { kind: 'painted' } : { kind: 'pre_paint', paintObserver: null }
+  }
+
+  const markPainted = () => {
+    if (paintPhase.kind === 'painted') return
+    cleanupPaintPhase(true)
+  }
+
   const hasBrowserPainted = (): boolean => {
-    if (painted) return true
+    if (paintPhase.kind === 'painted') return true
     try {
       if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
         if (performance.getEntriesByType('paint').length > 0) {
-          painted = true
+          markPainted()
           return true
         }
       }
@@ -129,31 +196,58 @@ export default function initial() {
 
   try {
     if (typeof PerformanceObserver !== 'undefined') {
-      paintObserver = new PerformanceObserver((list) => {
+      const po = new PerformanceObserver((list) => {
+        if (isDestroyed()) {
+          po.disconnect()
+          return
+        }
         if (list.getEntries().length > 0) {
-          painted = true
-          paintObserver?.disconnect()
-          paintObserver = null
+          markPainted()
         }
       })
-      paintObserver.observe({ type: 'paint', buffered: true })
+      po.observe({ type: 'paint', buffered: true })
+      paintPhase = { kind: 'pre_paint', paintObserver: po }
     }
   } catch {
-    paintObserver = null
+    paintPhase = { kind: 'pre_paint', paintObserver: null }
   }
 
-  const markPaintedAfterInitialFrame = () => {
-    if (destroyed || !initialSettingsLoaded) return
-    requestAnimationFrame(() => {
-      if (destroyed) return
-      requestAnimationFrame(() => {
-        painted = true
+  const beginPaintSettling = () => {
+    if (isDestroyed() || bootState.kind !== 'ready') return
+    if (paintPhase.kind !== 'pre_paint') return
+    const po = paintPhase.paintObserver
+    const raf1 = requestAnimationFrame(() => {
+      if (isDestroyed() || paintPhase.kind !== 'settling_frame_1') return
+      const raf2 = requestAnimationFrame(() => {
+        if (isDestroyed() || paintPhase.kind !== 'settling_frame_2') return
+        markPainted()
       })
+      paintPhase = { kind: 'settling_frame_2', paintObserver: po, rafId: raf2 }
     })
+    paintPhase = { kind: 'settling_frame_1', paintObserver: po, rafId: raf1 }
+  }
+
+  const cancelScheduledFlush = (): boolean => {
+    const hadAllowInline = flushSchedule.kind !== 'idle' && flushSchedule.allowInline
+    flushToken++
+    if (flushSchedule.kind === 'cooldown') {
+      clearTimeout(flushSchedule.timerId)
+    } else if (flushSchedule.kind === 'raf') {
+      cancelAnimationFrame(flushSchedule.rafId)
+    }
+    flushSchedule = { kind: 'idle' }
+    return hadAllowInline
+  }
+
+  const cancelIncrementalFlush = () => {
+    incrementalToken++
+    incrementalState = { kind: 'idle' }
+    pendingAddedRoots.clear()
   }
 
   const observeOpenShadowRoots = (root: Node) => {
-    if (!observer || destroyed) return
+    if (observerState.kind !== 'observing' || isDestroyed()) return
+    const { observer, shadowRoots } = observerState
     const stack: Node[] = [root]
     let visited = 0
     while (stack.length > 0 && visited < 500) {
@@ -162,8 +256,8 @@ export default function initial() {
       if (node.nodeType !== 1) continue
       const el = node as Element
       if (el.hasAttribute('data-cashmere-overlay') || NOISE_MUTATION_TAGS.has(el.tagName)) continue
-      if (el.shadowRoot && !observedShadowRoots.has(el.shadowRoot)) {
-        observedShadowRoots.add(el.shadowRoot)
+      if (el.shadowRoot && !shadowRoots.has(el.shadowRoot)) {
+        shadowRoots.add(el.shadowRoot)
         observer.observe(el.shadowRoot, {
           childList: true,
           subtree: true,
@@ -218,9 +312,16 @@ export default function initial() {
     }
   }
 
-  const flushAddedNodesPrePaint = () => {
-    incrementalMicrotaskQueued = false
-    if (destroyed || pendingAddedRoots.size === 0) return
+  const flushAddedNodesPrePaint = (token: number) => {
+    if (
+      isDestroyed() ||
+      incrementalState.kind !== 'queued' ||
+      incrementalState.token !== token
+    ) {
+      return
+    }
+    incrementalState = { kind: 'idle' }
+    if (pendingAddedRoots.size === 0) return
 
     const batch = new Set(pendingAddedRoots)
     pendingAddedRoots.clear()
@@ -229,6 +330,7 @@ export default function initial() {
       teardown()
       return
     }
+    const settings = getActiveSettings()
     if (settings.effectiveWage === null || !settings.enabled) return
 
     const urlChanged = location.href !== cachedHref
@@ -295,53 +397,51 @@ export default function initial() {
     }
 
     const isPainted = hasBrowserPainted()
-    selfMutating = true
-    try {
+    withSelfMutation(() => {
       annotator.applyTargets(combinedTargets, settings, isPainted, false, {
         incremental: true,
         unpaintedRoots: batch,
       })
-    } finally {
-      selfMutating = false
-    }
+    })
   }
 
   const scheduleIncrementalPrePaint = () => {
-    if (destroyed || incrementalMicrotaskQueued) return
-    incrementalMicrotaskQueued = true
-    queueMicrotask(flushAddedNodesPrePaint)
+    if (isDestroyed() || incrementalState.kind === 'queued') return
+    const token = ++incrementalToken
+    incrementalState = { kind: 'queued', token }
+    queueMicrotask(() => flushAddedNodesPrePaint(token))
   }
 
   const runFlush = (allowInlineOnUserAction: boolean, forceClassify = false) => {
-    if (destroyed) return
-    flushScheduled = false
-    pendingAllowInline = false
-    pendingAddedRoots.clear()
+    if (isDestroyed()) return
+    // Any direct or scheduled flush cancels pending timers/rAFs/microtasks AND
+    // preserves any pending user-initiated allowInline flag!
+    const hadPendingAllowInline = cancelScheduledFlush()
+    cancelIncrementalFlush()
+    const effectiveAllowInline = allowInlineOnUserAction || hadPendingAllowInline
+    const effectiveForceClassify = forceClassify || effectiveAllowInline
 
     if (!isExtensionContextAlive()) {
       teardown()
       return
     }
 
+    const settings = getActiveSettings()
     // Fast path: if Effective Wage is unset or Cashmere is globally paused, stay completely asleep
     if (settings.effectiveWage === null || !settings.enabled) {
       if (annotator.annotatedCount > 0) {
-        selfMutating = true
-        annotator.clearAll()
-        selfMutating = false
+        withSelfMutation(() => annotator.clearAll())
       }
       return
     }
 
     const hostname = location.hostname
-    const { commerce, parseOptions } = getCurrentSignalsAndOptions(forceClassify)
+    const { commerce, parseOptions } = getCurrentSignalsAndOptions(effectiveForceClassify)
 
     const active = resolvePageActivation(settings, hostname, commerce)
     if (!active) {
       if (annotator.annotatedCount > 0) {
-        selfMutating = true
-        annotator.clearAll()
-        selfMutating = false
+        withSelfMutation(() => annotator.clearAll())
       }
       return
     }
@@ -356,65 +456,81 @@ export default function initial() {
       lastPostPaintFlushAt = performance.now()
     }
 
-    selfMutating = true
-    try {
+    withSelfMutation(() => {
       const targets = scanPriceTargets(root, parseOptions)
-      annotator.applyTargets(targets, settings, isPainted, allowInlineOnUserAction)
-    } finally {
-      selfMutating = false
-    }
+      annotator.applyTargets(targets, settings, isPainted, effectiveAllowInline)
+    })
   }
 
-  const executeScheduledFlush = () => {
-    pendingRafId = null
-    const allowInline = pendingAllowInline
-    runFlush(allowInline, allowInline)
+  const scheduleRafFlush = (allowInline: boolean) => {
+    const rafId = requestAnimationFrame(() => {
+      if (isDestroyed() || flushSchedule.kind !== 'raf' || flushSchedule.rafId !== rafId) return
+      const runAllowInline = flushSchedule.allowInline
+      flushSchedule = { kind: 'idle' }
+      runFlush(runAllowInline, runAllowInline)
+    })
+    flushSchedule = { kind: 'raf', rafId, allowInline }
   }
 
   const scheduleFlush = (allowInlineOnUserAction = false) => {
-    if (destroyed) return
-    // Never drop allowInlineOnUserAction=true if a background flush was already pending!
-    if (allowInlineOnUserAction) {
-      pendingAllowInline = true
-    }
+    if (isDestroyed()) return
 
-    if (flushScheduled) {
+    if (flushSchedule.kind !== 'idle') {
+      // Never drop allowInlineOnUserAction=true if a background flush was already pending!
+      if (allowInlineOnUserAction) {
+        flushSchedule.allowInline = true
+      }
       // If a user action arrives while sitting in a post-paint cooldown timer, promote immediately
-      if (allowInlineOnUserAction && cooldownTimerId !== null) {
-        clearTimeout(cooldownTimerId)
-        cooldownTimerId = null
-        pendingRafId = requestAnimationFrame(executeScheduledFlush)
+      if (allowInlineOnUserAction && flushSchedule.kind === 'cooldown') {
+        clearTimeout(flushSchedule.timerId)
+        scheduleRafFlush(true)
       }
       return
     }
 
-    flushScheduled = true
-    if (!painted) {
+    const isPainted = hasBrowserPainted()
+    if (!isPainted) {
       // Pre-paint: flush in microtask so inline annotations land BEFORE first paint (CLS = 0)
+      const token = ++flushToken
+      flushSchedule = { kind: 'microtask', token, allowInline: allowInlineOnUserAction }
       queueMicrotask(() => {
-        if (destroyed) return
-        const allowInline = pendingAllowInline
-        runFlush(allowInline, allowInline)
+        if (
+          isDestroyed() ||
+          flushSchedule.kind !== 'microtask' ||
+          flushSchedule.token !== token
+        ) {
+          return
+        }
+        const runAllowInline = flushSchedule.allowInline
+        flushSchedule = { kind: 'idle' }
+        runFlush(runAllowInline, runAllowInline)
       })
       return
     }
 
     if (allowInlineOnUserAction) {
-      pendingRafId = requestAnimationFrame(executeScheduledFlush)
+      scheduleRafFlush(true)
       return
     }
 
     // Post-paint adaptive throttle: immediate rAF when idle, 100ms trailing coalesce during bursts
     const elapsed = performance.now() - lastPostPaintFlushAt
     if (elapsed >= POST_PAINT_COOLDOWN_MS) {
-      pendingRafId = requestAnimationFrame(executeScheduledFlush)
+      scheduleRafFlush(false)
     } else {
       const wait = Math.max(16, Math.round(POST_PAINT_COOLDOWN_MS - elapsed))
-      cooldownTimerId = setTimeout(() => {
-        cooldownTimerId = null
-        if (destroyed) return
-        pendingRafId = requestAnimationFrame(executeScheduledFlush)
+      const timerId = setTimeout(() => {
+        if (
+          isDestroyed() ||
+          flushSchedule.kind !== 'cooldown' ||
+          flushSchedule.timerId !== timerId
+        ) {
+          return
+        }
+        const runAllowInline = flushSchedule.allowInline
+        scheduleRafFlush(runAllowInline)
       }, wait)
+      flushSchedule = { kind: 'cooldown', timerId, allowInline: false }
     }
   }
 
@@ -532,27 +648,33 @@ export default function initial() {
   }
 
   const startObserver = () => {
-    if (observer || destroyed) return
+    if (observerState.kind === 'observing' || isDestroyed()) return
     const targetNode = document.documentElement ?? document
     if (!targetNode) return
-    observer = new MutationObserver((mutations) => {
-      if (selfMutating || destroyed) return
+    const observer = new MutationObserver((mutations) => {
+      if (selfMutationDepth > 0 || isDestroyed()) return
       const urlChanged = location.href !== cachedHref
       if (urlChanged) {
         invalidateMetadataCache()
       }
 
       const { needsFullFlush, collectedAdded } = inspectMutations(mutations)
+      const isPaintedNow = hasBrowserPainted()
 
-      if (painted && collectedAdded) {
+      if (isPaintedNow && collectedAdded) {
         // Annotate freshly inserted DOM subtrees in a microtask BEFORE the browser paints them!
         scheduleIncrementalPrePaint()
       }
 
-      if (urlChanged || needsFullFlush || (!painted && collectedAdded)) {
+      if (urlChanged || needsFullFlush || (!isPaintedNow && collectedAdded)) {
         scheduleFlush(false)
       }
     })
+    observerState = {
+      kind: 'observing',
+      observer,
+      shadowRoots: new WeakSet<ShadowRoot>(),
+    }
     observer.observe(targetNode, {
       childList: true,
       subtree: true,
@@ -562,48 +684,63 @@ export default function initial() {
   }
 
   const stopObserver = () => {
-    observer?.disconnect()
-    observer = null
-    observedShadowRoots = new WeakSet<ShadowRoot>()
-    pendingAddedRoots.clear()
+    if (observerState.kind === 'observing') {
+      observerState.observer.disconnect()
+    }
+    observerState = { kind: 'stopped' }
+    cancelIncrementalFlush()
   }
 
   const applySettings = (next: CashmereSettings, fromUserChange: boolean) => {
-    settings = next
+    if (isDestroyed()) return
+    const wasBooting = bootState.kind === 'booting'
+    if (bootState.kind === 'ready') {
+      if (next.revision < bootState.appliedRev) return
+      if (next.revision === bootState.appliedRev && areSettingsEqual(bootState.settings, next)) {
+        return
+      }
+    }
+    bootState = { kind: 'ready', settings: next, appliedRev: next.revision }
 
-    // Completely asleep if wage unset or globally disabled (zero observer overhead!)
-    if (settings.effectiveWage === null || !settings.enabled) {
+    // Completely asleep if wage unset or globally disabled (zero observer/timer overhead!)
+    if (next.effectiveWage === null || !next.enabled) {
+      cancelScheduledFlush()
       stopObserver()
-      selfMutating = true
-      annotator.clearAll()
-      selfMutating = false
+      withSelfMutation(() => annotator.clearAll())
+      if (wasBooting && document.readyState !== 'loading') {
+        beginPaintSettling()
+      }
       return
     }
 
     // Even on obvious non-shopping hosts, stay zero-overhead unless Site Override forces ON
     const hostname = location.hostname
     const hostBlocked = isNonShoppingHost(hostname)
-    const normalizedHost = hostname.replace(/^www\./, '').toLowerCase()
-    const override = settings.siteOverrides[normalizedHost] ?? 'auto'
+    const override = getSiteOverride(next, hostname)
     if (override === 'force_off' || (hostBlocked && override !== 'force_on')) {
+      cancelScheduledFlush()
       stopObserver()
-      selfMutating = true
-      annotator.clearAll()
-      selfMutating = false
+      withSelfMutation(() => annotator.clearAll())
+      if (wasBooting && document.readyState !== 'loading') {
+        beginPaintSettling()
+      }
       return
     }
 
     startObserver()
     scheduleFlush(fromUserChange)
+    if (wasBooting && document.readyState !== 'loading') {
+      beginPaintSettling()
+    }
   }
 
   // Handle DOMContentLoaded pre-paint scan
   const handleDomContentLoaded = () => {
-    if (destroyed) return
+    if (isDestroyed()) return
     invalidateMetadataCache()
-    if (initialSettingsLoaded) {
+    if (bootState.kind === 'ready') {
       runFlush(false, true)
-      markPaintedAfterInitialFrame()
+      beginPaintSettling()
     }
   }
 
@@ -615,10 +752,13 @@ export default function initial() {
 
   // Handle SPA route transitions (Back/Forward + hash changes)
   const handleRouteChange = () => {
-    if (destroyed) return
+    if (isDestroyed()) return
     invalidateMetadataCache()
-    if (initialSettingsLoaded && settings.effectiveWage !== null && settings.enabled) {
-      scheduleFlush(false)
+    if (bootState.kind === 'ready') {
+      const s = bootState.settings
+      if (s.effectiveWage !== null && s.enabled) {
+        scheduleFlush(false)
+      }
     }
   }
   window.addEventListener('popstate', handleRouteChange, { passive: true })
@@ -626,12 +766,12 @@ export default function initial() {
 
   // Handle Back-Forward Cache (BFcache) restoration: reconcile settings & floating pill coordinates
   const handlePageShow = (event: PageTransitionEvent) => {
-    if (destroyed || !event.persisted) return
+    if (isDestroyed() || !event.persisted) return
     invalidateMetadataCache()
     void (async () => {
       const latest = await readSettings()
-      if (destroyed) return
-      if (latest.revision > settings.revision) {
+      if (isDestroyed()) return
+      if (bootState.kind !== 'ready' || latest.revision > bootState.appliedRev) {
         applySettings(latest, true)
       } else {
         annotator.repositionFloating()
@@ -648,7 +788,7 @@ export default function initial() {
     _sender: unknown,
     sendResponse: (res?: unknown) => void
   ) => {
-    if (destroyed || !message || typeof message !== 'object') return
+    if (isDestroyed() || !message || typeof message !== 'object') return
     if ((message as { type?: string }).type !== 'cashmere:getStatus') return
     const { commerce } = getCurrentSignalsAndOptions(true)
     sendResponse({
@@ -658,54 +798,33 @@ export default function initial() {
   }
   api.runtime?.onMessage?.addListener(handleMessage)
 
+  // Subscribe to storage.onChanged BEFORE async bootstrap reads so updates arriving
+  // during tab startup are never missed (verified in spec/settings-sync.tla.ts).
+  unsubStorage = subscribeSettings(0, (updated) => {
+    if (isDestroyed()) return
+    applySettings(updated, true)
+  })
+
   // Fast pre-paint bootstrap: read storage.local immediately, then reconcile storage.sync
   void (async () => {
     const fast = await readLocalSettingsFast()
-    if (destroyed) return
+    if (isDestroyed()) return
     if (fast) {
-      initialSettingsLoaded = true
       applySettings(fast, false)
-      if (document.readyState !== 'loading') {
-        markPaintedAfterInitialFrame()
-      }
     }
 
     const authoritative = await readSettings()
-    if (destroyed) return
-    const firstLoad = !initialSettingsLoaded
-    initialSettingsLoaded = true
-    if (!fast || authoritative.revision > fast.revision) {
-      applySettings(authoritative, false)
-      // Warm storage.local so subsequent page loads get sub-ms pre-paint startup
-      void mirrorLocalSettings(authoritative)
-    }
-    if (firstLoad && document.readyState !== 'loading') {
-      markPaintedAfterInitialFrame()
-    }
-
-    unsubStorage = subscribeSettings(
-      authoritative.revision,
-      (updated) => {
-        if (destroyed) return
-        applySettings(updated, true)
-      },
-      authoritative
-    )
+    if (isDestroyed()) return
+    applySettings(authoritative, false)
+    // Warm storage.local monotonically so subsequent page loads get sub-ms pre-paint startup
+    void mirrorLocalSettings(authoritative)
   })()
 
   const teardown = () => {
-    if (destroyed) return
-    destroyed = true
-    if (pendingRafId !== null) {
-      cancelAnimationFrame(pendingRafId)
-      pendingRafId = null
-    }
-    if (cooldownTimerId !== null) {
-      clearTimeout(cooldownTimerId)
-      cooldownTimerId = null
-    }
-    paintObserver?.disconnect()
-    paintObserver = null
+    if (isDestroyed()) return
+    bootState = { kind: 'destroyed' }
+    cancelScheduledFlush()
+    cleanupPaintPhase(false)
     stopObserver()
     unsubStorage?.()
     unsubStorage = null

@@ -115,26 +115,38 @@ export function convertCurrency(
   if (!isSupportedCurrency(from) || !isSupportedCurrency(to)) return null
   if (from === to) return amount
 
+  let result: number
   if (pageRates) {
     const direct = pageRates.direct.get(`${from}->${to}`)
     if (direct !== undefined && Number.isFinite(direct) && direct > 0) {
-      return amount * direct
+      result = amount * direct
+      return Number.isFinite(result) ? result : null
     }
-    const fromRate = pageRates.perUsd.get(from) ?? CURRENCY_TABLE[from].perUsd
-    const toRate = pageRates.perUsd.get(to) ?? CURRENCY_TABLE[to].perUsd
-    return (amount / fromRate) * toRate
+    const rawFrom = pageRates.perUsd.get(from)
+    const rawTo = pageRates.perUsd.get(to)
+    const fromRate =
+      rawFrom !== undefined && Number.isFinite(rawFrom) && rawFrom > 0
+        ? rawFrom
+        : CURRENCY_TABLE[from].perUsd
+    const toRate =
+      rawTo !== undefined && Number.isFinite(rawTo) && rawTo > 0
+        ? rawTo
+        : CURRENCY_TABLE[to].perUsd
+    result = (amount / fromRate) * toRate
+    return Number.isFinite(result) ? result : null
   }
 
   const fromRate = CURRENCY_TABLE[from].perUsd
   const toRate = CURRENCY_TABLE[to].perUsd
-  return (amount / fromRate) * toRate
+  result = (amount / fromRate) * toRate
+  return Number.isFinite(result) ? result : null
 }
 
 /**
  * Maps common ccTLDs to a default "$" currency hint when a site displays bare "$".
  */
 export function inferDollarCurrencyFromHostname(hostname: string): DollarCurrencyCode {
-  const lower = hostname.toLowerCase()
+  const lower = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (lower.endsWith('.ca')) return 'CAD'
   if (lower.endsWith('.com.au') || lower.endsWith('.au')) return 'AUD'
   if (lower.endsWith('.co.nz') || lower.endsWith('.nz')) return 'NZD'
@@ -149,13 +161,13 @@ export function inferDollarCurrencyFromHostname(hostname: string): DollarCurrenc
 }
 
 export function inferYenCurrencyFromHostname(hostname: string): YenCurrencyCode {
-  const lower = hostname.toLowerCase()
+  const lower = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (lower.endsWith('.cn') || lower.endsWith('.com.cn')) return 'CNY'
   return 'JPY'
 }
 
 export function inferKronaCurrencyFromHostname(hostname: string): KronaCurrencyCode {
-  const lower = hostname.toLowerCase()
+  const lower = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (lower.endsWith('.no')) return 'NOK'
   if (lower.endsWith('.dk')) return 'DKK'
   return 'SEK'

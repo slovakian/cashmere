@@ -41,6 +41,12 @@ const VALID_TIGHT_SPACE_BEHAVIORS: ReadonlySet<TightSpaceBehavior> = new Set([
 const VALID_VISUAL_STYLES: ReadonlySet<VisualStyle> = new Set(['subtle', 'pill'])
 const VALID_TIME_FORMATS: ReadonlySet<TimeFormat> = new Set(['hours_minutes', 'decimal_hours'])
 
+const FORBIDDEN_HOST_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+])
+
 export function normalizeHostname(input: string): string {
   const trimmed = input.trim().toLowerCase()
   if (!trimmed) return ''
@@ -52,7 +58,9 @@ export function normalizeHostname(input: string): string {
       return ''
     }
   }
-  return host.replace(/^www\./, '').replace(/\.$/, '')
+  const normalized = host.replace(/^www\./, '').replace(/\.+$/, '')
+  if (!normalized || FORBIDDEN_HOST_KEYS.has(normalized)) return ''
+  return normalized
 }
 
 export function normalizeSettings(raw: unknown): CashmereSettings {
@@ -62,10 +70,13 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
   const obj = raw as Record<string, unknown>
 
   const wageRaw = obj.effectiveWage
-  const effectiveWage =
-    typeof wageRaw === 'number' && Number.isFinite(wageRaw) && wageRaw > 0
-      ? Math.round(wageRaw * 100) / 100
-      : null
+  let effectiveWage: number | null = null
+  if (typeof wageRaw === 'number' && Number.isFinite(wageRaw) && wageRaw > 0) {
+    const rounded = Math.round(wageRaw * 100) / 100
+    if (Number.isFinite(rounded) && rounded > 0) {
+      effectiveWage = rounded
+    }
+  }
 
   const homeCurrency =
     typeof obj.homeCurrency === 'string' && isSupportedCurrency(obj.homeCurrency)
@@ -110,10 +121,11 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
       : DEFAULT_SETTINGS.showUnderOneMinute
 
   const minRaw = obj.minMinutesThreshold
-  const minMinutesThreshold =
-    typeof minRaw === 'number' && Number.isFinite(minRaw) && minRaw >= 0 && minRaw <= 10000
-      ? Math.round(minRaw * 10) / 10
-      : DEFAULT_SETTINGS.minMinutesThreshold
+  let minMinutesThreshold = DEFAULT_SETTINGS.minMinutesThreshold
+  if (typeof minRaw === 'number' && Number.isFinite(minRaw) && minRaw >= 0 && minRaw <= 10000) {
+    const rounded = Math.round(minRaw * 10) / 10
+    minMinutesThreshold = rounded === 0 ? 0 : rounded
+  }
 
   const convertForeignCurrencies =
     typeof obj.convertForeignCurrencies === 'boolean'
@@ -121,7 +133,7 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
       : DEFAULT_SETTINGS.convertForeignCurrencies
 
   const siteOverrides: Record<string, 'force_on' | 'force_off'> = {}
-  if (obj.siteOverrides && typeof obj.siteOverrides === 'object') {
+  if (obj.siteOverrides && typeof obj.siteOverrides === 'object' && !Array.isArray(obj.siteOverrides)) {
     for (const [host, val] of Object.entries(obj.siteOverrides as Record<string, unknown>)) {
       const normalizedHost = normalizeHostname(host)
       if (!normalizedHost) continue
@@ -133,7 +145,11 @@ export function normalizeSettings(raw: unknown): CashmereSettings {
 
   const revRaw = obj.revision
   const revision =
-    typeof revRaw === 'number' && Number.isInteger(revRaw) && revRaw >= 0 ? revRaw : 0
+    typeof revRaw === 'number' && Number.isSafeInteger(revRaw) && revRaw >= 0
+      ? revRaw === 0
+        ? 0
+        : revRaw
+      : 0
 
   return {
     effectiveWage,
@@ -159,7 +175,9 @@ export function getSiteOverride(
 ): SiteOverrideValue {
   const host = normalizeHostname(hostname)
   if (!host) return 'auto'
-  return settings.siteOverrides[host] ?? 'auto'
+  if (!Object.prototype.hasOwnProperty.call(settings.siteOverrides, host)) return 'auto'
+  const val = settings.siteOverrides[host]
+  return val === 'force_on' || val === 'force_off' ? val : 'auto'
 }
 
 export function withSiteOverride(
@@ -169,6 +187,7 @@ export function withSiteOverride(
 ): CashmereSettings {
   const host = normalizeHostname(hostname)
   if (!host) return settings
+  if (getSiteOverride(settings, host) === override) return settings
   const nextOverrides: Record<string, 'force_on' | 'force_off'> = { ...settings.siteOverrides }
   if (override === 'auto') {
     delete nextOverrides[host]

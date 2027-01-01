@@ -30,7 +30,7 @@ function formatSingleDuration(minutes: number, settings: CashmereSettings): stri
 
   const hours = minutes / 60
 
-  if (settings.useWorkdays && hours >= settings.hoursPerWorkday) {
+  if (settings.useWorkdays && settings.hoursPerWorkday > 0 && hours >= settings.hoursPerWorkday) {
     const workdays = hours / settings.hoursPerWorkday
     if (settings.timeFormat === 'decimal_hours') {
       const rounded = Math.round(workdays * 10) / 10
@@ -38,11 +38,18 @@ function formatSingleDuration(minutes: number, settings: CashmereSettings): stri
       return `${formatNumberTrimmed(rounded, 1)} ${label}`
     }
 
-    const totalRoundedHours = Math.round(hours)
-    const wholeDays = Math.floor(totalRoundedHours / settings.hoursPerWorkday)
-    const remHours = Math.round(totalRoundedHours - wholeDays * settings.hoursPerWorkday)
+    let wholeDays = Math.floor(hours / settings.hoursPerWorkday)
+    let remHours = Math.round(hours - wholeDays * settings.hoursPerWorkday)
+    if (remHours >= settings.hoursPerWorkday) {
+      wholeDays += 1
+      remHours = 0
+    }
+    if (wholeDays >= 10) {
+      const roundedDays = Math.max(10, Math.round(workdays))
+      return `${roundedDays} workdays`
+    }
     const dayLabel = wholeDays === 1 ? 'workday' : 'workdays'
-    if (remHours > 0 && wholeDays < 10) {
+    if (remHours > 0) {
       return `${wholeDays} ${dayLabel} ${remHours}h`
     }
     return `${wholeDays} ${dayLabel}`
@@ -78,14 +85,21 @@ function toMinutes(
   settings: CashmereSettings,
   pageRates?: PageExchangeRates
 ): number | null {
-  if (settings.effectiveWage === null || settings.effectiveWage <= 0) return null
+  if (
+    settings.effectiveWage === null ||
+    !Number.isFinite(settings.effectiveWage) ||
+    settings.effectiveWage <= 0
+  ) {
+    return null
+  }
   if (!Number.isFinite(amount) || amount <= 0) return null
   if (currency !== settings.homeCurrency && !settings.convertForeignCurrencies) {
     return null
   }
   const converted = convertCurrency(amount, currency, settings.homeCurrency, pageRates)
   if (converted === null || converted <= 0) return null
-  return (converted / settings.effectiveWage) * 60
+  const minutes = (converted / settings.effectiveWage) * 60
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null
 }
 
 /**

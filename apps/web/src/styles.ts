@@ -47,6 +47,36 @@ html {
 body { margin: 0; }
 a { color: inherit; }
 
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+:is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nav-links a:focus-visible,
+.footer a:focus-visible,
+.brand:focus-visible {
+  border-radius: 4px;
+}
+
 .wrap {
   max-width: var(--max-w);
   margin: 0 auto;

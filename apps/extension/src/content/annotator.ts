@@ -173,23 +173,60 @@ const OVERLAY_SHADOW_CSS = `
 }
 `
 
-interface TrackedAnnotation {
+type FloatingPillDisplayState =
+  | { readonly kind: 'pending_measure' }
+  | { readonly kind: 'hidden' }
+  | { readonly kind: 'crowded_hover' }
+  | {
+      readonly kind: 'visible'
+      readonly layer: 'doc' | 'fixed'
+      readonly tx: number
+      readonly ty: number
+    }
+
+interface BaseTrackedAnnotation {
   readonly element: HTMLElement
-  price: PurchasePrice
-  alternativePrice?: PurchasePrice
-  timeCost: TimeCost
-  placement: 'inline' | 'floating' | 'hover'
-  pillEl: HTMLSpanElement | null
-  pillText: string
-  originalFontSize: string | null
-  originalLineHeight: string | null
-  crowdedHoverActive: boolean
-  // Cached last-written pill state so steady-state root scroll performs ZERO style mutations
-  lastVisible: boolean
-  lastLayer: 'doc' | 'fixed'
-  lastTx: number
-  lastTy: number
+  readonly price: PurchasePrice
+  readonly alternativePrice?: PurchasePrice
+  readonly timeCost: TimeCost
 }
+
+interface InlineTrackedAnnotation extends BaseTrackedAnnotation {
+  readonly placement: 'inline'
+  readonly originalFontSize: string | null
+  readonly originalLineHeight: string | null
+}
+
+interface HoverTrackedAnnotation extends BaseTrackedAnnotation {
+  readonly placement: 'hover'
+  readonly hoverText: string
+  readonly hoverCue: boolean
+}
+
+interface FloatingTrackedAnnotation extends BaseTrackedAnnotation {
+  readonly placement: 'floating'
+  readonly pillEl: HTMLSpanElement
+  readonly pillText: string
+  /** Current CSS layer class applied to `pillEl` (`'fixed'` iff `.cm-pill--fixed` is set). */
+  domLayer: 'doc' | 'fixed'
+  display: FloatingPillDisplayState
+}
+
+type TrackedAnnotation =
+  | InlineTrackedAnnotation
+  | HoverTrackedAnnotation
+  | FloatingTrackedAnnotation
+
+type HoverOverlayState =
+  | { readonly kind: 'closed' }
+  | { readonly kind: 'open'; readonly target: HTMLElement; text: string }
+
+type RepositionSchedule =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'microtask'; readonly token: number }
+  | { readonly kind: 'raf'; readonly rafId: number; readonly token: number }
+
+type AnnotatorLifecycle = 'active' | 'destroyed'
 
 interface PillSize {
   readonly w: number
@@ -344,6 +381,7 @@ export function isCrampedContainer(
  *   logos, icons, buttons, or other floating pills.
  */
 export class CostAnnotator {
+  private lifecycle: AnnotatorLifecycle = 'active'
   private styleEl: HTMLStyleElement | null = null
   private sharedInlineSheet: CSSStyleSheet | null = null
   private adoptedShadowRoots = new Set<ShadowRoot>()
@@ -351,19 +389,18 @@ export class CostAnnotator {
   private overlayHost: HTMLDivElement | null = null
   private shadowRoot: ShadowRoot | null = null
   private hoverPill: HTMLSpanElement | null = null
-  private activeHoverTarget: HTMLElement | null = null
+  private hoverState: HoverOverlayState = { kind: 'closed' }
   private tracked = new Map<HTMLElement, TrackedAnnotation>()
   private pillSizeCache = new Map<string, PillSize>()
   private currentTightSpaceBehavior: TightSpaceBehavior = 'hover'
 
-  private repositionMicrotaskQueued = false
-  private repositionRafId: number | null = null
+  private repositionSchedule: RepositionSchedule = { kind: 'idle' }
+  private repositionToken = 0
   private hoverListenersBound = false
   private scrollListenersBound = false
   private resizeObserver: ResizeObserver | null = null
   private attrObserver: MutationObserver | null = null
   private observedResizeTargets = new Set<Element>()
-  private destroyed = false
 
   constructor(private readonly doc: Document) {}
 
@@ -378,9 +415,24 @@ export class CostAnnotator {
     return false
   }
 
+  private collectConnectedFloatingElements(): HTMLElement[] {
+    const floatingElements: HTMLElement[] = []
+    for (const entry of this.tracked.values()) {
+      if (entry.placement === 'floating' && entry.element.isConnected) {
+        floatingElements.push(entry.element)
+      }
+    }
+    return floatingElements
+  }
+
   private hasHoverTargets(): boolean {
     for (const entry of this.tracked.values()) {
-      if (entry.placement === 'hover' || entry.crowdedHoverActive) return true
+      if (
+        entry.placement === 'hover' ||
+        (entry.placement === 'floating' && entry.display.kind === 'crowded_hover')
+      ) {
+        return true
+      }
     }
     return false
   }
@@ -404,6 +456,7 @@ export class CostAnnotator {
   }
 
   ensureStyleInjected(): void {
+    if (this.lifecycle === 'destroyed') return
     if (this.styleEl && this.styleEl.isConnected) return
     const existing = this.doc.querySelector<HTMLStyleElement>(`style[${STYLE_TAG_ATTR}]`)
     if (existing) {
@@ -425,6 +478,7 @@ export class CostAnnotator {
    */
   private ensureStyleForElement(el: HTMLElement): void {
     this.ensureStyleInjected()
+    if (this.lifecycle === 'destroyed') return
     if (typeof ShadowRoot === 'undefined') return
     const root = el.getRootNode()
     if (!(root instanceof ShadowRoot) || root === this.shadowRoot) return
@@ -514,7 +568,7 @@ export class CostAnnotator {
   }
 
   private bindHoverListeners(): void {
-    if (this.hoverListenersBound) return
+    if (this.hoverListenersBound || this.lifecycle === 'destroyed') return
     this.hoverListenersBound = true
     this.doc.addEventListener('pointerover', this.handlePointerOver, { passive: true })
     this.doc.addEventListener('pointerout', this.handlePointerOut, { passive: true })
@@ -534,7 +588,7 @@ export class CostAnnotator {
   }
 
   private bindScrollListeners(): void {
-    if (this.scrollListenersBound) return
+    if (this.scrollListenersBound || this.lifecycle === 'destroyed') return
     this.scrollListenersBound = true
     window.addEventListener('scroll', this.scheduleRepositionSync, { passive: true, capture: true })
     window.addEventListener('resize', this.scheduleRepositionFrame, { passive: true })
@@ -554,7 +608,7 @@ export class CostAnnotator {
     // update floating pill visibility immediately. Shadow DOM pill style writes never trigger this.
     if (!this.attrObserver && typeof MutationObserver !== 'undefined' && this.doc.documentElement) {
       this.attrObserver = new MutationObserver((mutations) => {
-        if (this.destroyed) return
+        if (this.lifecycle === 'destroyed') return
         for (let i = 0; i < mutations.length; i++) {
           const target = mutations[i]!.target
           if (target === this.overlayHost) continue
@@ -585,7 +639,7 @@ export class CostAnnotator {
   }
 
   private syncResizeObserver(floatingElements: readonly HTMLElement[]): void {
-    if (floatingElements.length === 0) {
+    if (this.lifecycle === 'destroyed' || floatingElements.length === 0) {
       if (this.resizeObserver) {
         this.resizeObserver.disconnect()
         this.observedResizeTargets.clear()
@@ -595,6 +649,7 @@ export class CostAnnotator {
     if (typeof ResizeObserver === 'undefined') return
     if (!this.resizeObserver) {
       this.resizeObserver = new ResizeObserver(() => {
+        if (this.lifecycle === 'destroyed') return
         this.scheduleRepositionFrame()
       })
     }
@@ -620,19 +675,75 @@ export class CostAnnotator {
     }
   }
 
-  private hideHoverPill(): void {
-    this.activeHoverTarget = null
+  /**
+   * Derives all DOM event listeners and observer attachments from ground-truth
+   * tracked annotations + active hover overlay state so listener flags never drift.
+   */
+  private syncSubscriptions(): void {
+    if (this.lifecycle === 'destroyed') {
+      this.unbindHoverListeners()
+      this.unbindScrollListeners()
+      this.syncResizeObserver([])
+      return
+    }
+
+    const floatingElements = this.collectConnectedFloatingElements()
+    const needsHover = this.hasHoverTargets()
+
+    if (needsHover) {
+      this.bindHoverListeners()
+    } else {
+      this.unbindHoverListeners()
+      if (this.hoverState.kind === 'open') {
+        this.closeHoverOverlayDomOnly()
+      }
+    }
+
+    if (floatingElements.length > 0 || this.hoverState.kind === 'open') {
+      this.bindScrollListeners()
+    } else {
+      this.unbindScrollListeners()
+    }
+
+    this.syncResizeObserver(floatingElements)
+  }
+
+  private closeHoverOverlayDomOnly(): void {
+    this.hoverState = { kind: 'closed' }
     if (this.hoverPill) {
       this.hoverPill.removeAttribute('data-visible')
       this.hoverPill.style.display = 'none'
     }
-    if (!this.hasFloatingPills()) {
-      this.unbindScrollListeners()
+  }
+
+  private hideHoverPill(): void {
+    this.closeHoverOverlayDomOnly()
+    this.syncSubscriptions()
+  }
+
+  /**
+   * Ensures an open hover tooltip remains valid and text-accurate across
+   * placement transitions (e.g. hover -> inline/floating) and live wage updates.
+   */
+  private syncActiveHoverTarget(): void {
+    if (this.hoverState.kind !== 'open') return
+    const { target } = this.hoverState
+    const liveText = target.isConnected ? target.getAttribute(HOVER_ATTR) : null
+    if (!liveText) {
+      this.closeHoverOverlayDomOnly()
+      return
+    }
+    if (this.hoverState.text !== liveText) {
+      this.hoverState.text = liveText
+      if (this.hoverPill && this.hoverPill.textContent !== liveText) {
+        this.hoverPill.textContent = liveText
+      }
     }
   }
 
   private handleKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.activeHoverTarget) {
+    if (this.lifecycle === 'destroyed') return
+    if (event.key === 'Escape' && this.hoverState.kind === 'open') {
       this.hideHoverPill()
     }
   }
@@ -656,26 +767,36 @@ export class CostAnnotator {
   }
 
   private handlePointerOver = (event: Event): void => {
+    if (this.lifecycle === 'destroyed') return
     const hostEl = this.findHoverAnchorFromEvent(event)
     if (!hostEl) return
     const text = hostEl.getAttribute(HOVER_ATTR)
     if (!text) return
     this.ensureOverlay()
     if (!this.hoverPill) return
-    this.activeHoverTarget = hostEl
+    this.hoverState = { kind: 'open', target: hostEl, text }
     if (this.hoverPill.textContent !== text) {
       this.hoverPill.textContent = text
     }
     this.hoverPill.style.display = ''
-    this.bindScrollListeners()
+    this.syncSubscriptions()
     this.repositionAllFloating()
   }
 
   private handlePointerOut = (event: Event): void => {
-    if (!this.activeHoverTarget || !this.hoverPill) return
+    if (this.lifecycle === 'destroyed') return
+    if (this.hoverState.kind !== 'open' || !this.hoverPill) return
     const related = (event as PointerEvent).relatedTarget
-    if (related instanceof Node && this.activeHoverTarget.contains(related)) return
+    if (related instanceof Node && this.hoverState.target.contains(related)) return
     this.hideHoverPill()
+  }
+
+  private cancelScheduledReposition(): void {
+    this.repositionToken++
+    if (this.repositionSchedule.kind === 'raf') {
+      cancelAnimationFrame(this.repositionSchedule.rafId)
+    }
+    this.repositionSchedule = { kind: 'idle' }
   }
 
   /**
@@ -684,11 +805,23 @@ export class CostAnnotator {
    * of the EXACT SAME frame (eliminating the classic 1-frame scroll-rAF lag).
    */
   private scheduleRepositionSync = (): void => {
-    if (this.destroyed || this.repositionMicrotaskQueued) return
-    this.repositionMicrotaskQueued = true
+    if (this.lifecycle === 'destroyed') return
+    if (this.repositionSchedule.kind === 'microtask') return
+    // Promote any lower-priority rAF to pre-paint microtask without leaving duplicate handles
+    if (this.repositionSchedule.kind === 'raf') {
+      cancelAnimationFrame(this.repositionSchedule.rafId)
+    }
+    const token = ++this.repositionToken
+    this.repositionSchedule = { kind: 'microtask', token }
     queueMicrotask(() => {
-      this.repositionMicrotaskQueued = false
-      if (this.destroyed) return
+      if (
+        this.lifecycle === 'destroyed' ||
+        this.repositionSchedule.kind !== 'microtask' ||
+        this.repositionSchedule.token !== token
+      ) {
+        return
+      }
+      this.repositionSchedule = { kind: 'idle' }
       this.repositionAllFloating()
     })
   }
@@ -698,18 +831,27 @@ export class CostAnnotator {
    * (prevents ResizeObserver loop warnings while keeping layout shifts tightly tracked).
    */
   private scheduleRepositionFrame = (): void => {
-    if (this.destroyed || this.repositionRafId !== null) return
-    this.repositionRafId = requestAnimationFrame(() => {
-      this.repositionRafId = null
-      if (this.destroyed) return
+    if (this.lifecycle === 'destroyed') return
+    if (this.repositionSchedule.kind !== 'idle') return
+    const token = ++this.repositionToken
+    const rafId = requestAnimationFrame(() => {
+      if (
+        this.lifecycle === 'destroyed' ||
+        this.repositionSchedule.kind !== 'raf' ||
+        this.repositionSchedule.token !== token
+      ) {
+        return
+      }
+      this.repositionSchedule = { kind: 'idle' }
       this.repositionAllFloating()
     })
+    this.repositionSchedule = { kind: 'raf', rafId, token }
   }
 
   /** Public hook for BFcache restore (`pageshow`) or external layout invalidations. */
   repositionFloating(): void {
-    if (this.destroyed) return
-    if (this.hasFloatingPills() || this.activeHoverTarget) {
+    if (this.lifecycle === 'destroyed') return
+    if (this.hasFloatingPills() || this.hoverState.kind === 'open') {
       this.repositionAllFloating()
     }
   }
@@ -740,12 +882,20 @@ export class CostAnnotator {
    * according to `settings.tightSpaceBehavior` (`hover` / `floating` / `hide`).
    */
   private repositionAllFloating(): void {
-    const hasHover = Boolean(this.activeHoverTarget && this.hoverPill)
+    if (this.lifecycle === 'destroyed') return
+    // Any direct reposition supersedes already-queued microtask/rAF work
+    this.cancelScheduledReposition()
+    this.syncActiveHoverTarget()
+
+    const hasHover = this.hoverState.kind === 'open' && Boolean(this.hoverPill)
     let floatingCount = 0
     for (const entry of this.tracked.values()) {
-      if (entry.placement === 'floating' && entry.pillEl) floatingCount++
+      if (entry.placement === 'floating') floatingCount++
     }
-    if (floatingCount === 0 && !hasHover) return
+    if (floatingCount === 0 && !hasHover) {
+      this.syncSubscriptions()
+      return
+    }
     if (!this.overlayHost?.isConnected) return
 
     const vw = this.doc.documentElement?.clientWidth || window.innerWidth
@@ -777,12 +927,8 @@ export class CostAnnotator {
     }
 
     interface PillWritePlan {
-      readonly entry: TrackedAnnotation
-      readonly visible: boolean
-      readonly crowdedHover: boolean
-      readonly layer: 'doc' | 'fixed'
-      readonly tx: number
-      readonly ty: number
+      readonly entry: FloatingTrackedAnnotation
+      readonly nextDisplay: Exclude<FloatingPillDisplayState, { kind: 'pending_measure' }>
     }
 
     const disconnected: HTMLElement[] = []
@@ -790,13 +936,15 @@ export class CostAnnotator {
     const occupiedPillRects: Rect[] = []
 
     for (const entry of this.tracked.values()) {
-      if (entry.placement !== 'floating' || !entry.pillEl) continue
+      if (entry.placement !== 'floating') continue
       if (!entry.element.isConnected) {
         disconnected.push(entry.element)
         continue
       }
 
-      const pillSize = this.measurePillSize(entry.pillEl, entry.pillText, entry.lastVisible)
+      const currentlyVisible =
+        entry.display.kind === 'pending_measure' || entry.display.kind === 'visible'
+      const pillSize = this.measurePillSize(entry.pillEl, entry.pillText, currentlyVisible)
       const geom = inspectAnchorGeometry(
         this.doc,
         entry.element,
@@ -808,14 +956,7 @@ export class CostAnnotator {
       )
 
       if (!geom.visible) {
-        writePlans.push({
-          entry,
-          visible: false,
-          crowdedHover: false,
-          layer: entry.lastLayer,
-          tx: entry.lastTx,
-          ty: entry.lastTy,
-        })
+        writePlans.push({ entry, nextDisplay: { kind: 'hidden' } })
         continue
       }
 
@@ -868,11 +1009,7 @@ export class CostAnnotator {
 
         writePlans.push({
           entry,
-          visible: false,
-          crowdedHover,
-          layer: entry.lastLayer,
-          tx: entry.lastTx,
-          ty: entry.lastTy,
+          nextDisplay: crowdedHover ? { kind: 'crowded_hover' } : { kind: 'hidden' },
         })
         continue
       }
@@ -888,14 +1025,7 @@ export class CostAnnotator {
       )
 
       if (occluded) {
-        writePlans.push({
-          entry,
-          visible: false,
-          crowdedHover: false,
-          layer: entry.lastLayer,
-          tx: entry.lastTx,
-          ty: entry.lastTy,
-        })
+        writePlans.push({ entry, nextDisplay: { kind: 'hidden' } })
         continue
       }
 
@@ -912,11 +1042,7 @@ export class CostAnnotator {
 
       writePlans.push({
         entry,
-        visible: true,
-        crowdedHover: false,
-        layer: geom.layer,
-        tx,
-        ty,
+        nextDisplay: { kind: 'visible', layer: geom.layer, tx, ty },
       })
     }
 
@@ -924,11 +1050,12 @@ export class CostAnnotator {
     // Prefer above -> below -> right -> left in clear space first, falling back to
     // unobstructed-from-anchor viewport placement so explicit user hover always works.
     let hoverPlan: { visible: boolean; tx: number; ty: number; clearTarget: boolean } | null = null
-    if (this.activeHoverTarget && this.hoverPill) {
-      if (!this.activeHoverTarget.isConnected) {
+    if (this.hoverState.kind === 'open' && this.hoverPill) {
+      const activeTarget = this.hoverState.target
+      if (!activeTarget.isConnected || !activeTarget.hasAttribute(HOVER_ATTR)) {
         hoverPlan = { visible: false, tx: 0, ty: 0, clearTarget: true }
       } else {
-        const hoverText = this.hoverPill.textContent ?? ''
+        const hoverText = this.hoverState.text
         const hoverSize = this.measurePillSize(
           this.hoverPill,
           hoverText,
@@ -936,7 +1063,7 @@ export class CostAnnotator {
         )
         const geom = inspectAnchorGeometry(
           this.doc,
-          this.activeHoverTarget,
+          activeTarget,
           vw,
           vh,
           getStyle,
@@ -948,7 +1075,7 @@ export class CostAnnotator {
         } else {
           const isHoverSlotClear = createContentCollisionChecker(
             this.doc,
-            this.activeHoverTarget,
+            activeTarget,
             vw,
             vh,
             OVERLAY_ATTR,
@@ -987,7 +1114,7 @@ export class CostAnnotator {
             !placement.visible ||
             isAnchorOccluded(
               this.doc,
-              this.activeHoverTarget,
+              activeTarget,
               placement.visibleAnchorRect,
               vw,
               vh,
@@ -1013,66 +1140,62 @@ export class CostAnnotator {
       this.removeEntry(disconnected[i]!)
     }
 
-    let remainingFloating = 0
     for (let i = 0; i < writePlans.length; i++) {
-      const plan = writePlans[i]!
-      const { entry } = plan
+      const { entry, nextDisplay } = writePlans[i]!
+      const prevDisplay = entry.display
       const pill = entry.pillEl
-      if (!pill) continue
-      remainingFloating++
 
-      if (!plan.visible) {
-        if (entry.lastVisible) {
+      if (nextDisplay.kind !== 'visible') {
+        if (prevDisplay.kind === 'pending_measure' || prevDisplay.kind === 'visible') {
           pill.style.display = 'none'
-          entry.lastVisible = false
         }
-        if (plan.crowdedHover) {
-          if (!entry.crowdedHoverActive) {
+        if (nextDisplay.kind === 'crowded_hover') {
+          if (prevDisplay.kind !== 'crowded_hover') {
             this.ensureStyleForElement(entry.element)
             entry.element.setAttribute(HOVER_ATTR, entry.pillText)
             entry.element.setAttribute(HOVER_CUE_ATTR, 'true')
-            entry.crowdedHoverActive = true
           } else if (entry.element.getAttribute(HOVER_ATTR) !== entry.pillText) {
             entry.element.setAttribute(HOVER_ATTR, entry.pillText)
           }
-        } else if (entry.crowdedHoverActive) {
+        } else if (prevDisplay.kind === 'crowded_hover') {
           entry.element.removeAttribute(HOVER_ATTR)
           entry.element.removeAttribute(HOVER_CUE_ATTR)
-          entry.crowdedHoverActive = false
-          if (this.activeHoverTarget === entry.element) {
-            this.hideHoverPill()
+          if (this.hoverState.kind === 'open' && this.hoverState.target === entry.element) {
+            this.closeHoverOverlayDomOnly()
           }
         }
+        entry.display = nextDisplay
         continue
       }
 
-      if (entry.crowdedHoverActive) {
+      if (prevDisplay.kind === 'crowded_hover') {
         entry.element.removeAttribute(HOVER_ATTR)
         entry.element.removeAttribute(HOVER_CUE_ATTR)
-        entry.crowdedHoverActive = false
-        if (this.activeHoverTarget === entry.element) {
-          this.hideHoverPill()
+        if (this.hoverState.kind === 'open' && this.hoverState.target === entry.element) {
+          this.closeHoverOverlayDomOnly()
         }
       }
 
-      if (entry.lastLayer !== plan.layer) {
-        pill.classList.toggle('cm-pill--fixed', plan.layer === 'fixed')
-        entry.lastLayer = plan.layer
+      if (entry.domLayer !== nextDisplay.layer) {
+        pill.classList.toggle('cm-pill--fixed', nextDisplay.layer === 'fixed')
+        entry.domLayer = nextDisplay.layer
       }
-      if (!entry.lastVisible) {
+      if (prevDisplay.kind !== 'visible' && prevDisplay.kind !== 'pending_measure') {
         pill.style.display = ''
-        entry.lastVisible = true
       }
-      if (entry.lastTx !== plan.tx || entry.lastTy !== plan.ty) {
-        pill.style.transform = `translate3d(${plan.tx}px, ${plan.ty}px, 0)`
-        entry.lastTx = plan.tx
-        entry.lastTy = plan.ty
+      if (
+        prevDisplay.kind !== 'visible' ||
+        prevDisplay.tx !== nextDisplay.tx ||
+        prevDisplay.ty !== nextDisplay.ty
+      ) {
+        pill.style.transform = `translate3d(${nextDisplay.tx}px, ${nextDisplay.ty}px, 0)`
       }
+      entry.display = nextDisplay
     }
 
     if (hoverPlan && this.hoverPill) {
-      if (hoverPlan.clearTarget) {
-        this.hideHoverPill()
+      if (hoverPlan.clearTarget || this.hoverState.kind !== 'open') {
+        this.closeHoverOverlayDomOnly()
       } else if (!hoverPlan.visible) {
         this.hoverPill.removeAttribute('data-visible')
         this.hoverPill.style.display = 'none'
@@ -1083,19 +1206,7 @@ export class CostAnnotator {
       }
     }
 
-    if (this.hasHoverTargets()) {
-      this.bindHoverListeners()
-    } else {
-      this.unbindHoverListeners()
-      this.hideHoverPill()
-    }
-
-    if (remainingFloating === 0) {
-      this.syncResizeObserver([])
-      if (!this.activeHoverTarget) {
-        this.unbindScrollListeners()
-      }
-    }
+    this.syncSubscriptions()
   }
 
   private clearInlineAttrs(el: HTMLElement): void {
@@ -1111,11 +1222,13 @@ export class CostAnnotator {
   private removeEntry(el: HTMLElement): void {
     const existing = this.tracked.get(el)
     if (!existing) return
-    if (this.activeHoverTarget === el) {
-      this.hideHoverPill()
+    if (this.hoverState.kind === 'open' && this.hoverState.target === el) {
+      this.closeHoverOverlayDomOnly()
     }
     this.clearInlineAttrs(el)
-    existing.pillEl?.remove()
+    if (existing.placement === 'floating') {
+      existing.pillEl.remove()
+    }
     this.tracked.delete(el)
   }
 
@@ -1126,6 +1239,9 @@ export class CostAnnotator {
         this.removeEntry(el)
         removed++
       }
+    }
+    if (removed > 0) {
+      this.syncSubscriptions()
     }
     return removed
   }
@@ -1146,6 +1262,7 @@ export class CostAnnotator {
     allowInlineOnUserAction = false,
     options: ApplyTargetsOptions = {}
   ): void {
+    if (this.lifecycle === 'destroyed') return
     this.currentTightSpaceBehavior = settings.tightSpaceBehavior
 
     if (options.incremental && targets.length === 0) {
@@ -1268,7 +1385,7 @@ export class CostAnnotator {
       let fontSize: string | null = null
       let lineHeight: string | null = null
       if (placement === 'inline' && settings.displayMode === 'replace') {
-        if (existing?.originalFontSize) {
+        if (existing?.placement === 'inline' && existing.originalFontSize) {
           fontSize = existing.originalFontSize
           lineHeight = existing.originalLineHeight
         } else if (el.getAttribute(MODE_ATTR) === 'replace') {
@@ -1319,9 +1436,14 @@ export class CostAnnotator {
 
       if (plan.placement === 'inline') {
         this.ensureStyleForElement(plan.element)
-        prev?.pillEl?.remove()
+        if (prev?.placement === 'floating') {
+          prev.pillEl.remove()
+        }
         plan.element.removeAttribute(HOVER_ATTR)
         plan.element.removeAttribute(HOVER_CUE_ATTR)
+        if (this.hoverState.kind === 'open' && this.hoverState.target === plan.element) {
+          this.closeHoverOverlayDomOnly()
+        }
 
         if (plan.fontSize) {
           plan.element.style.setProperty('--cm-fs', plan.fontSize)
@@ -1351,21 +1473,16 @@ export class CostAnnotator {
           ...(plan.alternativePrice ? { alternativePrice: plan.alternativePrice } : {}),
           timeCost: plan.timeCost,
           placement: 'inline',
-          pillEl: null,
-          pillText: '',
           originalFontSize: plan.fontSize,
           originalLineHeight: plan.lineHeight,
-          crowdedHoverActive: false,
-          lastVisible: false,
-          lastLayer: 'doc',
-          lastTx: Number.NaN,
-          lastTy: Number.NaN,
         })
       } else if (plan.placement === 'hover') {
         if (plan.hoverCue) {
           this.ensureStyleForElement(plan.element)
         }
-        prev?.pillEl?.remove()
+        if (prev?.placement === 'floating') {
+          prev.pillEl.remove()
+        }
         this.clearInlineAttrs(plan.element)
         if (plan.element.getAttribute(HOVER_ATTR) !== plan.formatted) {
           plan.element.setAttribute(HOVER_ATTR, plan.formatted)
@@ -1380,20 +1497,16 @@ export class CostAnnotator {
           ...(plan.alternativePrice ? { alternativePrice: plan.alternativePrice } : {}),
           timeCost: plan.timeCost,
           placement: 'hover',
-          pillEl: null,
-          pillText: '',
-          originalFontSize: null,
-          originalLineHeight: null,
-          crowdedHoverActive: false,
-          lastVisible: false,
-          lastLayer: 'doc',
-          lastTx: Number.NaN,
-          lastTy: Number.NaN,
+          hoverText: plan.formatted,
+          hoverCue: plan.hoverCue,
         })
       } else {
         this.clearInlineAttrs(plan.element)
+        if (this.hoverState.kind === 'open' && this.hoverState.target === plan.element) {
+          this.closeHoverOverlayDomOnly()
+        }
         const shadow = this.ensureOverlay()
-        let pill = prev?.pillEl ?? null
+        let pill = prev?.placement === 'floating' ? prev.pillEl : null
         let isNewPill = false
         if (!pill || !pill.isConnected) {
           pill = this.doc.createElement('span')
@@ -1405,6 +1518,13 @@ export class CostAnnotator {
           pill.textContent = plan.formatted
         }
 
+        const inheritedDisplay: FloatingPillDisplayState =
+          !isNewPill && prev?.placement === 'floating'
+            ? prev.display.kind === 'crowded_hover'
+              ? { kind: 'hidden' }
+              : prev.display
+            : { kind: 'pending_measure' }
+
         this.tracked.set(plan.element, {
           element: plan.element,
           price: plan.price,
@@ -1413,68 +1533,36 @@ export class CostAnnotator {
           placement: 'floating',
           pillEl: pill,
           pillText: plan.formatted,
-          originalFontSize: null,
-          originalLineHeight: null,
-          crowdedHoverActive: false,
-          // Keep newly created pills un-hidden during this tick so Phase 4 can measure exact offsetWidth once
-          lastVisible: isNewPill ? true : (prev?.lastVisible ?? true),
-          lastLayer: isNewPill ? 'doc' : (prev?.lastLayer ?? 'doc'),
-          lastTx: isNewPill ? Number.NaN : (prev?.lastTx ?? Number.NaN),
-          lastTy: isNewPill ? Number.NaN : (prev?.lastTy ?? Number.NaN),
+          domLayer: !isNewPill && prev?.placement === 'floating' ? prev.domLayer : 'doc',
+          display: inheritedDisplay,
         })
       }
     }
 
-    const floatingElements: HTMLElement[] = []
-    for (const entry of this.tracked.values()) {
-      if (entry.placement === 'floating' && entry.element.isConnected) {
-        floatingElements.push(entry.element)
-      }
-    }
+    this.syncActiveHoverTarget()
+    const hasFloating = this.hasFloatingPills()
+    this.syncSubscriptions()
 
-    if (this.hasHoverTargets()) {
-      this.bindHoverListeners()
-    } else {
-      this.unbindHoverListeners()
-      this.hideHoverPill()
-    }
-
-    if (floatingElements.length > 0) {
-      this.bindScrollListeners()
-      this.syncResizeObserver(floatingElements)
+    if (hasFloating || this.hoverState.kind === 'open') {
       // --- Phase 4: Single batched READ-then-WRITE positioning pass for all floating pills ---
       this.repositionAllFloating()
-    } else {
-      this.syncResizeObserver([])
-      if (!this.activeHoverTarget) {
-        this.unbindScrollListeners()
-      }
     }
   }
 
   /** Removes every Cost Annotation cleanly (zero orphans, zero DOM residue). */
   clearAll(): void {
+    this.cancelScheduledReposition()
     for (const el of Array.from(this.tracked.keys())) {
       this.removeEntry(el)
     }
-    this.activeHoverTarget = null
-    if (this.hoverPill) {
-      this.hoverPill.removeAttribute('data-visible')
-      this.hoverPill.style.display = 'none'
-    }
+    this.closeHoverOverlayDomOnly()
     this.clearShadowStyles()
-    this.unbindHoverListeners()
-    this.unbindScrollListeners()
-    this.syncResizeObserver([])
-    if (this.repositionRafId !== null) {
-      cancelAnimationFrame(this.repositionRafId)
-      this.repositionRafId = null
-    }
-    this.repositionMicrotaskQueued = false
+    this.syncSubscriptions()
   }
 
   destroy(): void {
-    this.destroyed = true
+    if (this.lifecycle === 'destroyed') return
+    this.lifecycle = 'destroyed'
     this.clearAll()
     this.resizeObserver?.disconnect()
     this.resizeObserver = null

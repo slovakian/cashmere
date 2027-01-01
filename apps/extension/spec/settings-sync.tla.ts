@@ -1,16 +1,19 @@
 /**
  * Formal TLA-ts specification of Cashmere's settings, Effective Wage onboarding,
- * global toggle / keyboard command, Site Override, storage.sync -> storage.local
- * fallback, and multi-tab convergence.
+ * global toggle / keyboard command, Site Override, dual storage (`storage.sync` +
+ * `storage.local` fast mirror & fallback), monotonic toolbar badge sync, and
+ * subscribe-before-read multi-tab convergence.
  *
  * Bounds:
  * - 2 tabs: tabA (commerce page, autoDetected = true), tabB (non-commerce page, autoDetected = false)
  * - Revisions bounded to 0..3 so state space stays finite while exploring all orderings
- * - Storage backend can degrade from 'sync' to 'local' at any point
+ * - Dual storage areas (`sync` and `local`) where `sync` can degrade/fail independently
+ *   and `mirrorLocalSettings` reconciles `local` monotonically without ever regressing it
  *
  * Assumptions:
+ * - `mutateSettings` serializes read-modify-write mutations through a queue in `browser.ts`
+ * - Content scripts and popup register `storage.onChanged` BEFORE initial async reads
  * - Browser delivers storage.onChanged notifications fairly to open tabs and background worker
- * - Each write atomically bumps revision in the active storage area
  */
 
 type WageState = 'unset' | 'set'
@@ -20,27 +23,32 @@ type StorageBackend = 'sync' | 'local'
 
 const MAX_REV = 3
 
-// Authoritative persisted state (storage.sync with automatic fallback to storage.local)
+// Authoritative persisted state (`storage.sync` + mirrored `storage.local`)
 let backend: StorageBackend = 'sync'
 let storedWage: WageState = 'unset'
 let storedEnabled = true
 let storedOverrideA: SiteOverride = 'auto'
 let storedOverrideB: SiteOverride = 'auto'
 let storedRev = 0
+let localMirrorRev = 0
 
-// Tab A: commerce page (autoDetected = true)
+// Tab A: commerce page (autoDetected = true), starts subscribed before async boot read
 let tabARev = 0
 let tabAActive = false
 let tabAAnnotated = false
 
-// Tab B: non-commerce page (autoDetected = false)
+// Tab B: non-commerce page (autoDetected = false), starts subscribed before async boot read
 let tabBRev = 0
 let tabBActive = false
 let tabBAnnotated = false
 
-// Background toolbar badge state
+// Background toolbar badge state (monotonic revision guard in updateToolbarBadge)
 let badgeRev = 0
 let badge: BadgeState = 'setup'
+
+// Tracks whether any stale write or mirror ever regressed local storage or badge
+let localRegressed = false
+let badgeRegressed = false
 
 function expectedActive(
   wage: WageState,
@@ -66,6 +74,8 @@ export function setEffectiveWage() {
   if (storedWage === 'set') return
   storedWage = 'set'
   storedRev = storedRev + 1
+  // Serialized writeSettings writes both sync (if healthy) and local
+  localMirrorRev = storedRev
 }
 
 export function clearEffectiveWage() {
@@ -73,12 +83,14 @@ export function clearEffectiveWage() {
   if (storedWage === 'unset') return
   storedWage = 'unset'
   storedRev = storedRev + 1
+  localMirrorRev = storedRev
 }
 
 export function toggleGlobalEnabled() {
   if (storedRev >= MAX_REV) return
   storedEnabled = !storedEnabled
   storedRev = storedRev + 1
+  localMirrorRev = storedRev
 }
 
 export function setOverrideTabA(override: SiteOverride) {
@@ -86,6 +98,7 @@ export function setOverrideTabA(override: SiteOverride) {
   if (storedOverrideA === override) return
   storedOverrideA = override
   storedRev = storedRev + 1
+  localMirrorRev = storedRev
 }
 
 export function setOverrideTabB(override: SiteOverride) {
@@ -93,12 +106,35 @@ export function setOverrideTabB(override: SiteOverride) {
   if (storedOverrideB === override) return
   storedOverrideB = override
   storedRev = storedRev + 1
+  localMirrorRev = storedRev
+}
+
+/** Remote device updates storage.sync ahead of this device's storage.local. */
+export function remoteSyncToggleEnabled() {
+  if (backend !== 'sync' || storedRev >= MAX_REV) return
+  storedEnabled = !storedEnabled
+  storedRev = storedRev + 1
+  // localMirrorRev lags until monotonic mirrorLocalSettings catches up
+}
+
+/** @fair */
+export function mirrorSyncToLocal() {
+  if (localMirrorRev >= storedRev) return
+  const prevLocal = localMirrorRev
+  // Monotonic guard inside mirrorLocalSettings ensures localMirrorRev never decreases
+  if (storedRev < prevLocal) {
+    localRegressed = true
+    return
+  }
+  localMirrorRev = storedRev
 }
 
 export function fallbackSyncToLocal() {
   if (backend === 'local') return
-  // On storage.sync quota/availability error, mirror current settings to storage.local
-  // without losing stored revision or user preferences.
+  // On storage.sync quota/availability error, local fallback retains the latest mirrored revision
+  if (localMirrorRev < storedRev) {
+    localMirrorRev = storedRev
+  }
   backend = 'local'
 }
 
@@ -121,6 +157,10 @@ export function deliverToTabB() {
 /** @fair */
 export function deliverToBadge() {
   if (badgeRev >= storedRev) return
+  if (storedRev < badgeRev) {
+    badgeRegressed = true
+    return
+  }
   badgeRev = storedRev
   badge = expectedBadge(storedWage, storedEnabled)
 }
@@ -149,12 +189,20 @@ export const syncedTabsMatchPolicy = () =>
 export const syncedBadgeMatchesState = () =>
   badgeRev === storedRev ? badge === expectedBadge(storedWage, storedEnabled) : true
 
-/** Revisions never regress ahead of storage. */
+/** Revisions never regress ahead of storage, and local mirror & badge never regress. */
 export const monotonicRevisions = () =>
-  tabARev <= storedRev && tabBRev <= storedRev && badgeRev <= storedRev
+  !localRegressed &&
+  !badgeRegressed &&
+  localMirrorRev <= storedRev &&
+  tabARev <= storedRev &&
+  tabBRev <= storedRev &&
+  badgeRev <= storedRev
 
 // --- Liveness Properties ---
 
 /** @eventuallyAlways */
 export const allTabsAndBadgeConverge = () =>
-  tabARev === storedRev && tabBRev === storedRev && badgeRev === storedRev
+  localMirrorRev === storedRev &&
+  tabARev === storedRev &&
+  tabBRev === storedRev &&
+  badgeRev === storedRev

@@ -87,7 +87,10 @@ export function parseCssAlpha(color: string): number {
   if (trimmed.startsWith('rgba(') || trimmed.startsWith('hsla(')) {
     const lastComma = trimmed.lastIndexOf(',')
     if (lastComma !== -1) {
-      const raw = trimmed.slice(lastComma + 1, trimmed.indexOf(')', lastComma)).trim()
+      const closeIdx = trimmed.indexOf(')', lastComma)
+      const raw = (
+        closeIdx === -1 ? trimmed.slice(lastComma + 1) : trimmed.slice(lastComma + 1, closeIdx)
+      ).trim()
       if (raw.endsWith('%')) {
         const pct = Number.parseFloat(raw.slice(0, -1))
         return Number.isFinite(pct) ? Math.min(1, Math.max(0, pct / 100)) : 1
@@ -159,10 +162,33 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
     pillHeight,
     isSlotClear,
   } = input
-  const edgePad = input.edgePad ?? DEFAULT_EDGE_PAD
-  const gap = input.gap ?? DEFAULT_GAP
+  const edgePad = Math.max(0, Number.isFinite(input.edgePad) ? input.edgePad! : DEFAULT_EDGE_PAD)
+  const gap = Math.max(0, Number.isFinite(input.gap) ? input.gap! : DEFAULT_GAP)
   const sideOrder = input.sideOrder ?? DEFAULT_SIDE_ORDER
   const allowVerticalFallback = input.allowVerticalFallback ?? true
+
+  if (
+    !Number.isFinite(anchorRect.left) ||
+    !Number.isFinite(anchorRect.top) ||
+    !Number.isFinite(anchorRect.right) ||
+    !Number.isFinite(anchorRect.bottom) ||
+    !Number.isFinite(clipRect.left) ||
+    !Number.isFinite(clipRect.top) ||
+    !Number.isFinite(clipRect.right) ||
+    !Number.isFinite(clipRect.bottom) ||
+    !Number.isFinite(scrollClipRect.left) ||
+    !Number.isFinite(scrollClipRect.top) ||
+    !Number.isFinite(scrollClipRect.right) ||
+    !Number.isFinite(scrollClipRect.bottom) ||
+    !Number.isFinite(viewportWidth) ||
+    !Number.isFinite(viewportHeight) ||
+    !Number.isFinite(pillWidth) ||
+    !Number.isFinite(pillHeight) ||
+    pillWidth <= 0 ||
+    pillHeight <= 0
+  ) {
+    return { visible: false, side: 'hidden', reason: 'offscreen' }
+  }
 
   const anchorW = anchorRect.right - anchorRect.left
   const anchorH = anchorRect.bottom - anchorRect.top
@@ -214,6 +240,8 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
     boundsLeft,
     boundsRight - pillWidth
   )
+  const horizontallyAligned =
+    centeredX <= visibleAnchorRect.right + 4 && centeredX + pillWidth >= visibleAnchorRect.left - 4
 
   for (let i = 0; i < sideOrder.length; i++) {
     const side = sideOrder[i]!
@@ -231,12 +259,12 @@ export function computePillPlacement(input: PillPlacementInput): PillPlacementRe
       y = clampedY
       if (x < boundsLeft || x + pillWidth > boundsRight) continue
     } else if (side === 'top') {
-      if (!allowVerticalFallback) continue
+      if (!allowVerticalFallback || !horizontallyAligned) continue
       x = centeredX
       y = visibleAnchorRect.top - pillHeight - 4
       if (y < boundsTop || y + pillHeight > boundsBottom) continue
     } else {
-      if (!allowVerticalFallback) continue
+      if (!allowVerticalFallback || !horizontallyAligned) continue
       x = centeredX
       y = visibleAnchorRect.bottom + 4
       if (y < boundsTop || y + pillHeight > boundsBottom) continue
@@ -306,14 +334,22 @@ const HIDDEN_SR_CLASS_RE =
 const ZERO_CLIP_PATH_RE =
   /^(?:inset\(\s*(?:100%|50%\s+50%)|circle\(\s*0(?:px|%|em|rem)?\b|ellipse\(\s*0(?:px|%|em|rem)?\b|polygon\(\s*0(?:px)?\s+0(?:px)?(?:\s*,\s*0(?:px)?\s+0(?:px)?)*\s*\))/i
 
-const ZERO_LEGACY_CLIP_RE = /^rect\(\s*0(?:px)?\s*,\s*0(?:px)?\s*,\s*0(?:px)?\s*,\s*0(?:px)?\s*\)$/i
+const LEGACY_RECT_CLIP_RE =
+  /^rect\(\s*(-?\d+(?:\.\d+)?)(?:px)?[\s,]+(-?\d+(?:\.\d+)?)(?:px)?[\s,]+(-?\d+(?:\.\d+)?)(?:px)?[\s,]+(-?\d+(?:\.\d+)?)(?:px)?\s*\)$/i
 
 export function isCollapsedClipStyle(style: CSSStyleDeclaration): boolean {
   if (style.clipPath && style.clipPath !== 'none' && ZERO_CLIP_PATH_RE.test(style.clipPath)) {
     return true
   }
-  if (style.clip && style.clip !== 'auto' && ZERO_LEGACY_CLIP_RE.test(style.clip)) {
-    return true
+  if (style.clip && style.clip !== 'auto') {
+    const m = LEGACY_RECT_CLIP_RE.exec(style.clip.trim())
+    if (m) {
+      const top = Number.parseFloat(m[1]!)
+      const right = Number.parseFloat(m[2]!)
+      const bottom = Number.parseFloat(m[3]!)
+      const left = Number.parseFloat(m[4]!)
+      if (top >= bottom || left >= right) return true
+    }
   }
   return false
 }
@@ -626,13 +662,16 @@ export function inspectAnchorGeometry(
 
     const fixedCB = isFixedContainingBlock(st)
 
-    // Skip overflow clipping on ancestors bypassed by position:fixed / position:absolute
+    // Skip overflow clipping on ancestors bypassed by position:fixed / position:absolute.
+    // Under CSS Transforms Level 1, a fixed-position element trapped inside a transformed/filtered/
+    // paint-contained ancestor scrolls WITH that ancestor in document space, not the viewport!
     let canClip = true
     if (inFixed) {
       if (!fixedCB) {
         canClip = false
       } else {
         inFixed = false
+        layer = 'doc'
       }
     } else if (inAbs) {
       if (st.position === 'static' && !fixedCB) {

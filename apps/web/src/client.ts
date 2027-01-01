@@ -81,21 +81,45 @@ function updateDemo(): void {
 }
 
 wageInput?.addEventListener('input', updateDemo)
+wageInput?.addEventListener('change', updateDemo)
 currencySelect?.addEventListener('change', updateDemo)
 styleSelect?.addEventListener('change', updateDemo)
 formatSelect?.addEventListener('change', updateDemo)
 workdaysCheckbox?.addEventListener('change', updateDemo)
 
-let copyTimer: ReturnType<typeof setTimeout> | null = null
+type CopyState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'copying'; readonly seq: number }
+  | { readonly kind: 'copied'; readonly seq: number; readonly timerId: ReturnType<typeof setTimeout> }
+
+let copyState: CopyState = { kind: 'idle' }
+let copySeq = 0
+
+function resetCopyFeedback(): void {
+  if (copyState.kind === 'copied') {
+    clearTimeout(copyState.timerId)
+  }
+  copyState = { kind: 'idle' }
+  if (copyStatus) copyStatus.textContent = ''
+  if (copyBtn) copyBtn.textContent = 'Copy Wage Prompt'
+}
+
 copyBtn?.addEventListener('click', () => {
+  if (copyState.kind === 'copied') {
+    clearTimeout(copyState.timerId)
+  }
+  const seq = ++copySeq
+  copyState = { kind: 'copying', seq }
+
   const showCopied = () => {
+    if (copySeq !== seq) return
     if (copyStatus) copyStatus.textContent = 'Copied to clipboard'
     if (copyBtn) copyBtn.textContent = 'Copied!'
-    if (copyTimer) clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => {
-      if (copyStatus) copyStatus.textContent = ''
-      if (copyBtn) copyBtn.textContent = 'Copy Wage Prompt'
+    const timerId = setTimeout(() => {
+      if (copyState.kind !== 'copied' || copyState.seq !== seq) return
+      resetCopyFeedback()
     }, 2000)
+    copyState = { kind: 'copied', seq, timerId }
   }
 
   if (navigator.clipboard?.writeText) {
@@ -109,7 +133,15 @@ copyBtn?.addEventListener('click', () => {
   }
 })
 
+window.addEventListener('pagehide', () => {
+  if (copyState.kind === 'copied') {
+    clearTimeout(copyState.timerId)
+    copyState = { kind: 'idle' }
+  }
+})
+
 function fallbackCopy(): void {
+  const prevFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const ta = document.createElement('textarea')
   ta.value = WAGE_PROMPT
   ta.style.position = 'fixed'
@@ -118,4 +150,5 @@ function fallbackCopy(): void {
   ta.select()
   document.execCommand('copy')
   ta.remove()
+  prevFocused?.focus()
 }

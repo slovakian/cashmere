@@ -210,9 +210,52 @@ export function areSettingsEqual(a: CashmereSettings, b: CashmereSettings): bool
   if (keysA.length !== keysB.length) return false
   for (let i = 0; i < keysA.length; i++) {
     const k = keysA[i]!
-    if (a.siteOverrides[k] !== b.siteOverrides[k]) return false
+    if (
+      !Object.prototype.hasOwnProperty.call(b.siteOverrides, k) ||
+      a.siteOverrides[k] !== b.siteOverrides[k]
+    ) {
+      return false
+    }
   }
   return true
+}
+
+// Explicit serialized queues so concurrent writes, local-storage mirrors, and
+// toolbar badge updates never race, collide revisions, or regress older state.
+let settingsMutationQueue: Promise<void> = Promise.resolve()
+let localMirrorQueue: Promise<void> = Promise.resolve()
+let badgeSyncQueue: Promise<void> = Promise.resolve()
+let lastBadgeRevision = -1
+
+function enqueue<T>(queueRef: 'mutation' | 'mirror' | 'badge', task: () => Promise<T>): Promise<T> {
+  const prev =
+    queueRef === 'mutation'
+      ? settingsMutationQueue
+      : queueRef === 'mirror'
+        ? localMirrorQueue
+        : badgeSyncQueue
+
+  const run = prev.catch(() => {}).then(task)
+  const tail = run.then(
+    () => {},
+    () => {}
+  )
+
+  if (queueRef === 'mutation') settingsMutationQueue = tail
+  else if (queueRef === 'mirror') localMirrorQueue = tail
+  else badgeSyncQueue = tail
+
+  return run
+}
+
+/**
+ * Resets internal monotonic badge state (intended for unit tests).
+ */
+export function resetBrowserAdapterStateForTests(): void {
+  settingsMutationQueue = Promise.resolve()
+  localMirrorQueue = Promise.resolve()
+  badgeSyncQueue = Promise.resolve()
+  lastBadgeRevision = -1
 }
 
 /**
@@ -235,16 +278,30 @@ export async function readLocalSettingsFast(): Promise<CashmereSettings | null> 
 /**
  * Mirrors authoritative settings into storage.local without touching storage.sync
  * (used when sync arrives ahead of local so future tabs boot sub-ms pre-paint).
+ * Serialized and monotonic: never overwrites a newer revision in storage.local.
  */
-export async function mirrorLocalSettings(settings: CashmereSettings): Promise<void> {
-  const api = getBrowserApi()
-  const local = wrapStorageArea(api.storage?.local, isNativeBrowserNamespace())
-  if (!local) return
-  try {
-    await local.set({ [SETTINGS_STORAGE_KEY]: normalizeSettings(settings) })
-  } catch {
-    // Ignore storage quota or context-invalidated errors
-  }
+export function mirrorLocalSettings(settings: CashmereSettings): Promise<void> {
+  const candidate = normalizeSettings(settings)
+  return enqueue('mirror', async () => {
+    const api = getBrowserApi()
+    const local = wrapStorageArea(api.storage?.local, isNativeBrowserNamespace())
+    if (!local) return
+    try {
+      const items = await local.get(SETTINGS_STORAGE_KEY)
+      if (items && SETTINGS_STORAGE_KEY in items) {
+        const existing = normalizeSettings(items[SETTINGS_STORAGE_KEY])
+        if (existing.revision > candidate.revision) {
+          return
+        }
+        if (existing.revision === candidate.revision && areSettingsEqual(existing, candidate)) {
+          return
+        }
+      }
+      await local.set({ [SETTINGS_STORAGE_KEY]: candidate })
+    } catch {
+      // Ignore storage quota or context-invalidated errors
+    }
+  })
 }
 
 /**
@@ -286,11 +343,7 @@ export async function readSettings(): Promise<CashmereSettings> {
   return syncSettings ?? localSettings ?? { ...DEFAULT_SETTINGS, siteOverrides: {} }
 }
 
-/**
- * Persists settings to storage.sync AND mirrors to storage.local for sub-ms
- * pre-paint startup and graceful quota/sync-unavailable fallback.
- */
-export async function writeSettings(next: CashmereSettings): Promise<CashmereSettings> {
+async function writeSettingsUnqueued(next: CashmereSettings): Promise<CashmereSettings> {
   const normalized = normalizeSettings(next)
   const payload = { [SETTINGS_STORAGE_KEY]: normalized }
   const api = getBrowserApi()
@@ -300,7 +353,15 @@ export async function writeSettings(next: CashmereSettings): Promise<CashmereSet
 
   const writes: Promise<void>[] = []
   if (local) {
-    writes.push(local.set(payload).catch(() => {}))
+    writes.push(
+      enqueue('mirror', async () => {
+        try {
+          await local.set(payload)
+        } catch {
+          // Ignore storage quota or context-invalidated errors
+        }
+      })
+    )
   }
   if (sync) {
     writes.push(sync.set(payload).catch(() => {}))
@@ -308,6 +369,43 @@ export async function writeSettings(next: CashmereSettings): Promise<CashmereSet
   await Promise.all(writes)
   return normalized
 }
+
+/**
+ * Persists settings to storage.sync AND mirrors to storage.local for sub-ms
+ * pre-paint startup and graceful quota/sync-unavailable fallback.
+ * Serialized so concurrent writes never complete out of order.
+ */
+export function writeSettings(next: CashmereSettings): Promise<CashmereSettings> {
+  return enqueue('mutation', () => writeSettingsUnqueued(next))
+}
+
+/**
+ * Atomically reads the latest authoritative settings, applies `updater`, bumps
+ * `revision` monotonically if anything changed, and persists to storage.sync + storage.local.
+ * Eliminates lost-update races and duplicate-revision collisions across rapid UI/command edits.
+ */
+export function mutateSettings(
+  updater: (current: CashmereSettings) => CashmereSettings | null
+): Promise<CashmereSettings> {
+  return enqueue('mutation', async () => {
+    const current = await readSettings()
+    const draft = updater(current)
+    if (!draft) return current
+    const candidate = normalizeSettings({
+      ...draft,
+      revision: Math.max(current.revision + 1, draft.revision),
+    })
+    // Skip redundant storage writes when nothing except revision changed
+    if (areSettingsEqual({ ...candidate, revision: current.revision }, current)) {
+      return current
+    }
+    return writeSettingsUnqueued(candidate)
+  })
+}
+
+type SubscriptionState =
+  | { readonly status: 'active'; lastRev: number; lastSettings: CashmereSettings | null }
+  | { readonly status: 'disposed' }
 
 export function subscribeSettings(
   initialRevision: number,
@@ -318,26 +416,39 @@ export function subscribeSettings(
   const onChanged = api.storage?.onChanged
   if (!onChanged) return () => {}
 
-  let lastRev = initialRevision
-  let lastSettings: CashmereSettings | null = initialSettings ?? null
+  let state: SubscriptionState = {
+    status: 'active',
+    lastRev: initialRevision,
+    lastSettings: initialSettings ?? null,
+  }
 
   const listener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => {
+    if (state.status !== 'active') return
     if (areaName !== 'sync' && areaName !== 'local') return
     const change = changes[SETTINGS_STORAGE_KEY]
     if (!change || change.newValue === undefined) return
     const next = normalizeSettings(change.newValue)
-    if (next.revision < lastRev) return
+    if (next.revision < state.lastRev) return
     // Deduplicate dual local+sync writes carrying the exact same revision & payload
-    if (next.revision === lastRev && lastSettings && areSettingsEqual(lastSettings, next)) {
+    if (
+      next.revision === state.lastRev &&
+      state.lastSettings &&
+      areSettingsEqual(state.lastSettings, next)
+    ) {
       return
     }
-    lastRev = next.revision
-    lastSettings = next
+    state = {
+      status: 'active',
+      lastRev: next.revision,
+      lastSettings: next,
+    }
     onChange(next, areaName)
   }
 
   onChanged.addListener(listener)
   return () => {
+    if (state.status === 'disposed') return
+    state = { status: 'disposed' }
     try {
       onChanged.removeListener(listener)
     } catch {
@@ -346,29 +457,36 @@ export function subscribeSettings(
   }
 }
 
-export async function updateToolbarBadge(settings: CashmereSettings): Promise<void> {
-  const api = getBrowserApi()
-  const action = api.action ?? api.browserAction
-  if (!action) return
+export function updateToolbarBadge(settings: CashmereSettings): Promise<void> {
+  const normalized = normalizeSettings(settings)
+  return enqueue('badge', async () => {
+    // Monotonic guard: a slow startup read can never overwrite a newer revision's badge state
+    if (normalized.revision < lastBadgeRevision) return
+    lastBadgeRevision = normalized.revision
 
-  try {
-    if (settings.effectiveWage === null) {
-      await action.setBadgeText({ text: '!' })
-      await action.setBadgeBackgroundColor?.({ color: '#b45309' })
-      await action.setBadgeTextColor?.({ color: '#ffffff' })
-      await action.setTitle?.({ title: 'Cashmere — Set your Effective Wage to begin' })
-    } else if (!settings.enabled) {
-      await action.setBadgeText({ text: 'OFF' })
-      await action.setBadgeBackgroundColor?.({ color: '#57534e' })
-      await action.setBadgeTextColor?.({ color: '#ffffff' })
-      await action.setTitle?.({ title: 'Cashmere (Paused)' })
-    } else {
-      await action.setBadgeText({ text: '' })
-      await action.setTitle?.({ title: 'Cashmere — Active' })
+    const api = getBrowserApi()
+    const action = api.action ?? api.browserAction
+    if (!action) return
+
+    try {
+      if (normalized.effectiveWage === null) {
+        await action.setBadgeText({ text: '!' })
+        await action.setBadgeBackgroundColor?.({ color: '#b45309' })
+        await action.setBadgeTextColor?.({ color: '#ffffff' })
+        await action.setTitle?.({ title: 'Cashmere — Set your Effective Wage to begin' })
+      } else if (!normalized.enabled) {
+        await action.setBadgeText({ text: 'OFF' })
+        await action.setBadgeBackgroundColor?.({ color: '#57534e' })
+        await action.setBadgeTextColor?.({ color: '#ffffff' })
+        await action.setTitle?.({ title: 'Cashmere (Paused)' })
+      } else {
+        await action.setBadgeText({ text: '' })
+        await action.setTitle?.({ title: 'Cashmere — Active' })
+      }
+    } catch {
+      // Some browsers omit optional badge methods like setBadgeTextColor
     }
-  } catch {
-    // Some browsers omit optional badge methods like setBadgeTextColor
-  }
+  })
 }
 
 export interface ActiveTabStatus {
@@ -405,7 +523,13 @@ async function queryActiveTabs(
           q: { active: boolean; currentWindow: boolean },
           cb?: (t: Array<{ id?: number; url?: string }>) => void
         ) => Promise<Array<{ id?: number; url?: string }>> | void
-      )({ active: true, currentWindow: true }, (res) => done(res ?? []))
+      )({ active: true, currentWindow: true }, (res) => {
+        const err = (
+          globalThis as unknown as { chrome?: { runtime?: { lastError?: { message: string } } } }
+        ).chrome?.runtime?.lastError
+        if (err) done([])
+        else done(res ?? [])
+      })
       if (maybe && typeof (maybe as Promise<unknown>).then === 'function') {
         ;(maybe as Promise<Array<{ id?: number; url?: string }>>).then(
           (r) => done(r ?? []),

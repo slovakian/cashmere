@@ -1,11 +1,10 @@
 import {
   getBrowserApi,
   mirrorLocalSettings,
-  readLocalSettingsFast,
+  mutateSettings,
   readSettings,
   subscribeSettings,
   updateToolbarBadge,
-  writeSettings,
 } from './lib/browser'
 
 const api = getBrowserApi()
@@ -13,11 +12,8 @@ const api = getBrowserApi()
 async function syncBadgeFromStorage(): Promise<void> {
   const settings = await readSettings()
   await updateToolbarBadge(settings)
-  // Keep storage.local warm when storage.sync arrived ahead from another device
-  const local = await readLocalSettingsFast()
-  if (!local || settings.revision > local.revision) {
-    await mirrorLocalSettings(settings)
-  }
+  // Serialized + monotonic: only updates storage.local when `settings.revision` is newer
+  await mirrorLocalSettings(settings)
 }
 
 // Register ALL MV3 service worker event listeners synchronously at top level
@@ -30,39 +26,28 @@ api.runtime?.onStartup?.addListener(() => {
   void syncBadgeFromStorage()
 })
 
-// Serialize rapid toggle-cashmere keypresses so revisions never race or drop toggles.
-let commandQueue: Promise<void> = Promise.resolve()
-
+// Serialized atomic toggle-cashmere keypresses via mutateSettings so rapid
+// presses never race, collide revisions, or regress toolbar badge state.
 api.commands?.onCommand?.addListener((command) => {
   if (command !== 'toggle-cashmere') return
-  commandQueue = commandQueue
-    .then(async () => {
-      const current = await readSettings()
-      if (current.effectiveWage === null) {
-        await updateToolbarBadge(current)
-        return
-      }
-      const next = await writeSettings({
-        ...current,
-        enabled: !current.enabled,
-        revision: current.revision + 1,
-      })
-      await updateToolbarBadge(next)
-    })
+  void mutateSettings((current) => {
+    if (current.effectiveWage === null) return null
+    return {
+      ...current,
+      enabled: !current.enabled,
+    }
+  })
+    .then((next) => updateToolbarBadge(next))
     .catch(() => {})
 })
 
-// Top-level synchronous storage listener: keeps toolbar badge synced and mirrors
-// cross-device storage.sync updates into storage.local for sub-ms pre-paint startup.
+// Top-level synchronous storage listener: keeps toolbar badge synced monotonically
+// and mirrors cross-device storage.sync updates into storage.local without ever
+// regressing a newer local revision.
 subscribeSettings(0, (updated, areaName) => {
   void updateToolbarBadge(updated)
   if (areaName === 'sync') {
-    void (async () => {
-      const local = await readLocalSettingsFast()
-      if (!local || updated.revision > local.revision) {
-        await mirrorLocalSettings(updated)
-      }
-    })()
+    void mirrorLocalSettings(updated)
   }
 })
 

@@ -261,6 +261,166 @@ describeBrowser('Cashmere website live Chromium E2E (including GitHub Pages subp
       expect(privacyAudit.result!.value!.title).toBe('Privacy Policy — Cashmere')
       expect(privacyAudit.result!.value!.h1).toBe('Cashmere Privacy Policy')
       expect(privacyAudit.result!.value!.cls).toBe(0)
+
+      // Full keyboard-only accessibility verification across both Home and Privacy pages
+      const pressKey = async (key: string, code: string, keyCode: number) => {
+        await send('Input.dispatchKeyEvent', {
+          type: 'rawKeyDown',
+          key,
+          code,
+          windowsVirtualKeyCode: keyCode,
+          nativeVirtualKeyCode: keyCode,
+        })
+        if (key === 'Enter') {
+          await send('Input.dispatchKeyEvent', {
+            type: 'char',
+            text: '\r',
+            unmodifiedText: '\r',
+            key,
+            code,
+            windowsVirtualKeyCode: keyCode,
+          })
+        }
+        await send('Input.dispatchKeyEvent', {
+          type: 'keyUp',
+          key,
+          code,
+          windowsVirtualKeyCode: keyCode,
+          nativeVirtualKeyCode: keyCode,
+        })
+      }
+
+      const inspectActive = async () => {
+        const res = await send<{
+          result?: {
+            value?: {
+              tag: string
+              id: string
+              text: string
+              focusVisible: boolean
+              outlineStyle: string
+              outlineWidth: string
+              inViewport: boolean
+              href: string
+            }
+          }
+        }>('Runtime.evaluate', {
+          returnByValue: true,
+          expression: `(() => {
+            const el = document.activeElement;
+            const st = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return {
+              tag: el.tagName,
+              id: el.id || '',
+              text: (el.textContent || '').trim(),
+              focusVisible: el.matches(':focus-visible'),
+              outlineStyle: st.outlineStyle,
+              outlineWidth: st.outlineWidth,
+              inViewport: r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight,
+              href: el.getAttribute('href') || '',
+            };
+          })()`,
+        })
+        return res.result!.value!
+      }
+
+      // Privacy page: first Tab stop is visible Skip to main content link with 2px solid focus ring
+      await pressKey('Tab', 'Tab', 9)
+      const privacySkip = await inspectActive()
+      expect(privacySkip.text).toBe('Skip to main content')
+      expect(privacySkip.href).toBe('#main-content')
+      expect(privacySkip.focusVisible).toBe(true)
+      expect(privacySkip.outlineStyle).toBe('solid')
+      expect(privacySkip.outlineWidth).toBe('2px')
+      expect(privacySkip.inViewport).toBe(true)
+
+      // Navigate back to Home and verify skip link, full Tab walk, demo toggles, and Copy button via keyboard only
+      await navigate(`${server.url.origin}/cashmere/`)
+      for (let i = 0; i < 40; i++) {
+        const res = await send<{ result?: { value?: boolean } }>('Runtime.evaluate', {
+          expression: `document.readyState === 'complete' && Boolean(document.getElementById('demo-wage'))`,
+          returnByValue: true,
+        })
+        if (res.result?.value) break
+        await Bun.sleep(50)
+      }
+
+      await pressKey('Tab', 'Tab', 9)
+      const homeSkip = await inspectActive()
+      expect(homeSkip.text).toBe('Skip to main content')
+      expect(homeSkip.focusVisible).toBe(true)
+      expect(homeSkip.outlineStyle).toBe('solid')
+      expect(homeSkip.outlineWidth).toBe('2px')
+      expect(homeSkip.inViewport).toBe(true)
+
+      // Activate skip link via Enter -> next Tab skips header nav directly to "Install for Chrome"
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(40)
+      await pressKey('Tab', 'Tab', 9)
+      const afterSkip = await inspectActive()
+      expect(afterSkip.text).toBe('Install for Chrome')
+      expect(afterSkip.focusVisible).toBe(true)
+      expect(afterSkip.outlineWidth).toBe('2px')
+
+      // Tab through hero CTAs, all 5 demo controls, Copy Wage Prompt, and verify every stop has 2px solid focus ring
+      const visitedIds: string[] = []
+      for (let i = 0; i < 8; i++) {
+        await pressKey('Tab', 'Tab', 9)
+        const cur = await inspectActive()
+        expect(cur.focusVisible).toBe(true)
+        expect(cur.outlineStyle).toBe('solid')
+        expect(cur.outlineWidth).toBe('2px')
+        expect(cur.inViewport).toBe(true)
+        if (cur.id) visitedIds.push(cur.id)
+      }
+      expect(visitedIds).toEqual([
+        'demo-wage',
+        'demo-currency',
+        'demo-style',
+        'demo-format',
+        'demo-workdays',
+        'copy-wage-prompt',
+      ])
+
+      // Press Enter on Copy Wage Prompt -> focus preserved & polite status updates
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(60)
+      const afterCopy = await send<{
+        result?: { value?: { activeId: string; status: string; label: string } }
+      }>('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `({
+          activeId: document.activeElement?.id ?? '',
+          status: document.getElementById('copy-status')?.textContent ?? '',
+          label: document.getElementById('copy-wage-prompt')?.textContent ?? '',
+        })`,
+      })
+      expect(afterCopy.result!.value).toEqual({
+        activeId: 'copy-wage-prompt',
+        status: 'Copied to clipboard',
+        label: 'Copied!',
+      })
+
+      // Toggle #demo-workdays via Space -> updates laptop Time Cost to (6 workdays) while keeping focus
+      await send('Runtime.evaluate', { expression: `document.getElementById('demo-workdays').focus()` })
+      await pressKey(' ', 'Space', 32)
+      await Bun.sleep(40)
+      const afterWorkdays = await send<{
+        result?: { value?: { activeId: string; checked: boolean; laptop: string } }
+      }>('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `({
+          activeId: document.activeElement?.id ?? '',
+          checked: document.getElementById('demo-workdays').checked,
+          laptop: document.querySelector('[data-demo-cost="laptop"]')?.textContent ?? '',
+        })`,
+      })
+      expect(afterWorkdays.result!.value).toEqual({
+        activeId: 'demo-workdays',
+        checked: true,
+        laptop: '(6 workdays)',
+      })
     } finally {
       ws.close()
       await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`).catch(() => {})

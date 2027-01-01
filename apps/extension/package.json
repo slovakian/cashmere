@@ -21,6 +21,6 @@
     "doctor": "extension doctor",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "tla": "bun ../../node_modules/.bin/tla spec/settings-sync.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/annotation-lifecycle.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/floating-visibility.tla.ts -noTE"
+    "tla": "bun ../../node_modules/.bin/tla spec/settings-sync.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/annotation-lifecycle.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/floating-visibility.tla.ts -noTE && bun ../../node_modules/.bin/tla spec/content-scheduler.tla.ts -noTE"
   }
 }

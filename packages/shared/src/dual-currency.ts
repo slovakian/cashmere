@@ -1,4 +1,4 @@
-import { CURRENCY_TABLE } from './currencies.ts'
+import { CURRENCY_TABLE, isSupportedCurrency } from './currencies.ts'
 import type { CurrencyCode, PageExchangeRates, PurchasePrice } from './types.ts'
 
 export interface DualCurrencyPair {
@@ -13,9 +13,10 @@ export interface DualCurrencyPair {
  * cross-currency value-parity validation.
  *
  * Zero network calls, O(1) arithmetic:
- * - Rejects unrelated amounts (shipping, discounts, other items) immediately.
+ * - Strictly symmetric: areEquivalentCurrencyPrices(a, b, cue) === areEquivalentCurrencyPrices(b, a, cue)
+ * - Strictly irreflexive on same currency; rejects NaN/Infinity and malformed ranges.
  * - Tolerates real-world FX drift & marketplace conversion spread.
- * - For ranges, validates parity on both bounds and cross-bound ratio consistency.
+ * - For ranges, validates parity on both bounds and symmetric cross-bound ratio consistency.
  */
 export function areEquivalentCurrencyPrices(
   a: PurchasePrice,
@@ -24,35 +25,47 @@ export function areEquivalentCurrencyPrices(
 ): boolean {
   if (a.currency === b.currency) return false
   if (a.billingPeriod !== b.billingPeriod) return false
+  if (!isSupportedCurrency(a.currency) || !isSupportedCurrency(b.currency)) return false
 
   const aHasMax = a.maxAmount !== undefined
   const bHasMax = b.maxAmount !== undefined
   if (aHasMax !== bHasMax) return false
 
-  const rateA = CURRENCY_TABLE[a.currency]?.perUsd
-  const rateB = CURRENCY_TABLE[b.currency]?.perUsd
-  if (!rateA || !rateB) return false
+  if (!Number.isFinite(a.amount) || !Number.isFinite(b.amount) || a.amount <= 0 || b.amount <= 0) {
+    return false
+  }
 
+  const rateA = CURRENCY_TABLE[a.currency].perUsd
+  const rateB = CURRENCY_TABLE[b.currency].perUsd
   const usdA = a.amount / rateA
   const usdB = b.amount / rateB
-  if (usdA <= 0 || usdB <= 0) return false
+  if (!Number.isFinite(usdA) || !Number.isFinite(usdB) || usdA <= 0 || usdB <= 0) return false
 
-  const ratio = usdB / usdA
-  // With explicit approx/conversion cue, allow wider FX drift for volatile currencies.
-  // Without an explicit cue, keep a tighter band to prevent accidental pairing.
-  const minBound = hasApproxCue ? 0.55 : 0.75
-  const maxBound = hasApproxCue ? 1.82 : 1.33
-  if (ratio < minBound || ratio > maxBound) return false
+  // Symmetric multiplicative factor bound: max(usdB/usdA, usdA/usdB) <= maxFactor
+  // With explicit approx/conversion cue, allow wider FX drift (~1.82x / 0.55x).
+  // Without an explicit cue, keep a tighter band (~4/3x / 0.75x) to prevent accidental pairing.
+  const maxFactor = hasApproxCue ? 1.82 : 4 / 3
+  if (usdB > usdA * maxFactor || usdA > usdB * maxFactor) return false
 
   if (aHasMax && bHasMax) {
-    const maxUsdA = a.maxAmount! / rateA
-    const maxUsdB = b.maxAmount! / rateB
-    if (maxUsdA <= 0 || maxUsdB <= 0) return false
-    const maxRatio = maxUsdB / maxUsdA
-    if (maxRatio < minBound || maxRatio > maxBound) return false
-    // Both bounds of a range must reflect the same underlying exchange rate (within 15% for rounding).
-    const spread = Math.abs(maxRatio / ratio - 1)
-    if (spread > 0.15) return false
+    const maxA = a.maxAmount!
+    const maxB = b.maxAmount!
+    if (!Number.isFinite(maxA) || !Number.isFinite(maxB) || maxA <= a.amount || maxB <= b.amount) {
+      return false
+    }
+    const maxUsdA = maxA / rateA
+    const maxUsdB = maxB / rateB
+    if (!Number.isFinite(maxUsdA) || !Number.isFinite(maxUsdB) || maxUsdA <= 0 || maxUsdB <= 0) {
+      return false
+    }
+    if (maxUsdB > maxUsdA * maxFactor || maxUsdA > maxUsdB * maxFactor) return false
+
+    // Symmetric cross-bound consistency: (maxUsdB/maxUsdA) and (usdB/usdA) within 1.15x of each other.
+    // Rewritten as cross-products so swapping (a, b) evaluates the exact same inequalities.
+    const lhs = maxUsdB * usdA
+    const rhs = maxUsdA * usdB
+    if (!Number.isFinite(lhs) || !Number.isFinite(rhs) || lhs <= 0 || rhs <= 0) return false
+    if (lhs > rhs * 1.15 || rhs > lhs * 1.15) return false
   }
 
   return true
@@ -106,19 +119,31 @@ export function buildPageExchangeRates(
     c2: CurrencyCode,
     a2: number
   ) => {
-    if (c1 === c2 || a1 <= 0 || a2 <= 0) return
+    if (
+      c1 === c2 ||
+      !isSupportedCurrency(c1) ||
+      !isSupportedCurrency(c2) ||
+      !Number.isFinite(a1) ||
+      !Number.isFinite(a2) ||
+      a1 <= 0 ||
+      a2 <= 0
+    ) {
+      return
+    }
     const forward = c1 < c2
     const base = forward ? c1 : c2
     const quote = forward ? c2 : c1
     const baseAmt = forward ? a1 : a2
     const quoteAmt = forward ? a2 : a1
+    const ratio = quoteAmt / baseAmt
+    if (!Number.isFinite(ratio) || ratio <= 0) return
     const key = `${base}|${quote}`
     let bucket = buckets.get(key)
     if (!bucket) {
       bucket = { base, quote, samples: [] }
       buckets.set(key, bucket)
     }
-    bucket.samples.push({ baseAmt, quoteAmt, ratio: quoteAmt / baseAmt })
+    bucket.samples.push({ baseAmt, quoteAmt, ratio })
   }
 
   for (let i = 0; i < pairs.length; i++) {

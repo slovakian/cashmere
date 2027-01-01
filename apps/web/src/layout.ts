@@ -61,7 +61,8 @@ export function renderPage(opts: PageOptions): string {
 <style>${COMPACT_CSS}</style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="wrap" id="top">
 <header class="topbar">
 <a class="brand" href="${homeHref}"><span class="brand-mark" aria-hidden="true">C</span><span>Cashmere</span></a>
 <nav class="nav-links" aria-label="Site navigation">
@@ -71,7 +72,7 @@ export function renderPage(opts: PageOptions): string {
 <a href="${REPO_URL}" rel="noopener noreferrer">GitHub</a>
 </nav>
 </header>
-<main id="top">
+<main id="main-content">
 ${bodyHtml}
 </main>
 <footer class="footer">

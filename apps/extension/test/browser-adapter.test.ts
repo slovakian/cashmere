@@ -3,10 +3,13 @@ import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from '@cashmere/shared'
 import {
   areSettingsEqual,
   mirrorLocalSettings,
+  mutateSettings,
   queryActiveTabStatus,
   readLocalSettingsFast,
   readSettings,
+  resetBrowserAdapterStateForTests,
   subscribeSettings,
+  updateToolbarBadge,
   writeSettings,
 } from '../src/lib/browser.ts'
 
@@ -15,6 +18,7 @@ const origBrowser = g.browser
 const origChrome = g.chrome
 
 afterEach(() => {
+  resetBrowserAdapterStateForTests()
   if (origBrowser === undefined) delete g.browser
   else g.browser = origBrowser
   if (origChrome === undefined) delete g.chrome
@@ -153,5 +157,93 @@ describe('cross-browser storage & tabs adapter (Firefox MV2 + Chrome MV3)', () =
     const fastAfterMirror = await readLocalSettingsFast()
     expect(fastAfterMirror?.revision).toBe(5)
     expect(fastAfterMirror?.effectiveWage).toBe(50)
+  })
+
+  test('serializes concurrent mutateSettings calls without losing updates or colliding revisions, and keeps mirrorLocalSettings & updateToolbarBadge monotonic', async () => {
+    delete g.chrome
+    const syncStore: Record<string, unknown> = {
+      [SETTINGS_STORAGE_KEY]: {
+        ...DEFAULT_SETTINGS,
+        effectiveWage: 30,
+        useWorkdays: false,
+        convertForeignCurrencies: true,
+        revision: 1,
+      },
+    }
+    const localStore: Record<string, unknown> = { ...syncStore }
+    const badgeTexts: string[] = []
+
+    const makeDelayedArea = (store: Record<string, unknown>, delayMs: number) => ({
+      async get(key: string) {
+        await Bun.sleep(delayMs)
+        return key in store ? { [key]: store[key] } : {}
+      },
+      async set(items: Record<string, unknown>) {
+        await Bun.sleep(delayMs)
+        Object.assign(store, items)
+      },
+    })
+
+    g.browser = {
+      storage: {
+        sync: makeDelayedArea(syncStore, 15),
+        local: makeDelayedArea(localStore, 5),
+      },
+      action: {
+        async setBadgeText({ text }: { text: string }) {
+          badgeTexts.push(text)
+        },
+      },
+    }
+
+    // Fire two concurrent mutations simultaneously (would previously collide on revision 2 & lose one!)
+    const [r1, r2] = await Promise.all([
+      mutateSettings((curr) => ({ ...curr, useWorkdays: true })),
+      mutateSettings((curr) => ({ ...curr, convertForeignCurrencies: false })),
+    ])
+
+    expect(r1.revision).toBe(2)
+    expect(r2.revision).toBe(3)
+    expect(r2.useWorkdays).toBe(true)
+    expect(r2.convertForeignCurrencies).toBe(false)
+
+    // Stale mirrorLocalSettings (revision 1) must NEVER overwrite revision 3 in storage.local
+    await mirrorLocalSettings({ ...DEFAULT_SETTINGS, effectiveWage: 10, revision: 1 })
+    const localAfterStaleMirror = await readLocalSettingsFast()
+    expect(localAfterStaleMirror?.revision).toBe(3)
+    expect(localAfterStaleMirror?.useWorkdays).toBe(true)
+
+    // Monotonic badge updates: rev 3 ('OFF') followed by stale rev 1 ('') must NEVER regress to ''
+    await updateToolbarBadge({ ...r2, enabled: false, revision: 3 })
+    await updateToolbarBadge({ ...DEFAULT_SETTINGS, effectiveWage: 30, enabled: true, revision: 1 })
+    expect(badgeTexts).toEqual(['OFF'])
+  })
+
+  test('subscribeSettings never invokes callback after unsubscribe', () => {
+    delete g.chrome
+    const listeners: Array<(changes: Record<string, { newValue?: unknown }>, area: string) => void> =
+      []
+    g.browser = {
+      storage: {
+        onChanged: {
+          addListener(fn: (c: Record<string, { newValue?: unknown }>, a: string) => void) {
+            listeners.push(fn)
+          },
+          // Simulate broken/no-op removeListener (e.g. invalidated context)
+          removeListener() {},
+        },
+      },
+    }
+
+    const seen: number[] = []
+    const unsub = subscribeSettings(0, (s) => seen.push(s.revision))
+    for (const fn of listeners) {
+      fn({ [SETTINGS_STORAGE_KEY]: { newValue: { ...DEFAULT_SETTINGS, revision: 1 } } }, 'sync')
+    }
+    unsub()
+    for (const fn of listeners) {
+      fn({ [SETTINGS_STORAGE_KEY]: { newValue: { ...DEFAULT_SETTINGS, revision: 2 } } }, 'sync')
+    }
+    expect(seen).toEqual([1])
   })
 })

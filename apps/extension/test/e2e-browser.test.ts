@@ -1858,4 +1858,378 @@ describeBrowser('headless Chromium E2E & zero-CLS verification', () => {
       await fetch(`${cdpBaseUrl}/json/close/${target.id}`).catch(() => {})
     }
   })
+
+  test('supports full keyboard-only navigation, focus preservation, ARIA tablist/tabpanel, accessible labels, and :focus-visible rings across all popup screens', async () => {
+    const targetRes = await fetch(`${cdpBaseUrl}/json/new?about:blank`, { method: 'PUT' })
+    const target = (await targetRes.json()) as { id: string; webSocketDebuggerUrl: string }
+    const client = await CdpClient.connect(target.webSocketDebuggerUrl)
+
+    const pressKey = async (key: string, code: string, keyCode: number, shift = false) => {
+      const modifiers = shift ? 8 : 0
+      await client.send('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        key,
+        code,
+        windowsVirtualKeyCode: keyCode,
+        nativeVirtualKeyCode: keyCode,
+        modifiers,
+      })
+      if (key === 'Enter') {
+        await client.send('Input.dispatchKeyEvent', {
+          type: 'char',
+          text: '\r',
+          unmodifiedText: '\r',
+          key,
+          code,
+          windowsVirtualKeyCode: keyCode,
+          modifiers,
+        })
+      }
+      await client.send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key,
+        code,
+        windowsVirtualKeyCode: keyCode,
+        nativeVirtualKeyCode: keyCode,
+        modifiers,
+      })
+    }
+
+    const inspectFocused = () =>
+      client.evaluate<{
+        tag: string
+        id: string
+        role: string
+        accessibleName: string
+        focusVisible: boolean
+        outlineStyle: string
+        outlineWidth: string
+        ariaSelected: string | null
+        ariaControls: string | null
+        ariaExpanded: string | null
+        tabIndex: number
+        override: string | null
+      }>(`(() => {
+        const el = document.activeElement;
+        const st = getComputedStyle(el);
+        let accessibleName = (el.getAttribute('aria-label') || '').trim();
+        if (!accessibleName && el.id) {
+          accessibleName = (document.querySelector('label[for="' + el.id + '"]')?.textContent || '').trim();
+        }
+        if (!accessibleName) {
+          accessibleName = (el.closest('label')?.textContent || '').trim();
+        }
+        if (!accessibleName && (el.tagName === 'BUTTON' || el.tagName === 'A')) {
+          accessibleName = (el.textContent || '').trim();
+        }
+        return {
+          tag: el.tagName,
+          id: el.id || '',
+          role: el.getAttribute('role') || '',
+          accessibleName,
+          focusVisible: el.matches(':focus-visible'),
+          outlineStyle: st.outlineStyle,
+          outlineWidth: st.outlineWidth,
+          ariaSelected: el.getAttribute('aria-selected'),
+          ariaControls: el.getAttribute('aria-controls'),
+          ariaExpanded: el.getAttribute('aria-expanded'),
+          tabIndex: el.tabIndex,
+          override: el.dataset?.override ?? null,
+        };
+      })()`)
+
+    try {
+      await client.send('Page.enable')
+      await client.send('Runtime.enable')
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-color-scheme', value: 'light' }],
+      })
+      await client.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => {
+          const store = {};
+          const listeners = [];
+          const area = {
+            get(key, cb) {
+              const out = typeof key === 'string' ? (key in store ? { [key]: store[key] } : {}) : { ...store };
+              if (cb) cb(out);
+              return Promise.resolve(out);
+            },
+            set(items, cb) {
+              const changes = {};
+              for (const [k, v] of Object.entries(items)) {
+                changes[k] = { oldValue: store[k], newValue: v };
+                store[k] = v;
+              }
+              if (cb) cb();
+              for (const fn of listeners) fn(changes, 'sync');
+              return Promise.resolve();
+            }
+          };
+          globalThis.chrome = {
+            storage: {
+              sync: area,
+              local: area,
+              onChanged: {
+                addListener(fn) { listeners.push(fn); },
+                removeListener(fn) { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }
+              }
+            },
+            action: {
+              setBadgeText() { return Promise.resolve(); },
+              setBadgeBackgroundColor() { return Promise.resolve(); },
+              setBadgeTextColor() { return Promise.resolve(); },
+              setTitle() { return Promise.resolve(); }
+            },
+            tabs: {
+              query(_q, cb) {
+                const res = [{ id: 1, url: 'https://www.amazon.com/dp/B001' }];
+                if (cb) cb(res);
+                return Promise.resolve(res);
+              },
+              sendMessage(_id, _msg, cb) {
+                const res = { autoDetectedCommerce: true, annotatedCount: 5 };
+                if (cb) cb(res);
+                return Promise.resolve(res);
+              }
+            }
+          };
+        })();`,
+      })
+
+      await client.send('Page.navigate', { url: `${server.url.origin}/action/index.html` })
+      for (let i = 0; i < 40; i++) {
+        if (await client.evaluate<boolean>(`Boolean(document.getElementById('setup-form'))`)) break
+        await Bun.sleep(40)
+      }
+
+      // 1. Onboarding: Tab through every control, toggle Preview without losing focus, submit via keyboard
+      const onboardingIds: string[] = []
+      for (let i = 0; i < 5; i++) {
+        await pressKey('Tab', 'Tab', 9)
+        const f = await inspectFocused()
+        expect(f.accessibleName.length).toBeGreaterThan(0)
+        expect(f.focusVisible).toBe(true)
+        expect(f.outlineStyle).toBe('solid')
+        expect(f.outlineWidth).toBe('2px')
+        onboardingIds.push(f.id)
+      }
+      expect(onboardingIds).toEqual([
+        'wage-input',
+        'currency-select',
+        'setup-submit-btn',
+        'copy-prompt-btn',
+        'toggle-prompt-btn',
+      ])
+
+      // Press Enter on Preview button -> expands preview AND preserves focus on #toggle-prompt-btn
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(40)
+      const afterPreview = await inspectFocused()
+      expect(afterPreview.id).toBe('toggle-prompt-btn')
+      expect(afterPreview.ariaExpanded).toBe('true')
+      expect(afterPreview.focusVisible).toBe(true)
+
+      // Shift+Tab back to wage-input, type 25, press Enter to submit onboarding form
+      for (let i = 0; i < 4; i++) await pressKey('Tab', 'Tab', 9, true)
+      expect((await inspectFocused()).id).toBe('wage-input')
+      await client.send('Input.insertText', { text: '25' })
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(100)
+
+      // 2. Overview: focus lands cleanly on #tab-overview (never dropped to BODY!)
+      const afterSubmit = await inspectFocused()
+      expect(afterSubmit.id).toBe('tab-overview')
+      expect(afterSubmit.role).toBe('tab')
+      expect(afterSubmit.ariaSelected).toBe('true')
+      expect(afterSubmit.ariaControls).toBe('panel-overview')
+
+      // ArrowRight switches to Settings with roving tabindex and proper tabpanel ARIA
+      await pressKey('ArrowRight', 'ArrowRight', 39)
+      await Bun.sleep(40)
+      const afterArrowRight = await inspectFocused()
+      expect(afterArrowRight.id).toBe('tab-settings')
+      expect(afterArrowRight.ariaSelected).toBe('true')
+      expect(afterArrowRight.ariaControls).toBe('panel-settings')
+
+      const tabA11y = await client.evaluate<{
+        tablistLabel: string | null
+        overviewTabIndex: number
+        settingsTabIndex: number
+        panelLabelledBy: string | null
+        mainAriaLive: string | null
+      }>(`({
+        tablistLabel: document.querySelector('[role="tablist"]')?.getAttribute('aria-label') ?? null,
+        overviewTabIndex: document.getElementById('tab-overview')?.tabIndex ?? -99,
+        settingsTabIndex: document.getElementById('tab-settings')?.tabIndex ?? -99,
+        panelLabelledBy: document.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby') ?? null,
+        mainAriaLive: document.getElementById('app')?.getAttribute('aria-live') ?? null,
+      })`)
+      expect(tabA11y).toEqual({
+        tablistLabel: 'Cashmere sections',
+        overviewTabIndex: -1,
+        settingsTabIndex: 0,
+        panelLabelledBy: 'tab-settings',
+        mainAriaLive: null,
+      })
+
+      // ArrowLeft returns to Overview with focus preserved
+      await pressKey('ArrowLeft', 'ArrowLeft', 37)
+      await Bun.sleep(40)
+      expect((await inspectFocused()).id).toBe('tab-overview')
+
+      // Shift+Tab to #global-enabled, toggle off & back on via Space -> focus stays even past 140ms refresh!
+      await pressKey('Tab', 'Tab', 9, true)
+      expect((await inspectFocused()).id).toBe('global-enabled')
+      await pressKey(' ', 'Space', 32)
+      await Bun.sleep(220)
+      expect((await inspectFocused()).id).toBe('global-enabled')
+      expect(await client.evaluate<boolean>(`document.getElementById('global-enabled').checked`)).toBe(false)
+      await pressKey(' ', 'Space', 32)
+      await Bun.sleep(220)
+      expect((await inspectFocused()).id).toBe('global-enabled')
+      expect(await client.evaluate<boolean>(`document.getElementById('global-enabled').checked`)).toBe(true)
+
+      // Tab past tab-overview (tab-settings is skipped via roving tabindex!) into Site Override Always On
+      await pressKey('Tab', 'Tab', 9) // tab-overview
+      expect((await inspectFocused()).id).toBe('tab-overview')
+      await pressKey('Tab', 'Tab', 9) // Off
+      expect((await inspectFocused()).override).toBe('force_off')
+      await pressKey('Tab', 'Tab', 9) // Auto
+      expect((await inspectFocused()).override).toBe('auto')
+      await pressKey('Tab', 'Tab', 9) // Always On
+      expect((await inspectFocused()).override).toBe('force_on')
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(220)
+      expect((await inspectFocused()).override).toBe('force_on')
+
+      // Switch to Settings via End key on tablist and verify every control has an accessible name + preserves focus
+      await client.evaluate(`document.getElementById('tab-overview').focus()`)
+      await pressKey('End', 'End', 35)
+      await Bun.sleep(40)
+      expect((await inspectFocused()).id).toBe('tab-settings')
+
+      const settingsControls: Array<{ id: string; name: string }> = []
+      for (let i = 0; i < 9; i++) {
+        await pressKey('Tab', 'Tab', 9)
+        const f = await inspectFocused()
+        expect(f.accessibleName.length).toBeGreaterThan(0)
+        expect(f.focusVisible).toBe(true)
+        expect(f.outlineStyle).toBe('solid')
+        expect(f.outlineWidth).toBe('2px')
+        settingsControls.push({ id: f.id, name: f.accessibleName })
+      }
+      expect(settingsControls.map((c) => c.id)).toEqual([
+        'display-mode',
+        'tight-space-behavior',
+        'visual-style',
+        'time-format',
+        'use-workdays',
+        'show-sub-minute',
+        'min-threshold',
+        'convert-foreign',
+        '',
+      ])
+      expect(settingsControls[8]?.name).toBe('Reset Site Override for amazon.com')
+
+      // Press Enter on the last Saved Site Override Reset button -> moves focus cleanly to #convert-foreign
+      await pressKey('Enter', 'Enter', 13)
+      await Bun.sleep(100)
+      expect((await inspectFocused()).id).toBe('convert-foreign')
+
+      // Toggle #use-workdays with Space -> checkbox toggles AND focus stays on #use-workdays
+      await client.evaluate(`document.getElementById('use-workdays').focus()`)
+      await pressKey(' ', 'Space', 32)
+      await Bun.sleep(60)
+      expect((await inspectFocused()).id).toBe('use-workdays')
+      expect(await client.evaluate<boolean>(`document.getElementById('use-workdays').checked`)).toBe(true)
+      expect(await client.evaluate<boolean>(`Boolean(document.getElementById('hours-per-workday'))`)).toBe(true)
+    } finally {
+      client.close()
+      await fetch(`${cdpBaseUrl}/json/close/${target.id}`).catch(() => {})
+    }
+  })
+
+  test('updates open hover tooltip text on live wage change and closes tooltip when anchor leaves hover mode', async () => {
+    const { client, dispose } = await runPageScenario('/shop/product', {
+      effectiveWage: 30,
+      homeCurrency: 'USD',
+      enabled: true,
+      displayMode: 'hover',
+      tightSpaceBehavior: 'hover',
+      visualStyle: 'subtle',
+      revision: 1,
+    })
+
+    try {
+      // Hover #std-price ($29.99 at $30/hr = 1h)
+      const before = await client.evaluate<{ visible: boolean; text: string }>(`(() => {
+        const el = document.getElementById('std-price');
+        el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true }));
+        const tip = document.querySelector('[data-cashmere-overlay]').shadowRoot.querySelector('.cm-pill--hover');
+        return {
+          visible: tip.getAttribute('data-visible') === 'true' && getComputedStyle(tip).display !== 'none',
+          text: tip.textContent || '',
+        };
+      })()`)
+      expect(before.visible).toBe(true)
+      expect(before.text).toBe('1h')
+
+      // Live wage update ($30 -> $60/hr): open hover tooltip MUST update live from 1h -> 30m!
+      await client.evaluate(`chrome.storage.sync.set({
+        cashmere_settings_v1: {
+          effectiveWage: 60,
+          homeCurrency: 'USD',
+          enabled: true,
+          displayMode: 'hover',
+          tightSpaceBehavior: 'hover',
+          visualStyle: 'subtle',
+          revision: 2,
+        }
+      })`)
+      await Bun.sleep(150)
+
+      const afterWage = await client.evaluate<{ visible: boolean; text: string }>(`(() => {
+        const tip = document.querySelector('[data-cashmere-overlay]').shadowRoot.querySelector('.cm-pill--hover');
+        return {
+          visible: tip.getAttribute('data-visible') === 'true' && getComputedStyle(tip).display !== 'none',
+          text: tip.textContent || '',
+        };
+      })()`)
+      expect(afterWage.visible).toBe(true)
+      expect(afterWage.text).toBe('30m')
+
+      // Switch to inline mode while #cramped-price STILL remains a hover target on the page:
+      // #std-price transitions to inline, so its open hover tooltip MUST close cleanly!
+      await client.evaluate(`chrome.storage.sync.set({
+        cashmere_settings_v1: {
+          effectiveWage: 60,
+          homeCurrency: 'USD',
+          enabled: true,
+          displayMode: 'inline',
+          tightSpaceBehavior: 'hover',
+          visualStyle: 'subtle',
+          revision: 3,
+        }
+      })`)
+      await Bun.sleep(150)
+
+      const afterSwitch = await client.evaluate<{
+        tipVisible: boolean
+        stdInline: string | null
+        crampedStillHover: string | null
+      }>(`(() => {
+        const tip = document.querySelector('[data-cashmere-overlay]').shadowRoot.querySelector('.cm-pill--hover');
+        return {
+          tipVisible: tip.getAttribute('data-visible') === 'true' && getComputedStyle(tip).display !== 'none',
+          stdInline: document.getElementById('std-price')?.getAttribute('data-cashmere-cost') ?? null,
+          crampedStillHover: document.getElementById('cramped-price')?.getAttribute('data-cashmere-hover') ?? null,
+        };
+      })()`)
+      expect(afterSwitch.stdInline).toBe('(30m)')
+      expect(afterSwitch.crampedStillHover).toBe('20m')
+      expect(afterSwitch.tipVisible).toBe(false)
+    } finally {
+      await dispose()
+    }
+  })
 })

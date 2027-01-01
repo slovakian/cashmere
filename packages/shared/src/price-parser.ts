@@ -31,7 +31,7 @@ const CURRENCY_HINT_CHARS = new Set([
 ])
 
 const CODE_HINT_RE =
-  /\b(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|Kr|KR|Rs\.?|zł|Zł|Rp|RM|Kč|Ft|lei|S\/)\b/
+  /(?<![A-Za-z])(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|SEK|NOK|DKK|KRW|INR|BRL|MXN|PLN|TRY|THB|PHP|VND|IDR|MYR|TWD|ZAR|ILS|AED|SAR|CZK|HUF|RON|ARS|CLP|COP|PEN|UAH|EGP|NGN|kr|Kr|KR|Rs\.?|zł|Zł|Rp|RM|Kč|Ft|lei|S\/)(?![A-Za-z])/
 
 /**
  * Ultra-fast zero-allocation check for whether a text node contains ANY currency symbol
@@ -304,7 +304,7 @@ function resolvePrefixCurrency(token: string, opts: PriceParseOptions): Currency
  */
 export function parseLocalizedNumber(raw: string): number | null {
   const cleaned = raw.replace(/[\u00A0\u202F\s'’]/g, '')
-  if (!cleaned || !/^\d[\d.,]*$/.test(cleaned)) return null
+  if (!cleaned || !/^\d[\d.,]*\d$|^\d$/.test(cleaned) || /[.,]{2}/.test(cleaned)) return null
 
   const lastDot = cleaned.lastIndexOf('.')
   const lastComma = cleaned.lastIndexOf(',')
@@ -312,27 +312,43 @@ export function parseLocalizedNumber(raw: string): number | null {
   let normalized: string
   if (lastDot !== -1 && lastComma !== -1) {
     if (lastComma > lastDot) {
-      // European: 1.299,99
-      normalized = cleaned.replace(/\./g, '').replace(',', '.')
+      // European: 1.299,99 — dot-separated integer groups must be 3 digits; only one comma
+      if (cleaned.indexOf(',') !== lastComma) return null
+      const intPart = cleaned.slice(0, lastComma)
+      if (!/^\d{1,3}(?:\.\d{3})+$/.test(intPart)) return null
+      normalized = `${intPart.replace(/\./g, '')}.${cleaned.slice(lastComma + 1)}`
     } else {
-      // US/UK/Indian: 1,299.99 or 1,25,000.50
-      normalized = cleaned.replace(/,/g, '')
+      // US/UK/Indian: 1,299.99 or 1,25,000.50 — only one dot; valid 3-digit or Indian 2-3 grouping
+      if (cleaned.indexOf('.') !== lastDot) return null
+      const intPart = cleaned.slice(0, lastDot)
+      if (
+        !/^\d{1,3}(?:,\d{3})+$/.test(intPart) &&
+        !/^\d{1,2}(?:,\d{2})+,\d{3}$/.test(intPart)
+      ) {
+        return null
+      }
+      normalized = `${intPart.replace(/,/g, '')}.${cleaned.slice(lastDot + 1)}`
     }
   } else if (lastComma !== -1) {
     const decimals = cleaned.length - lastComma - 1
     const singleComma = cleaned.indexOf(',') === lastComma
-    // Single comma with 1-2 trailing digits (29,99) or leading zero decimal (0,500) -> decimal separator
-    // Multiple commas (1,25,000 / 1,234,567) or 3 trailing digits after non-zero (1,299) -> thousands
     if (singleComma && (decimals <= 2 || (decimals === 3 && cleaned.startsWith('0,')))) {
       normalized = cleaned.replace(',', '.')
-    } else {
+    } else if (
+      /^\d{1,3}(?:,\d{3})+$/.test(cleaned) ||
+      /^\d{1,2}(?:,\d{2})+,\d{3}$/.test(cleaned)
+    ) {
       normalized = cleaned.replace(/,/g, '')
+    } else {
+      return null
     }
   } else if (lastDot !== -1) {
     const decimals = cleaned.length - lastDot - 1
     const singleDot = cleaned.indexOf('.') === lastDot
-    // Multiple dots (1.234.567) or European thousands like 1.299 / 12.500 (never 0.999!)
-    if (!singleDot || (decimals === 3 && !cleaned.startsWith('0.') && lastDot <= 3)) {
+    if (!singleDot) {
+      if (!/^\d{1,3}(?:\.\d{3})+$/.test(cleaned)) return null
+      normalized = cleaned.replace(/\./g, '')
+    } else if (decimals === 3 && !cleaned.startsWith('0.') && lastDot <= 3) {
       normalized = cleaned.replace(/\./g, '')
     } else {
       normalized = cleaned
@@ -554,6 +570,11 @@ export function parsePurchasePriceWithAlternative(
     const between = trimmed.slice(first.end, second.start)
     if (!DUAL_CONNECTOR_RE.test(between)) return null
 
+    const suffixSecond = second.end < trimmed.length ? trimmed.slice(second.end) : ''
+    if (suffixSecond && !ALLOWED_TRAILING_PRICE_SUFFIX_RE.test(suffixSecond)) {
+      return null
+    }
+
     const prefixFirst = first.start > 0 ? trimmed.slice(0, first.start) : ''
     const firstApprox = prefixFirst.length > 0 && isApproxConversionHint(prefixFirst)
     const secondApprox =
@@ -563,11 +584,16 @@ export function parsePurchasePriceWithAlternative(
       return null
     }
 
+    const hasSurroundingText =
+      (!firstApprox && /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]/.test(prefixFirst)) ||
+      /[A-Za-z\u00C0-\u024F\u3040-\u9FFF\uAC00-\uD7AF]/.test(suffixSecond)
+
     if (firstApprox && !secondApprox) {
       return {
         price: second.price,
         alternativePrice: first.price,
         isApproxHint: false,
+        ...(hasSurroundingText ? { hasSurroundingText: true } : {}),
       }
     }
 
@@ -575,6 +601,7 @@ export function parsePurchasePriceWithAlternative(
       price: first.price,
       alternativePrice: second.price,
       isApproxHint: false,
+      ...(hasSurroundingText ? { hasSurroundingText: true } : {}),
     }
   }
 
