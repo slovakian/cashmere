@@ -1,6 +1,6 @@
 # Store metadata
 
-Last updated: 2026-12-28
+Last updated: 2027-01-02
 
 ## Listing
 
@@ -67,5 +67,6 @@ Initial Cashmere release on Firefox. Display the Time Cost of online Purchase Pr
 
 ## Version history
 
+- 2.0.1 (2027-01-02): Hardened content-script, annotator, storage, and popup state machines; added serialized monotonic settings sync; fixed price parsing for Polish Zloty (zł), Czech Koruna (Kč), Peruvian Sol (S/), tight currency codes, fractional workday formatting, dual-currency symmetry, and floating-layout bounds/transforms; full popup keyboard accessibility (focus preservation, ARIA tablist/tabpanel + arrow-key navigation, checkbox labels, and `:focus-visible` focus rings); hardened canonical Wage Prompt.
 - 2.0.0 (2026-12-28): Reused existing Chrome Web Store listing (`anhkcmapjhiiofpcgglfljphdgppilof`, previously 1.3.0) with Cashmere v2.0.0.
 - 1.0.0 (unreleased): Initial Cashmere release.
