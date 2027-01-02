@@ -67,4 +67,5 @@ Initial Cashmere release on Firefox. Display the Time Cost of online Purchase Pr
 
 ## Version history
 
+- 2.0.0 (2026-12-28): Reused existing Chrome Web Store listing (`anhkcmapjhiiofpcgglfljphdgppilof`, previously 1.3.0) with Cashmere v2.0.0.
 - 1.0.0 (unreleased): Initial Cashmere release.
